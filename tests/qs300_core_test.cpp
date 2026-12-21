@@ -1,3 +1,4 @@
+#include "qs300/bundle.hpp"
 #include "qs300/crc32.hpp"
 #include "qs300/swp00_sample_stream.hpp"
 #include <cstdlib>
