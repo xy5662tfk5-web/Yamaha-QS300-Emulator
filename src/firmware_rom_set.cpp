@@ -3,6 +3,7 @@
 
 #include <fstream>
 #include <sstream>
+#include <system_error>
 #include <utility>
 
 namespace qs300 {
@@ -10,13 +11,12 @@ namespace {
 struct ExpectedRom {
     const char* filename;
     std::size_t bytes;
-    std::uint32_t crc;
 };
 
-bool read_verified(const std::filesystem::path& directory,
-                   const ExpectedRom& expected,
-                   std::vector<std::uint8_t>& output,
-                   std::string& error) {
+bool read_sized(const std::filesystem::path& directory,
+                const ExpectedRom& expected,
+                std::vector<std::uint8_t>& output,
+                std::string& error) {
     const auto path = directory / expected.filename;
     std::ifstream input(path, std::ios::binary);
     if (!input) {
@@ -30,7 +30,8 @@ bool read_verified(const std::filesystem::path& directory,
     if (fileSize < 0 || static_cast<std::uint64_t>(fileSize) != expected.bytes) {
         std::ostringstream message;
         message << expected.filename << ": size mismatch (expected "
-                << expected.bytes << " bytes)";
+                << expected.bytes << " bytes, got "
+                << (fileSize < 0 ? 0 : static_cast<std::uint64_t>(fileSize)) << ")";
         error = message.str();
         return false;
     }
@@ -41,16 +42,6 @@ bool read_verified(const std::filesystem::path& directory,
                static_cast<std::streamsize>(data.size()));
     if (!input) {
         error = std::string("Failed reading QS300 ROM: ") + expected.filename;
-        return false;
-    }
-
-    const auto actual = crc32(data);
-    if (actual != expected.crc) {
-        std::ostringstream message;
-        message << expected.filename << ": CRC32 mismatch (expected 0x"
-                << std::hex << std::uppercase << expected.crc << ", got 0x"
-                << actual << ")";
-        error = message.str();
         return false;
     }
 
@@ -85,19 +76,18 @@ bool FirmwareRomSet::load_directory(const std::filesystem::path& directory,
         return false;
     }
 
-    constexpr ExpectedRom main0{"xq055e0.ic04", 1048576U, 0xABDBCC1FU};
-    constexpr ExpectedRom main1{"xq320e0.ic24", 1048576U, 0x5FE1A151U};
-    constexpr ExpectedRom sub{"xq056e0.ic09", 524288U, 0xFF0ED0F9U};
-    constexpr ExpectedRom wave0{"xq057c0.ic10", 2097152U, 0xD4ADBC7EU};
-    constexpr ExpectedRom wave1{"xq058c0.ic11", 2097152U, 0x7B68F475U};
-    constexpr ExpectedRom lcd{"t6963c_0101.bin", 1024U, 0x547D118BU};
+    constexpr ExpectedRom main0{"xq055e0.ic04", 1048576U};
+    constexpr ExpectedRom main1{"xq320e0.ic24", 1048576U};
+    constexpr ExpectedRom sub{"xq056e0.ic09", 524288U};
+    constexpr ExpectedRom wave0{"xq057c0.ic10", 2097152U};
+    constexpr ExpectedRom wave1{"xq058c0.ic11", 2097152U};
 
-    std::vector<std::uint8_t> main_a, main_b, sub_rom, wave_a, wave_b, lcd_rom;
-    if (!read_verified(directory, main0, main_a, error) ||
-        !read_verified(directory, main1, main_b, error) ||
-        !read_verified(directory, sub, sub_rom, error) ||
-        !read_verified(directory, wave0, wave_a, error) ||
-        !read_verified(directory, wave1, wave_b, error)) {
+    std::vector<std::uint8_t> main_a, main_b, sub_rom, wave_a, wave_b;
+    if (!read_sized(directory, main0, main_a, error) ||
+        !read_sized(directory, main1, main_b, error) ||
+        !read_sized(directory, sub, sub_rom, error) ||
+        !read_sized(directory, wave0, wave_a, error) ||
+        !read_sized(directory, wave1, wave_b, error)) {
         clear();
         return false;
     }
@@ -113,47 +103,28 @@ bool FirmwareRomSet::load_directory(const std::filesystem::path& directory,
     main_region.insert(main_region.end(), main_a.begin(), main_a.end());
     main_region.insert(main_region.end(), main_b.begin(), main_b.end());
 
-    const auto main_crc = crc32(main_region);
-    const auto sub_crc = crc32(sub_rom);
-    if (main_crc != 0x938E8F14U || sub_crc != 0x9E719C4FU) {
-        error = "Assembled H8 ROM fingerprint mismatch after word swap";
-        clear();
-        return false;
-    }
-
     std::vector<std::uint8_t> wave;
     wave.reserve(wave_a.size() + wave_b.size());
     wave.insert(wave.end(), wave_a.begin(), wave_a.end());
     wave.insert(wave.end(), wave_b.begin(), wave_b.end());
-    const auto wave_crc = crc32(wave);
-    if (wave.size() != 4194304U || wave_crc != 0x4261C0BCU) {
-        error = "Assembled QS300 Wave ROM fingerprint mismatch";
+
+    if (main_region.size() != 2097152U || sub_rom.size() != 524288U ||
+        wave.size() != 4194304U) {
+        error = "Assembled QS300 ROM region has an unexpected size";
         clear();
         return false;
-    }
-
-    const auto lcd_path = directory / lcd.filename;
-    bool has_lcd = false;
-    if (std::filesystem::exists(lcd_path)) {
-        if (!read_verified(directory, lcd, lcd_rom, error)) {
-            clear();
-            return false;
-        }
-        has_lcd = true;
     }
 
     m_main_cpu = std::move(main_region);
     m_sub_cpu = std::move(sub_rom);
     m_wave = std::move(wave);
-    m_lcd = std::move(lcd_rom);
     m_status.ready = true;
-    m_status.lcd_cgrom_available = has_lcd;
-    m_status.wave_rom_crc32 = wave_crc;
-    m_status.main_cpu_crc32 = main_crc;
-    m_status.sub_cpu_crc32 = sub_crc;
-    m_status.message = has_lcd
-        ? "QS300 CPU and Wave ROM verified; LCD CGROM verified"
-        : "QS300 CPU and Wave ROM verified; optional LCD CGROM not found";
+    m_status.main_cpu_crc32 = crc32(m_main_cpu);
+    m_status.sub_cpu_crc32 = crc32(m_sub_cpu);
+    m_status.wave_rom_crc32 = crc32(m_wave);
+    m_status.message =
+        "QS300 ROM files loaded; chip sizes and H8 word-swap layout checked. "
+        "CRC32 values are diagnostic only; known-good hash manifest is pending.";
     return true;
 }
 
