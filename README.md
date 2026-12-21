@@ -10,10 +10,10 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 - Per-channel AWM2 blocks: envelope, low-pass filter, LFO, gain/pan and dry/effect sends (registers 0x20–0x2f).
 - A one-channel runtime joining the sample stream and AWM2 blocks.
 - A 32-slot AWM2 scheduler that sums dry, reverb, chorus and variation input buses.
-- MEG indirect register-file mirror.
-- Standalone firmware ROM audit utility that checks the raw QS300 CPU/Wave ROM fingerprints and reports H8 reset vectors.
+- MEG byte register-file model for 64 offset words, 192 constant words and the control byte.
+- Static QS300 MEG firmware index-map audit and standalone firmware ROM audit utility.
 
-This is not yet a complete QS300 instrument. The 32-slot layer is an AWM2 input mix, not a MIDI allocator or full 24-part sequencer engine. The full SWP00/MEG audio path is present in MAME as a reference but has not yet been ported into this project. Verified QS300 voice-register setup, complete pitch/tuning, firmware control behavior, AUv2, VST3, Standalone and UI remain outstanding.
+This is not yet a complete QS300 instrument. The 32-slot layer is an AWM2 input mix, not a MIDI allocator or full 24-part sequencer engine. The MEG register-file model does not process audio; the full SWP00/MEG implementation in MAME remains a behavioral reference to port. Live MEG coefficients, verified QS300 voice-register setup, complete pitch/tuning, firmware control behavior, AUv2, VST3, Standalone and UI remain outstanding.
 
 ## Build and test
 
@@ -49,6 +49,6 @@ The private reference bundle includes a 4 MiB QS300 SWP00 Wave ROM with CRC32 `4
 
 ## Next milestone
 
-Trace the firmware's table-driven SWP00 setup to exact sample/loop/pitch/envelope/filter register values, port the complete SWP00 path (including the MAME reference MEG implementation), then render one known voice as deterministic dry stereo from the original Wave ROM. Do not substitute a sine generator or unrelated sample as a QS300 voice.
+Recover live MEG coefficient values from the SubCPU RAM calculation/copy paths, finish a verified descriptor-to-SWP00 voice setup, then render one known voice as deterministic dry stereo from the original Wave ROM. Do not substitute a sine generator or unrelated sample as a QS300 voice.
 
-See [ROM provenance](docs/rom-provenance.md), [firmware analysis](docs/qs300-firmware-analysis.md), [sample-stream notes](docs/swp00-sample-stream.md), [per-channel AWM2 blocks](docs/swp00-voice-blocks.md), [32-channel core](docs/swp00-device-core.md), [sound-engine gap analysis](docs/qs300-sound-engine-gap-analysis.md) and [roadmap](docs/architecture-and-roadmap.md).
+See [MEG register interface](docs/meg-register-interface.md), [QS300 MEG firmware maps](docs/qs300-meg-firmware-maps.md), [ROM provenance](docs/rom-provenance.md), [firmware analysis](docs/qs300-firmware-analysis.md), [sample-stream notes](docs/swp00-sample-stream.md), [per-channel AWM2 blocks](docs/swp00-voice-blocks.md), [32-channel core](docs/swp00-device-core.md), [sound-engine gap analysis](docs/qs300-sound-engine-gap-analysis.md) and [roadmap](docs/architecture-and-roadmap.md).

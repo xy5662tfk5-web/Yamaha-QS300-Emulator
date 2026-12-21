@@ -104,6 +104,12 @@ A separate raw-data probe of the 2,030 PCM16 words beginning at `0x0A3FFE` (one 
 
 A different code block at `0x009518` still has no direct absolute `JSR/JMP` or relative `BSR8/BSR16` reference found in the scanned SubCPU ROM. Its inverse-copy and 32-slot writes remain a separate candidate initialization/test block; indirect dispatch has not been excluded. Do not conflate it with the directly linked `0x015556` channel-0 sample routine.
 
+## MEG profile and parameter maps
+
+The normalized SubCPU ROM contains static MEG index tables and parameter paths. The extracted audit identifies the constant-index writer at `0x027732`, offset-index writer at `0x027908`, global MEG control writer at `0x027F7A`, and profile dispatcher at `0x027FF2`. Three indexed profiles plus a fallback select 16-bit offset/constant register indices. The table locations and index groups are documented in [QS300 MEG firmware maps](qs300-meg-firmware-maps.md).
+
+These maps establish destinations and some parameter conversion paths, not the runtime coefficient words. The extracted audit has `runtime_values_extracted = false` and `complete_meg_image_extracted = false`; values depend on live SubCPU RAM and current effect/part state. The project now models the SWP00 MEG byte register window but does not process MEG audio.
+
 ## Inter-CPU mailbox evidence
 
 The SubCPU startup code also polls its H8 status register at `0xfffff6` and reads the Main/Sub communication latch at `0x400000`. In the observed command loop, it checks for byte value `0xb0`, then reads additional bytes and compares one against `0x31` or `0x30` before dispatching further work. The exact command meanings are not yet established, but this confirms an active byte-oriented mailbox protocol that must be reconstructed for the QS300 host-control layer.
