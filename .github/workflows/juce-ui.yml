@@ -1,0 +1,33 @@
+name: QS300 JUCE Front Panel
+
+on:
+  push:
+    paths:
+      - "CMakeLists.txt"
+      - "ui/**"
+      - ".github/workflows/juce-ui.yml"
+      - "include/**"
+      - "src/**"
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "ui/**"
+      - ".github/workflows/juce-ui.yml"
+      - "include/**"
+      - "src/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-plugin:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AU, VST3 and Standalone
+        run: cmake -S . -B build-ui -DCMAKE_BUILD_TYPE=Release -DQS300_BUILD_TESTS=ON -DQS300_BUILD_JUCE_PLUGIN=ON
+      - name: Build core, AU, VST3 and Standalone
+        run: cmake --build build-ui --parallel 2
+      - name: Run core tests
+        run: ctest --test-dir build-ui --output-on-failure
