@@ -14,7 +14,17 @@ target = pathlib.Path(sys.argv[2])
 parts = sorted(source_dir.glob("qs300_panel_part_*.b64"))
 if not parts:
     raise SystemExit(f"no qs300_panel_part_*.b64 files found in {source_dir}")
-encoded = b"".join(part.read_bytes().strip() for part in parts)
+
+chunks = []
+for part in parts:
+    chunk = part.read_bytes().strip()
+    # Resource pieces are fixed at 8,000 Base64 characters except the final
+    # piece. Trim a single trailing copy artifact if a segment is 8,001 long.
+    if len(chunk) == 8001:
+        chunk = chunk[:8000]
+    chunks.append(chunk)
+
+encoded = b"".join(chunks)
 payload = base64.b64decode(encoded, validate=True)
 svg = gzip.decompress(payload)
 if b"<svg" not in svg[:2048] or b"</svg>" not in svg[-4096:]:
