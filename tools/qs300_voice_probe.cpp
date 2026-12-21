@@ -1,4 +1,5 @@
 #include "qs300/bundle.hpp"
+#include "qs300/swp00_sample_stream.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -34,6 +35,13 @@ struct Zone {
     std::int16_t fine_tune{};
     std::uint16_t root_pitch{};
 };
+bool load_wave(const std::string& path,std::vector<std::uint8_t>& wave) {
+    std::ifstream in(path,std::ios::binary); if(!in) return false;
+    in.seekg(0,std::ios::end); const auto length=in.tellg(); if(length<0) return false;
+    wave.resize(static_cast<std::size_t>(length)); in.seekg(0,std::ios::beg);
+    if(!wave.empty()) in.read(reinterpret_cast<char*>(wave.data()),static_cast<std::streamsize>(wave.size()));
+    return static_cast<bool>(in)||wave.empty();
+}
 bool load_samples(const std::string& path,std::unordered_map<std::string,Sample>& out) {
     std::ifstream in(path); if(!in) return false;
     std::string line;
@@ -102,10 +110,11 @@ int main(int argc,char** argv) {
     const std::string root=argv[1];
     const auto validation=qs300::inspect_reference_bundle(root);
     if(!validation.ok) { std::cerr<<"Bundle validation failed: "<<validation.error<<'\n'; return 1; }
+    std::vector<std::uint8_t> wave;
     std::unordered_map<std::string,Sample> samples;
     std::vector<Zone> zones;
-    if(!load_samples(root+"/samples.psv",samples)||!load_zones(root+"/voices.psv",zones)) {
-        std::cerr<<"Could not parse sample/voice tables\n"; return 1;
+    if(!load_wave(root+"/wave1.bin",wave)||!load_samples(root+"/samples.psv",samples)||!load_zones(root+"/voices.psv",zones)) {
+        std::cerr<<"Could not load Wave ROM or parse sample/voice tables\n"; return 1;
     }
     std::vector<const Zone*> matches;
     for(const auto& z:zones) {
@@ -140,7 +149,21 @@ int main(int argc,char** argv) {
                  <<" formatControl=0x"<<static_cast<unsigned>(s.format_control)<<std::dec<<'\n';
         std::cout<<"  source="<<z->source<<" | evidence="<<z->evidence
                  <<" | controls="<<z->control_evidence<<'\n';
+        qs300::Swp00StreamConfig cfg;
+        cfg.loop_anchor_address=s.loop_anchor; cfg.samples_before_loop=s.pre_loop;
+        cfg.loop_samples=s.loop_samples; cfg.initial_phase=0x8000;
+        cfg.pitch=0x0800; // diagnostic one-sample step, not the recovered voice pitch
+        cfg.format=s.format_control;
+        qs300::Swp00SampleStream stream(cfg); stream.key_on();
+        std::cout<<"  decoded diagnostic samples:";
+        for(int i=0;i<6;++i) {
+            const auto decoded=stream.next(wave.data(),wave.size());
+            if(!decoded) { std::cout<<" [FAULT "<<static_cast<int>(decoded.fault)<<"]"; break; }
+            std::cout<<' '<<decoded.sample;
+            if(decoded.ended) break;
+        }
+        std::cout<<'\n';
     }
-    std::cout<<"Note: this resolves community/reference zones only; pitch tuning, envelopes, filters, mixing and MIDI audio output are not emulated.\n";
+    std::cout<<"Note: decoded values use diagnostic pitch 0x0800, not a recovered factory voice pitch. This is sample-stream inspection, not full MIDI audio output; pitch tuning, envelopes, filters, mixing and MEG are not emulated.\n";
     return 0;
 }
