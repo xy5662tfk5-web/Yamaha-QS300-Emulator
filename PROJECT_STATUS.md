@@ -2,15 +2,21 @@
 
 Date: 2026-12-21
 
+## Repository
+
+- Public GitHub repository initialized: https://github.com/xy5662tfk5-web/Yamaha-QS300-Emulator
+- Default branch: `main`.
+- Bootstrap source and documentation committed.
+- ROM binaries and private reference RuntimeBundle files are excluded from Git.
+
 ## Project boundary
 
-- Independent project: `Yamaha-QS300-Emulator`.
-- Kept separate from the Yamaha CS1x emulator.
+- Independent QS300 project, kept separate from the Yamaha CS1x emulator.
 - Target: QS300 tone-generator emulation first; Intel macOS AUv2, VST3 and Standalone later.
 
 ## Created in bootstrap
 
-- CMake/C++17 project and CI scaffold.
+- CMake/C++17 project and GitHub Actions CI scaffold.
 - CRC32 implementation and unit test.
 - Private reference RuntimeBundle inspector.
 - QS300 ROM provenance and MAME hardware-map notes.
@@ -37,11 +43,11 @@ Date: 2026-12-21
 
 ## Raw firmware availability
 
-The current materialized reference ZIPs include Wave ROM1 and derived catalog/audit files, but not the raw QS300 Main CPU ROM pair or raw 512 KiB SubCPU ROM. Their MAME audit fingerprints are documented. The raw firmware images are needed for further H8 disassembly/boot-level work and must stay outside public Git.
+The currently materialized reference ZIPs include the Wave ROM and derived catalog/audit files, but not the raw QS300 Main CPU ROM pair or raw 512 KiB SubCPU ROM. Their MAME audit fingerprints are documented. The raw firmware images are needed for further H8 disassembly/boot-level work and must stay outside public Git.
 
-## Baseline verification
+## Verification
 
-- CMake configure/build: passed in the bootstrap environment.
-- CTest: 1/1 passed.
+- Bootstrap CMake configure/build and CTest: passed in the preparation environment.
 - Reference-bundle structural validation: passed.
+- GitHub Actions CI for the first remote push: queued at the time of this status update.
 - Audio rendering: not implemented; no audible QS300 sound is claimed.
