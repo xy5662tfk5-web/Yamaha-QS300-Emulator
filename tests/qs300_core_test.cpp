@@ -77,6 +77,8 @@ int main() {
     }
     {
         qs300::Swp00VoiceChannel timed;
+        timed.write_register(0x20,0x27); // set K to 0xfff
+        timed.write_register(0x21,0xFF);
         timed.write_register(0x26,0x78); // timed attack, fast counter
         timed.write_register(0x27,0x00); // timed mode selector
         timed.write_register(0x2B,0x00); // enable dry path at unity gain
@@ -87,7 +89,7 @@ int main() {
         const auto second=timed.process_sample(1000,1,{});
         // MAME timed mode outputs envelope attenuation 0 while the internal
         // time counter advances, so the second sample remains at unity gain.
-        std::cerr << "timed attack second dry left = " << second.dry_left << "\\n"; if(second.dry_left!=64000) return EXIT_FAILURE;
+        if(second.dry_left!=64000) return EXIT_FAILURE;
     }
     {
         std::vector<std::uint8_t> rom(32U,0x40U);
