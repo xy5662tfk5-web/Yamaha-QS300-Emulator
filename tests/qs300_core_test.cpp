@@ -4,6 +4,7 @@
 #include "qs300/swp00_voice_blocks.hpp"
 #include "qs300/swp00_voice_runtime.hpp"
 #include "qs300/swp00_device_core.hpp"
+#include "qs300/swp00_meg_register_file.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -14,6 +15,29 @@
 int main() {
     if (qs300::crc32(std::string_view("123456789")) != 0xCBF43926U) return EXIT_FAILURE;
     if (qs300::hex32(0x4261C0BCU) != "0x4261C0BC") return EXIT_FAILURE;
+
+    {
+        qs300::Swp00MegRegisterFile meg;
+        std::uint8_t byte=0;
+        std::uint16_t word=0;
+        if(!meg.write_byte(0x180,0x12)||!meg.write_byte(0x181,0x34))return EXIT_FAILURE;
+        if(!meg.read_byte(0x180,byte)||byte!=0x12||!meg.read_byte(0x181,byte)||byte!=0x34)return EXIT_FAILURE;
+        if(!meg.read_offset_word(0,word)||word!=0x1234)return EXIT_FAILURE;
+        if(!meg.write_byte(0x1FE,0xAB)||!meg.write_byte(0x1FF,0xCD)||
+           !meg.read_offset_word(63,word)||word!=0xABCD)return EXIT_FAILURE;
+        if(!meg.write_byte(0x200,0x56)||!meg.write_byte(0x201,0x78)||
+           !meg.read_constant_word(0,word)||word!=0x5678)return EXIT_FAILURE;
+        if(!meg.write_byte(0x37E,0x9A)||!meg.write_byte(0x37F,0xBC)||
+           !meg.read_constant_word(191,word)||word!=0x9ABC)return EXIT_FAILURE;
+        if(!meg.write_byte(0x004,0xC2)||meg.meg_control()!=0xC2||
+           !meg.read_byte(0x004,byte)||byte!=0xC2)return EXIT_FAILURE;
+        if(meg.write_byte(0x17F,0xFF)||meg.write_byte(0x380,0xFF)||
+           meg.read_byte(0x17F,byte)||meg.read_byte(0x380,byte))return EXIT_FAILURE;
+        if(meg.read_offset_word(64,word)||meg.read_constant_word(192,word))return EXIT_FAILURE;
+        meg.reset();
+        if(!meg.read_offset_word(0,word)||word!=0||
+           !meg.read_constant_word(0,word)||word!=0||meg.meg_control()!=0)return EXIT_FAILURE;
+    }
 
     {
         const std::vector<std::uint8_t> rom{0,0,0x80,0x7F,0,0};

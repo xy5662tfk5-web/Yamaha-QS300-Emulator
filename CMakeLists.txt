@@ -10,6 +10,7 @@ add_library(qs300_core STATIC
     src/swp00_voice_blocks.cpp
     src/swp00_voice_runtime.cpp
     src/swp00_device_core.cpp
+    src/swp00_meg_register_file.cpp
 )
 target_include_directories(qs300_core PUBLIC include)
 target_compile_features(qs300_core PUBLIC cxx_std_17)
