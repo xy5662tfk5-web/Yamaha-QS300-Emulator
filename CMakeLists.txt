@@ -8,6 +8,8 @@ add_library(qs300_core STATIC
     src/crc32.cpp
     src/swp00_sample_stream.cpp
     src/swp00_voice_blocks.cpp
+    src/swp00_voice_runtime.cpp
+    src/swp00_device_core.cpp
 )
 target_include_directories(qs300_core PUBLIC include)
 target_compile_features(qs300_core PUBLIC cxx_std_17)

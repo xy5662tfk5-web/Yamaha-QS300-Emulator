@@ -16,7 +16,8 @@ Date: 2026-12-21
 2. A host-independent SWP00 streaming block for PCM16, packed PCM12, PCM8 and compressed8 DPCM, including phase accumulation, two-point interpolation, loops and bounds checks.
 3. A voice-zone resolver for the supplied community/reference selector space, followed by sample ID lookup and diagnostic reads from Wave ROM.
 4. A host-independent implementation of SWP00 per-channel AWM2 blocks: envelope, low-pass filter, LFO and mixer/dry/effect-send routing using register addresses 0x20–0x2f.
-5. Unit tests for the above algorithms, including the slow/fast interpolation-step timing, LFO modulation, channel filter/mixer output and release transition.
+5. A one-channel stream/voice runtime and a 32-slot AWM2 scheduler that sums dry/reverb/chorus/variation input buses.
+6. Unit tests for interpolation timing, LFO modulation, filter/mixer output, one-shot completion and 32-channel scheduling.
 
 The SWP00 block implementation is based on behavior in MAME's `src/devices/sound/swp00.cpp`; MAME BSD-3-Clause notices are retained. These modules are not yet assembled into a complete SWP00 device or driven by a verified factory QS300 voice profile.
 
@@ -24,7 +25,7 @@ The SWP00 block implementation is based on behavior in MAME's `src/devices/sound
 
 1. Recover the exact QS300 Voice/Element/Key/Velocity → SWP00 register writes from SubCPU firmware and trustworthy voice records. Community table values are hypotheses unless supported by independent evidence.
 2. Verify sample start/loop address, root-pitch word, fine tuning, pitch accumulator and key-scaling interpretation against H8 code.
-3. Integrate sample streaming and per-channel AWM2 blocks into the 32-channel SWP00 scheduler, then validate key-on, release, one-shot/loop and polyphonic behavior.
+3. Validate the 32-channel AWM2 scheduler against MAME traces and implement exact slot lifecycle, key-on and release sequencing.
 4. Complete filter/envelope/LFO register semantics and confirm the block-level implementation against MAME reference traces and, when available, hardware.
 5. Implement SWP00 MEG Reverb/Chorus/Variation processing and QS300 effect initialization from recovered runtime coefficients.
 6. Implement QS300's 32-note allocator, 24 parts (16 sequencer + 8 pattern), MIDI controllers, bank/program, sustain, pitch bend and SysEx.

@@ -42,3 +42,10 @@ CTest covers interpolation-step rates, disabled/enabled LFO behavior, a determin
 ## Source and attribution
 
 The algorithmic reference is MAME `src/devices/sound/swp00.cpp` and its BSD-3-Clause license. Preserve the attribution and license notices in `THIRD_PARTY_NOTICES.md` for redistribution.
+
+
+## Runtime integration
+
+`Swp00VoiceRuntime` connects one streaming block to one per-channel AWM2 block set and performs the LFO/stream/filter/envelope/mixer sequence.
+
+`Swp00DeviceCore` provides 32 independent voice slots and sums the seven dry/effect-send buses. This is only the AWM2 input mix: MIDI allocation, QS300 24-part control, MEG effects and final stereo output remain separate milestones.

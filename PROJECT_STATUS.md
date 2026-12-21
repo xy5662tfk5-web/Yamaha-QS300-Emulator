@@ -14,9 +14,11 @@ Date: 2026-12-21
 - Reference RuntimeBundle validator.
 - SWP00 streaming-block decoder for PCM16, PCM12, PCM8 and compressed8 DPCM.
 - SWP00 per-channel AWM2 blocks: envelope, low-pass filter, LFO and mixer/dry-effect sends (registers 0x20–0x2f).
+- One-channel runtime integrating the sample stream and AWM2 blocks.
+- 32-channel AWM2 scheduler and dry/effect-send input-bus summation.
 - Voice-zone probe for selector/program/key/velocity resolution and sample metadata.
 - Sample probe against the private real Wave ROM.
-- Unit tests for CRC, sample decoding, interpolation, DPCM, out-of-range reads, LFO, filter/mixer processing and envelope release transition.
+- Unit tests for CRC, sample decoding, interpolation, DPCM, out-of-range reads, LFO, filter/mixer processing, one-shot completion and 32-channel scheduling.
 
 ## Verified local test results
 
@@ -33,7 +35,7 @@ These results validate source-data decoding and separate per-channel AWM2 block 
 
 - Verified QS300 voice/element/zone to exact SWP00 register translator.
 - Full QS300 H8 voice/part setup and firmware behavior.
-- Integration of the stream decoder and AWM2 blocks into a full 32-channel SWP00 renderer.
+- MEG DSP and downstream effect processing after the 32-channel AWM2 buses.
 - Complete pitch/tuning and velocity-layer logic.
 - MEG Reverb/Chorus/Variation DSP and runtime coefficient initialization.
 - 32-note allocator and complete 24-part MIDI/controller/SysEx behavior.

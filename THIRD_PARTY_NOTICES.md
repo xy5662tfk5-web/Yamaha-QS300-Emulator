@@ -2,7 +2,7 @@
 
 ## MAME — Yamaha SWP00 reference behavior
 
-The QS300 SWP00 sample-stream reader is an independent host-side adaptation of behavior described in MAME's `src/devices/sound/swp00.cpp`.
+The QS300 SWP00 sample-stream reader and per-channel AWM2 block implementation are independent host-side adaptations of behavior described in MAME's `src/devices/sound/swp00.cpp`.
 
 - Copyright holder identified by MAME: Olivier Galibert.
 - Project: MAME, https://github.com/mamedev/mame

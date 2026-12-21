@@ -1,0 +1,21 @@
+#include "qs300/swp00_voice_runtime.hpp"
+namespace qs300 {
+void Swp00VoiceRuntime::configure(const Swp00StreamConfig& stream,const std::array<std::uint8_t,16>& registers) noexcept {
+    m_stream.configure(stream);
+    m_channel.clear();
+    for(std::size_t i=0;i<registers.size();++i)
+        (void)m_channel.write_register(static_cast<std::uint8_t>(0x20U+i),registers[i]);
+}
+void Swp00VoiceRuntime::key_on() noexcept { m_stream.key_on(); m_channel.key_on(); }
+void Swp00VoiceRuntime::trigger_release() noexcept { m_channel.trigger_release(); }
+bool Swp00VoiceRuntime::active() const noexcept { return m_channel.active(); }
+Swp00VoiceRuntimeResult Swp00VoiceRuntime::next(const std::uint8_t* wave,std::size_t size,std::uint32_t counter) noexcept {
+    const auto modulation=m_channel.advance_lfo();
+    if(!m_channel.active()) return {{},Swp00StreamFault::None,false,false};
+    const auto sample=m_stream.next(wave,size,modulation.frequency);
+    if(!sample) return {{},sample.fault,true,false};
+    if(sample.ended) m_channel.trigger_release();
+    const auto buses=m_channel.process_sample(sample.sample,counter,modulation);
+    return {buses,Swp00StreamFault::None,m_channel.active(),sample.ended};
+}
+} // namespace qs300
