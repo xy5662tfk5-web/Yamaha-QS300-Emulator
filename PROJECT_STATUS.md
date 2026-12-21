@@ -25,13 +25,13 @@ Date: 2026-12-22
 
 The supplied `qs300.zip` contains the Main CPU pair, SubCPU ROM, both Wave ROM chips and LCD CGROM. All five required ROM chips and the optional LCD image match the MAME CRC32 and SHA-1 fingerprints exactly. The assembled Main CPU region matches CRC32 `938E8F14` / SHA-1 `094f1a606ac2394a81e07b6cbbc187a997ee1081`; the 4-MiB Wave ROM matches CRC32 `4261C0BC` / SHA-1 `5286b933976f9e3a9ca82523b8d591b616cf9479`.
 
-After MAME's per-chip `ROM_LOAD16_WORD_SWAP` transformation, the H8 reset vectors point to Main CPU `0x001876` and SubCPU `0x000116`. Initial firmware observations and a reproducible audit command are in [the firmware analysis](docs/qs300-firmware-analysis.md).
+After MAME's per-chip `ROM_LOAD16_WORD_SWAP` transformation, the H8 reset vectors point to Main CPU `0x001876` and SubCPU `0x000116`. The firmware analysis now documents the reachable 32-slot SWP00 reset initialization and a separately referenced channel-0 sample/pan test path (`0x015556`) with left/right wrappers. The latter is not a factory voice mapping: its PCM16 sample address overlaps a descriptor catalogued as compressed8, so the conflict remains explicitly unresolved. A reproducible audit command and evidence notes are in [the firmware analysis](docs/qs300-firmware-analysis.md).
 
 ## Verification state
 
 - The firmware audit utility was run against the supplied `qs300.zip`: all required ROM fingerprints, assembled region checks and both reset vectors passed.
-- The most recent pre-documentation GitHub Actions run on the previous HEAD had a successful Ubuntu core job; the macOS runner was still queued at the time of the check.
-- The new firmware audit script was tested locally against the supplied archive. This documentation/tooling commit still needs its own CI run.
+- GitHub Actions run `50865109466` for commit `63f3b81` completed the Ubuntu core job successfully; the `macos-13` runner was still queued at the time of the check.
+- The firmware audit script was tested locally against the supplied archive. The subsequent firmware-analysis documentation commit `70008bf` needs its own CI result.
 - Earlier local CMake Release and ASan/UBSan checks passed for the AWM2 runtime working tree.
 
 These checks validate source ROM identity, the ROM assembly transform and the existing SWP00 sample/channel units. They do not establish an accurately mapped factory voice or a complete audio instrument.
@@ -47,4 +47,4 @@ These checks validate source ROM identity, the ROM assembly transform and the ex
 
 ## Immediate priority
 
-Trace the SubCPU's table-driven SWP00 initialization and voice setup, resolve sample-address/start/loop/pitch words, then render one verified dry voice. Keep all ROM dumps and private extracted tables outside Git.
+Trace the SubCPU command/dispatch path into the AWM2 register writer, resolve the PCM16-vs-compressed8 address conflict around `0x0A4000`, then recover a normal descriptor-to-SWP00 voice setup. The pan-test sequence is a useful register-level fixture, not the first musical voice. Keep all ROM dumps and private extracted tables outside Git.
