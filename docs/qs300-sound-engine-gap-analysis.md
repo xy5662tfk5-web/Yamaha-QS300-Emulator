@@ -16,6 +16,8 @@ The project now contains a host-independent SWP00 streaming-block sample reader.
 
 The sample probe has been executed against the actual private Wave ROM and decoded representative entries from all three formats found in the QS300 catalog (compressed8, PCM12 and PCM8). The diagnostic pitch used by the probe is not a recovered factory voice pitch.
 
+A second diagnostic tool, `qs300_voice_probe`, resolves a selector, MIDI key and velocity against the community AWM2 zone table and displays the matching element/sample records, root key and fine-tuning metadata. A test query for private selector 127/0, program 1, key 60 and velocity 100 returns two matched elements referencing sample descriptor 184. This proves only that the supplied community selector/zone/sample tables are connected and queryable; it does not verify factory program mapping or pitch-register behavior.
+
 ## Remaining work, in priority order
 
 1. Recover QS300 Voice/Element/Key/Velocity → SWP00 register setup from the SubCPU and reference data.

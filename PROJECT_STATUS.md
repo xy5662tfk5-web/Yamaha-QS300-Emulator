@@ -15,6 +15,7 @@ Date: 2026-12-21
 - Host-independent SWP00 streaming-block reader: PCM16, PCM12, PCM8 and compressed8 DPCM.
 - SWP00-style fractional position accumulator, linear interpolation, loop handling and sample bounds checking.
 - `qs300_sample_probe` for inspection of actual private QS300 Wave ROM sample entries.
+- `qs300_voice_probe` for bank/program/key/velocity zone resolution and element-to-sample lookup in the community reference map.
 - Automated unit tests for PCM unpacking, interpolation, DPCM and bounds rejection.
 
 ## Verified local test results

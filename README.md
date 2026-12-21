@@ -38,6 +38,14 @@ Run the streaming probe against a validated bundle containing `runtime.ini`, `wa
 
 The probe uses a diagnostic pitch value to inspect decoded sample data; it does not establish an authentic factory voice tuning or produce a finished instrument sound.
 
+Resolve a community/reference voice key/velocity zone and show its selected elements and sample records:
+
+```sh
+./build/qs300_voice_probe "/path/to/reference-bundle" 127 0 1 60 100
+```
+
+The selector namespace in this reference database is private metadata (bank MSB 127, LSB as a zero-based bundle index), not a Yamaha factory MIDI bank mapping. The tool resolves zones and reports source/evidence labels; it does not render a note.
+
 ## Reference data
 
 The audited private reference bundle includes a 4 MiB QS300 SWP00 Wave ROM with CRC32 `4261C0BC`, 1,481 sample records, 12,167 key/velocity zones and 2,213 active elements. ROM binaries and private RuntimeBundle files are intentionally excluded from this public repository.
