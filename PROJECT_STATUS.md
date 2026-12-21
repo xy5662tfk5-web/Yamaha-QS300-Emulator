@@ -16,6 +16,7 @@ Date: 2026-12-21
 - SWP00 per-channel AWM2 blocks: envelope, low-pass filter, LFO and mixer/dry-effect sends (registers 0x20–0x2f).
 - One-channel runtime integrating the sample stream and AWM2 blocks.
 - 32-channel AWM2 scheduler and dry/effect-send input-bus summation.
+- MEG indirect register-file mirror (indexed byte banks, const/offset words and documented zero-read ports); no MEG audio DSP.
 - Voice-zone probe for selector/program/key/velocity resolution and sample metadata.
 - Sample probe against the private real Wave ROM.
 - Tests for CRC, PCM formats, interpolation, DPCM, ROM bounds, LFO, filter/mixer, one-shot completion, timed attack and 32-slot scheduling.
