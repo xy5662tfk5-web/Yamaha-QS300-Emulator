@@ -24,6 +24,9 @@ target_link_libraries(qs300_inspect PRIVATE qs300_core)
 add_executable(qs300_sample_probe tools/qs300_sample_probe.cpp)
 target_link_libraries(qs300_sample_probe PRIVATE qs300_core)
 
+add_executable(qs300_voice_probe tools/qs300_voice_probe.cpp)
+target_link_libraries(qs300_voice_probe PRIVATE qs300_core)
+
 if(QS300_BUILD_TESTS)
     enable_testing()
     add_executable(qs300_core_test tests/qs300_core_test.cpp)
