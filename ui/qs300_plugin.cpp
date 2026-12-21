@@ -1,5 +1,5 @@
 #include <JuceHeader.h>
-#include <BinaryData.h>
+#include <QS300PanelBinaryData.h>
 
 #include "qs300/firmware_rom_set.hpp"
 
@@ -38,7 +38,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameterLayout()
     addInt("release", "Release", 0, 127, 64);
     addInt("assign1", "Assign 1", 0, 127, 64);
     addInt("assign2", "Assign 2", 0, 127, 64);
-    return {params.begin(), params.end()};
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    for (auto& parameter : params)
+        layout.add(std::move(parameter));
+    return layout;
 }
 
 class QS300Processor final : public juce::AudioProcessor
