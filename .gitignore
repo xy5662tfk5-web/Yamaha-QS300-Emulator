@@ -1,0 +1,12 @@
+/build/
+/cmake-build-*/
+/roms/*
+!/roms/README.md
+/private-reference-bundles/
+*.bin
+*.rom
+*.wav
+*.syx
+*.mid
+.DS_Store
+*.zip
