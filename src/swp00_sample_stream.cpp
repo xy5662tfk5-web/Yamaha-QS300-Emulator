@@ -27,7 +27,7 @@ const std::array<std::int16_t, 256>& dpcm_table() noexcept {
         constexpr std::int16_t off[4] = {0, 0x20, 0x60, 0xE0};
         for (std::uint32_t i = 0; i < 128; ++i) {
             const auto e = i >> 5;
-            const auto b = static_cast<std::int16_t>(((i & 31U) << e) + off[e]);
+            const auto b = static_cast<std::int16_t>(((i & 31U) << e) + static_cast<std::uint32_t>(off[e]));
             a[i] = b;
             a[i + 128] = static_cast<std::int16_t>(-b);
         }
@@ -104,7 +104,7 @@ bool Swp00SampleStream::decode_8(const std::uint8_t* w, std::size_t n,
                                  std::int16_t& a, std::int16_t& b) const noexcept {
     std::uint8_t x{},y{};
     if (!read_byte(w,n,m_position,x)||!read_byte(w,n,static_cast<std::int64_t>(m_position)+1,y)) return false;
-    a=s16(static_cast<std::uint16_t>(x)<<8U); b=s16(static_cast<std::uint16_t>(y)<<8U); return true;
+    a=s16(static_cast<std::uint16_t>(static_cast<std::uint32_t>(x)<<8U)); b=s16(static_cast<std::uint16_t>(static_cast<std::uint32_t>(y)<<8U)); return true;
 }
 void Swp00SampleStream::dpcm_step(std::uint8_t in) noexcept {
     const auto mode=m_config.format&3U, scale=(m_config.format>>2U)&7U;
