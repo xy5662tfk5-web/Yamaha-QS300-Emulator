@@ -1,15 +1,24 @@
 {
   "project": "Yamaha-QS300-Emulator",
-  "version": "0.3.0-swp00-awm2-core",
+  "version": "0.3.1-meg-register-file",
   "date": "2026-12-21",
   "language": "C++17",
-  "targets": ["macOS Intel x86_64", "AUv2", "VST3", "Standalone"],
+  "targets": [
+    "macOS Intel x86_64",
+    "AUv2",
+    "VST3",
+    "Standalone"
+  ],
   "tone_generator": "Yamaha AWM2 / SWP00",
   "hardware_reference": {
     "stream_channels": 32,
     "multitimbral_parts": 24,
     "part_breakdown": "16 sequencer parts + 8 pattern parts",
-    "effects": ["Reverb", "Chorus", "Variation"]
+    "effects": [
+      "Reverb",
+      "Chorus",
+      "Variation"
+    ]
   },
   "verified_wave_rom": {
     "bytes": 4194304,
@@ -29,8 +38,9 @@
     "swp00-one-channel-runtime",
     "swp00-32-channel-aw-m2-scheduler-and-bus-sum",
     "diagnostic-sample-and-voice-zone-probes",
-    "sample-and-channel-block-unit-tests"
+    "sample-and-channel-block-unit-tests",
+    "meg-indirect-register-file-mirror"
   ],
-  "audio_status": "AWM2 input buses implemented; MEG effects, verified QS300 voice register setup and final stereo render are not implemented",
+  "audio_status": "32-channel AWM2 input buses implemented; MEG register interface only, MEG effects DSP and final stereo render are not implemented",
   "rom_policy": "Keep ROM dumps and private RuntimeBundle files outside Git."
 }
