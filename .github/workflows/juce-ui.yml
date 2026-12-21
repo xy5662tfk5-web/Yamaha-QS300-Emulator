@@ -5,27 +5,44 @@ on:
     paths:
       - "CMakeLists.txt"
       - "ui/**"
-      - ".github/workflows/juce-ui.yml"
+      - "assets/**"
+      - "tools/**"
+      - "tests/**"
       - "include/**"
       - "src/**"
+      - ".github/workflows/juce-ui.yml"
   pull_request:
     paths:
       - "CMakeLists.txt"
       - "ui/**"
-      - ".github/workflows/juce-ui.yml"
+      - "assets/**"
+      - "tools/**"
+      - "tests/**"
       - "include/**"
       - "src/**"
+      - ".github/workflows/juce-ui.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  core:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure core
+        run: cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DQS300_BUILD_TESTS=ON
+      - name: Build core and tools
+        run: cmake --build build-core --parallel 2
+      - name: Run tests
+        run: ctest --test-dir build-core --output-on-failure
+
   macos-plugin:
     runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
-      - name: Configure AU, VST3 and Standalone for macOS 12+
+      - name: Configure AU, VST3 and Standalone for Monterey+
         run: cmake -S . -B build-ui -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DQS300_BUILD_TESTS=ON -DQS300_BUILD_JUCE_PLUGIN=ON
       - name: Build core, AU, VST3 and Standalone
         run: cmake --build build-ui --parallel 2
