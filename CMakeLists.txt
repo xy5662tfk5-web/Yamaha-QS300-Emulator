@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
-project(YamahaQS300Emulator VERSION 0.1.0 LANGUAGES CXX)
+project(YamahaQS300Emulator VERSION 0.2.0 LANGUAGES CXX)
 
 option(QS300_BUILD_TESTS "Build QS300 core tests" ON)
+option(QS300_BUILD_JUCE_PLUGIN "Build AU/VST3/Standalone front panel (requires network for JUCE)" OFF)
 
 add_library(qs300_core STATIC
     src/bundle.cpp
@@ -36,4 +37,43 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_core_test tests/qs300_core_test.cpp)
     target_link_libraries(qs300_core_test PRIVATE qs300_core)
     add_test(NAME qs300_core_test COMMAND qs300_core_test)
+endif()
+
+if(QS300_BUILD_JUCE_PLUGIN)
+    include(FetchContent)
+    FetchContent_Declare(JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG 8.0.6
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(JUCE)
+
+    juce_add_plugin(QS300Plugin
+        COMPANY_NAME "QS300 Project"
+        BUNDLE_ID "org.qs300project.emulator"
+        PLUGIN_MANUFACTURER_CODE QsPr
+        PLUGIN_CODE Qs30
+        PRODUCT_NAME "Yamaha QS300"
+        DESCRIPTION "Yamaha QS300 front-panel emulator"
+        FORMATS AU VST3 Standalone
+        IS_SYNTH TRUE
+        NEEDS_MIDI_INPUT TRUE
+        NEEDS_MIDI_OUTPUT FALSE
+        IS_MIDI_EFFECT FALSE
+        EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+        COPY_PLUGIN_AFTER_BUILD FALSE
+    )
+    target_sources(QS300Plugin PRIVATE ui/qs300_plugin.cpp)
+    target_compile_features(QS300Plugin PRIVATE cxx_std_17)
+    target_link_libraries(QS300Plugin PRIVATE
+        qs300_core
+        juce::juce_audio_utils
+        juce::juce_audio_processors
+        juce::juce_gui_extra
+    )
+    target_compile_definitions(QS300Plugin PRIVATE
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+    )
 endif()
