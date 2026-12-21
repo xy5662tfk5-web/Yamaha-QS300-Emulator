@@ -1,12 +1,12 @@
 {
   "project": "Yamaha-QS300-Emulator",
-  "version": "0.2.0-swp00-stream-reader",
+  "version": "0.3.0-swp00-awm2-core",
   "date": "2026-12-21",
   "language": "C++17",
   "targets": ["macOS Intel x86_64", "AUv2", "VST3", "Standalone"],
   "tone_generator": "Yamaha AWM2 / SWP00",
   "hardware_reference": {
-    "polyphony_notes": 32,
+    "stream_channels": 32,
     "multitimbral_parts": 24,
     "part_breakdown": "16 sequencer parts + 8 pattern parts",
     "effects": ["Reverb", "Chorus", "Variation"]
@@ -25,9 +25,12 @@
     "reference-bundle-validator",
     "crc32",
     "swp00-sample-stream-pcm16-pcm12-pcm8-compressed8",
-    "diagnostic-sample-probe",
-    "sample-stream-unit-tests"
+    "swp00-aw-m2-envelope-filter-lfo-mixer-blocks",
+    "swp00-one-channel-runtime",
+    "swp00-32-channel-aw-m2-scheduler-and-bus-sum",
+    "diagnostic-sample-and-voice-zone-probes",
+    "sample-and-channel-block-unit-tests"
   ],
-  "audio_status": "sample-stream decoding only; no complete voice rendering or finished audio engine",
+  "audio_status": "AWM2 input buses implemented; MEG effects, verified QS300 voice register setup and final stereo render are not implemented",
   "rom_policy": "Keep ROM dumps and private RuntimeBundle files outside Git."
 }
