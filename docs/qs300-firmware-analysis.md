@@ -34,23 +34,41 @@ The MAME driver configures two Hitachi H8/3002 devices at 16 MHz. After applying
 | Main CPU | `00 00 18 76` | `0x001876` | `04 C0 28 F2 E8 F7 38 F2` |
 | SubCPU | `00 00 01 16` | `0x000116` | `7A 07 00 62 00 00 04 C0` |
 
-The Main CPU entry starts with `orc #0xc0, ccr`, then manipulates the H8 internal register at `0xfffff2` and initializes several peripheral registers. The boot path later jumps into code near `0x001734`, where the ROM contains the string `H8/300H V1.0 (c) Hitachi, Ltd. 1992.` This is firmware evidence, not yet a complete Main CPU disassembly.
+The Main CPU entry starts with `orc #0xc0, ccr`, then manipulates the H8 internal register at `0xfffff2` and initializes several peripheral registers. The boot path later jumps into code near `0x001734`, where the stack is set to `0x00600172` and execution continues through the startup path at `0x001198`. At ROM offset `0x001790` there is an embedded literal string `HI8-3H V1.0 (c) Hitachi, Ltd. 1992.`; it is data, not an executed instruction sequence. This is firmware evidence, not yet a complete Main CPU disassembly.
 
 The SubCPU entry starts by setting `sp = 0x00620000`, then masks interrupts and configures its internal peripheral registers. Its MAME address map places the 512-KiB ROM at `0x000000–0x07ffff`, SWP00 at `0x200000–0x2007ff`, the inter-CPU latch at `0x400000`, and 128 KiB of RAM at `0x600000–0x61ffff`.
 
 The Main CPU map places its 2-MiB ROM at `0x000000–0x1fffff`, RAM at `0x200000–0x207fff`, the communication latch at `0x420000`, and the LCD controller at `0x440000–0x440001`.
 
-## SubCPU SWP00 initialization observations
+## Reachable SubCPU SWP00 initialization
 
-A SubCPU code region beginning at ROM offset `0x0009518` contains direct SWP00 setup. The following are observed byte writes; the meanings of every field are not yet fully established.
+The SubCPU reset path at `0x000116` calls `0x00283e` from instruction `JSR` at `0x00022c`. This makes the following setup routine reachable from the reset entry, rather than merely a code fragment found elsewhere in the ROM.
 
-1. It writes `0x01` to SWP00 base address `0x200000`, then clears the control bytes at `0x20000c`, `0x20000d`, and `0x20000e`.
-2. A 32-iteration loop writes `0xfe` to `0x200500 + 2*n`, `0xff` to `0x200501 + 2*n`, and `0xff` to `0x2005c0 + 2*n`, for `n = 0..31`.
-3. It sets further SWP00 bytes at offsets `0x37c/0x37d`, `0x202/0x203`, `0x22c/0x22d`, and `0x21a/0x21b`.
-4. It reads 0x20000 bytes beginning at SubCPU ROM address `0x000116`, writes each bitwise-inverted byte to SubCPU RAM beginning at `0x600000`, and then compares the copied data against the ROM source. This is a 128-KiB inverse-copy/verification sequence; its wider purpose still needs tracing.
-5. A following block sets more SWP00 registers and fetches initialization bytes from a table around SubCPU ROM address `0x03f74c`. For example, source bytes at `0x03f74c`, `0x03f74d`, `0x03f74f`, `0x03f750`, `0x03f754`, `0x03f751`, `0x03f752`, and `0x03f753` are written to SWP00 offsets `0x140`, `0x141`, `0x6c0`, `0x6c1`, `0x600`, `0x601`, `0x640`, and `0x641`, respectively.
+The routine beginning at `0x00283e`:
 
-These writes establish that the firmware contains register-level setup and table-driven initialization. They do **not** yet prove the final Voice/Element/Key/Velocity-to-register mapping or identify a factory voice. Keep those interpretations provisional until the calling path and table structures are traced.
+1. Writes `0x01` to SWP00 base address `0x200000`.
+2. Clears `0x20000c`, `0x20000d`, and `0x20000e`, and clears the Main/Sub shared RAM status word at `0x611fa4`.
+3. Iterates across 32 channel slots. For slot index `n = 0..31`, it writes `0xfe` to `0x200500 + 2*n`, `0xff` to `0x200501 + 2*n`, and `0xff` to `0x2005c0 + 2*n`.
+4. Returns at `0x0028a8`. The subsequent code at `0x0028aa` is a separate routine.
+
+These are observed byte writes; the exact meaning of every register field still needs to be tied to SWP00 register semantics.
+
+## Separate SubCPU setup block around 0x009518
+
+A second region beginning at ROM offset `0x009518` contains a similar 32-slot initialization sequence. Its call path from reset has not yet been established, so it is kept separate from the reachable `0x00283e` initializer.
+
+This second block:
+- writes `0x01` to SWP00 base address `0x200000` and clears control bytes `0x20000c`–`0x20000e`;
+- repeats the per-slot writes at `0x200500 + 2*n`, `0x200501 + 2*n`, and `0x2005c0 + 2*n`;
+- writes additional constants at SWP00 offsets `0x37c/0x37d`, `0x202/0x203`, `0x22c/0x22d`, and `0x21a/0x21b`;
+- reads 0x20000 bytes beginning at SubCPU ROM address `0x000116`, writes each bitwise-inverted byte to SubCPU RAM beginning at `0x600000`, then compares the copied data against the ROM source. This is a 128-KiB inverse-copy/verification sequence; its wider purpose still needs tracing;
+- later fetches setup bytes from a table around SubCPU ROM address `0x03f74c`. For example, source bytes at `0x03f74c`, `0x03f74d`, `0x03f74f`, `0x03f750`, `0x03f754`, `0x03f751`, `0x03f752`, and `0x03f753` are written to SWP00 offsets `0x140`, `0x141`, `0x6c0`, `0x6c1`, `0x600`, `0x601`, `0x640`, and `0x641`, respectively.
+
+This establishes that the firmware contains table-driven SWP00 setup. It does **not** yet prove the final Voice/Element/Key/Velocity-to-register mapping or identify a factory voice. Keep those interpretations provisional until the calling path and table structures are traced.
+
+## Inter-CPU mailbox evidence
+
+The SubCPU startup code also polls its H8 status register at `0xfffff6` and reads the Main/Sub communication latch at `0x400000`. In the observed command loop, it checks for byte value `0xb0`, then reads additional bytes and compares one against `0x31` or `0x30` before dispatching further work. The exact command meanings are not yet established, but this confirms an active byte-oriented mailbox protocol that must be reconstructed for the QS300 host-control layer.
 
 ## MEG implication
 
