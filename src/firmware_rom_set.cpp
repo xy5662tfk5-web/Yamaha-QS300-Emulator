@@ -26,7 +26,8 @@ bool read_verified(const std::filesystem::path& directory,
 
     input.seekg(0, std::ios::end);
     const auto end = input.tellg();
-    if (end < 0 || static_cast<std::uint64_t>(end) != expected.bytes) {
+    const auto fileSize = static_cast<std::streamoff>(end);
+    if (fileSize < 0 || static_cast<std::uint64_t>(fileSize) != expected.bytes) {
         std::ostringstream message;
         message << expected.filename << ": size mismatch (expected "
                 << expected.bytes << " bytes)";
@@ -78,8 +79,9 @@ bool FirmwareRomSet::load_directory(const std::filesystem::path& directory,
                                     std::string& error) {
     clear();
     error.clear();
-    if (!std::filesystem::is_directory(directory)) {
-        error = "QS300 ROM path is not a directory: " + directory.string();
+    std::error_code directoryError;
+    if (!std::filesystem::is_directory(directory, directoryError)) {
+        error = "QS300 ROM path is not a readable directory: " + directory.string();
         return false;
     }
 
