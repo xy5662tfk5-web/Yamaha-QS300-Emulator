@@ -21,6 +21,7 @@ Date: 2026-12-22
 - Voice-zone and sample probes.
 - Tests for CRC, PCM formats, interpolation, DPCM, ROM bounds, LFO, filter/mixer, one-shot completion, timed attack, 32-slot scheduling and MEG register byte/word behavior.
 - Python firmware ROM audit utility with MAME fingerprint checks, H8 word-swap and reset-vector extraction.
+- Python MEG profile audit utility checking all four profile tables, 16 auxiliary byte-index tables and exact SHA-1/range/monotonicity for three word LUTs.
 
 ## Verified firmware input
 
@@ -34,7 +35,7 @@ Static MEG map extraction identifies three register-index profiles plus a fallba
 
 - The firmware ROM audit passed locally against the supplied `qs300.zip`.
 - The preceding firmware-analysis commits passed the Ubuntu core job; macOS-13 was queued at the last check.
-- The MEG register-window source and new boundary/read-write tests are now in commit `f3f08abe6bf5a3637e7c27f5798f126af5c1f8be`; its CI run is pending.
+- The MEG register-window source and boundary/read-write tests are in commit `f3f08abe6bf5a3637e7c27f5798f126af5c1f8be`; its Ubuntu job passed. The profile/LUT audit utility was run locally against the supplied ROM archive and passed; its syntax check is being added to CI.
 
 These checks validate ROM identity, the ROM assembly transform, and the modeled register interfaces. They do not establish an accurately mapped factory voice or a complete audio instrument.
 

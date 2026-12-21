@@ -29,9 +29,10 @@ ctest --test-dir build --output-on-failure
 
 ```sh
 python3 tools/qs300_firmware_audit.py "/path/to/qs300.zip"
+python3 tools/qs300_meg_profile_audit.py "/path/to/qs300.zip"
 ```
 
-The tool verifies the five Main CPU/SubCPU/SWP00 ROM chips against MAME CRC32 and SHA-1 fingerprints, optionally checks the LCD CGROM, assembles the H8 regions with the correct per-chip word-swap, and reports the reset vectors. It reads the ROMs only; it does not save, modify, or include their bytes in the repository.
+The first tool verifies the five Main CPU/SubCPU/SWP00 ROM chips against MAME CRC32 and SHA-1 fingerprints, optionally checks the LCD CGROM, assembles the H8 regions with the correct per-chip word-swap, and reports the reset vectors. The second verifies the SubCPU MEG profile/index tables and exact SHA-1 values of three static 16-bit lookup tables. Both read ROMs only; neither saves, modifies, or includes their bytes in the repository.
 
 ## Inspect a private QS300 reference bundle
 

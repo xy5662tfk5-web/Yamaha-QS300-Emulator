@@ -66,6 +66,13 @@ Additional static lookup data:
 - Phase-difference LUT: 128 entries at `0x6F0FE`, monotonic, range 0–500.
 - Wet/dry LUT: 129 entries at `0x6EEFA`.
 
+Exact SHA-1 fingerprints of the normalized big-endian lookup-table byte ranges:
+- Scalar parameter LUT: `4d164356bad00694204cd9271498596bd0ca547b`.
+- Phase-difference LUT: `a95f81f640ee75d4a16c90013a2ea2f13c062446`.
+- Wet/dry LUT: `cf609c896a8dfc5b632e44037d3c1648db3602ad`.
+
+These hashes are enforced by `tools/qs300_meg_profile_audit.py`, together with exact profile-index lists, auxiliary index tables, range and monotonicity checks.
+
 The static coefficient-register groups are:
 
 | Group | Index-table location | Constant indices | SWP00 byte addresses |
