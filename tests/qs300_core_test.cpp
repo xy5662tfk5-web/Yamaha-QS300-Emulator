@@ -87,7 +87,7 @@ int main() {
         const auto second=timed.process_sample(1000,1,{});
         // MAME timed mode outputs envelope attenuation 0 while the internal
         // time counter advances, so the second sample remains at unity gain.
-        if(second.dry_left!=64000) return EXIT_FAILURE;
+        std::cerr << "timed attack second dry left = " << second.dry_left << "\\n"; if(second.dry_left!=64000) return EXIT_FAILURE;
     }
     {
         std::vector<std::uint8_t> rom(32U,0x40U);
