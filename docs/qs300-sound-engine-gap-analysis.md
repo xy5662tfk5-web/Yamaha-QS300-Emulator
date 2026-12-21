@@ -12,23 +12,25 @@ Date: 2026-12-21
 
 ## Implemented in this repository
 
-The project now contains a host-independent SWP00 streaming-block sample reader. It decodes PCM16, packed PCM12, PCM8 and compressed8 DPCM; applies the SWP00-style phase accumulator and linear interpolation; handles loop/one-shot state; and rejects out-of-range memory reads.
+1. A validated Wave ROM / sample directory parser.
+2. A host-independent SWP00 streaming block for PCM16, packed PCM12, PCM8 and compressed8 DPCM, including phase accumulation, two-point interpolation, loops and bounds checks.
+3. A voice-zone resolver for the supplied community/reference selector space, followed by sample ID lookup and diagnostic reads from Wave ROM.
+4. A host-independent implementation of SWP00 per-channel AWM2 blocks: envelope, low-pass filter, LFO and mixer/dry/effect-send routing using register addresses 0x20–0x2f.
+5. Unit tests for the above algorithms, including the slow/fast interpolation-step timing, LFO modulation, channel filter/mixer output and release transition.
 
-The sample probe has been executed against the actual private Wave ROM and decoded representative entries from all three formats found in the QS300 catalog (compressed8, PCM12 and PCM8). The diagnostic pitch used by the probe is not a recovered factory voice pitch.
-
-A second diagnostic tool, `qs300_voice_probe`, resolves a selector, MIDI key and velocity against the community AWM2 zone table and displays the matching element/sample records, root key and fine-tuning metadata. A test query for private selector 127/0, program 1, key 60 and velocity 100 returns two matched elements referencing sample descriptor 184. This proves only that the supplied community selector/zone/sample tables are connected and queryable; it does not verify factory program mapping or pitch-register behavior.
+The SWP00 block implementation is based on behavior in MAME's `src/devices/sound/swp00.cpp`; MAME BSD-3-Clause notices are retained. These modules are not yet assembled into a complete SWP00 device or driven by a verified factory QS300 voice profile.
 
 ## Remaining work, in priority order
 
-1. Recover QS300 Voice/Element/Key/Velocity → SWP00 register setup from the SubCPU and reference data.
-2. Implement and test the remaining SWP00 channel blocks: envelope/release, filter sweep, LFO modulation, mixer, pan and effect sends.
-3. Recover QS300 note pitch, fine tune, key scaling, velocity layers and voice-level routing.
-4. Implement the SWP00 MEG effects path and QS300 Reverb/Chorus/Variation initialization, using firmware-derived data rather than guesses.
-5. Implement QS300's 32-note allocation, 24 parts (16 sequencer + 8 pattern), MIDI controllers, bank/program, sustain, pitch bend and SysEx.
-6. Validate one known factory voice as deterministic dry stereo output from the original Wave ROM.
-7. Add AUv2, VST3, Standalone and the instrument UI after the core renderer is stable.
-8. Compare against a physical QS300 before claiming hardware-equivalent fidelity.
+1. Recover the exact QS300 Voice/Element/Key/Velocity → SWP00 register writes from SubCPU firmware and trustworthy voice records. Community table values are hypotheses unless supported by independent evidence.
+2. Verify sample start/loop address, root-pitch word, fine tuning, pitch accumulator and key-scaling interpretation against H8 code.
+3. Integrate sample streaming and per-channel AWM2 blocks into the 32-channel SWP00 scheduler, then validate key-on, release, one-shot/loop and polyphonic behavior.
+4. Complete filter/envelope/LFO register semantics and confirm the block-level implementation against MAME reference traces and, when available, hardware.
+5. Implement SWP00 MEG Reverb/Chorus/Variation processing and QS300 effect initialization from recovered runtime coefficients.
+6. Implement QS300's 32-note allocator, 24 parts (16 sequencer + 8 pattern), MIDI controllers, bank/program, sustain, pitch bend and SysEx.
+7. Render one known QS300 voice as deterministic dry stereo output and compare it with a physical unit before claiming hardware-equivalent fidelity.
+8. Add AUv2, VST3, Standalone and UI only after the renderer is stable.
 
 ## First audible milestone
 
-One known voice, one element, one key/velocity zone, one Wave ROM sample and one MIDI note rendered as deterministic dry stereo output. No synthetic sine fallback or unrelated sample replacement is acceptable.
+One known voice, one element, one key/velocity zone, one Wave ROM sample and one MIDI note rendered as deterministic dry stereo output through the original sample stream and per-channel AWM2 blocks. No synthetic sine fallback or unrelated sample replacement is acceptable.

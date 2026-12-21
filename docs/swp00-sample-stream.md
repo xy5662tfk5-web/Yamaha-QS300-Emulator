@@ -53,3 +53,10 @@ Do not interpret a passing sample-stream test as an audible QS300 emulator. The 
 ## Source and license note
 
 The implementation is an independent host-side adaptation of behavior documented in MAME's SWP00 source. MAME is distributed under BSD-3-Clause; preserve the MAME attribution and license notices for any source code adapted from it. See `THIRD_PARTY_NOTICES.md`.
+
+
+## AWM2 channel blocks now available
+
+The companion \`Swp00VoiceChannel\` class implements the per-channel envelope, low-pass filter, LFO and mixer/send blocks addressed by registers 0x20–0x2f. It is deliberately separate from sample streaming: the caller advances the LFO, uses its frequency modulation for \`Swp00SampleStream::next()\`, then sends the decoded sample through \`process_sample()\` with the same modulation state.
+
+This does not yet include the QS300 voice-register translator, the 32-channel scheduler, the MEG effects DSP or a complete audio renderer. See [\`swp00-voice-blocks.md\`](swp00-voice-blocks.md).
