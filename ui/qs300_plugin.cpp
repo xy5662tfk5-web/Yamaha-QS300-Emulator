@@ -351,7 +351,7 @@ private:
 
         juce::String line;
         if (processor.romState() == 1)
-            line = "ROM VERIFIED - VOICE MAP PENDING";
+            line = "ROM LOADED - CHECKSUMS PENDING";
         else if (processor.romState() < 0)
             line = "ROM ERROR - CHECK FOLDER";
         else
