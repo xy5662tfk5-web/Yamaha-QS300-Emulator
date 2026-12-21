@@ -6,6 +6,7 @@ option(QS300_BUILD_TESTS "Build QS300 core tests" ON)
 add_library(qs300_core STATIC
     src/bundle.cpp
     src/crc32.cpp
+    src/swp00_sample_stream.cpp
 )
 target_include_directories(qs300_core PUBLIC include)
 target_compile_features(qs300_core PUBLIC cxx_std_17)
@@ -19,6 +20,9 @@ endif()
 
 add_executable(qs300_inspect tools/qs300_inspect.cpp)
 target_link_libraries(qs300_inspect PRIVATE qs300_core)
+
+add_executable(qs300_sample_probe tools/qs300_sample_probe.cpp)
+target_link_libraries(qs300_sample_probe PRIVATE qs300_core)
 
 if(QS300_BUILD_TESTS)
     enable_testing()

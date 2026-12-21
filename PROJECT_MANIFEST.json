@@ -1,25 +1,33 @@
 {
   "project": "Yamaha-QS300-Emulator",
-  "version": "0.1.1-bootstrap",
+  "version": "0.2.0-swp00-stream-reader",
   "date": "2026-12-21",
-  "scope": "QS300 tone-generator emulator, separate from Yamaha-CS1x-",
   "language": "C++17",
   "targets": ["macOS Intel x86_64", "AUv2", "VST3", "Standalone"],
-  "instrument_reference": {
-    "tone_generator": "Yamaha AWM2 / SWP00",
+  "tone_generator": "Yamaha AWM2 / SWP00",
+  "hardware_reference": {
     "polyphony_notes": 32,
     "multitimbral_parts": 24,
     "part_breakdown": "16 sequencer parts + 8 pattern parts",
     "effects": ["Reverb", "Chorus", "Variation"]
   },
-  "verified_reference_assets": {
-    "wave_rom_bytes": 4194304,
-    "wave_rom_crc32": "4261C0BC",
+  "verified_wave_rom": {
+    "bytes": 4194304,
+    "crc32": "4261C0BC"
+  },
+  "reference_catalog": {
     "sample_records": 1481,
     "voice_zones": 12167,
     "active_elements": 2213,
-    "voice_selectors": 1088
+    "community_voice_selectors": 1088
   },
-  "audio_engine": "not implemented; reference-bundle validation only",
-  "rom_policy": "Keep ROM dumps and private runtime bundles outside Git."
+  "implemented": [
+    "reference-bundle-validator",
+    "crc32",
+    "swp00-sample-stream-pcm16-pcm12-pcm8-compressed8",
+    "diagnostic-sample-probe",
+    "sample-stream-unit-tests"
+  ],
+  "audio_status": "sample-stream decoding only; no complete voice rendering or finished audio engine",
+  "rom_policy": "Keep ROM dumps and private RuntimeBundle files outside Git."
 }

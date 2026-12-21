@@ -2,31 +2,31 @@
 
 Date: 2026-12-21
 
-## Verified baseline
+## Verified data
 
-- A 4 MiB QS300 SWP00 Wave ROM image is present in the private reference bundle. It is the ordered concatenation of `xq057c0.ic10` and `xq058c0.ic11`; CRC32 `4261C0BC`, SHA-1 `5286b933976f9e3a9ca82523b8d591b616cf9479`.
-- The derived AWM2 catalog contains 1,141 descriptors, 1,481 sample records, 2,213 active voice elements and 12,167 key/velocity zones. Structural checks found no unresolved sample IDs or spans outside the 4 MiB Wave ROM.
-- The 1,088 mapped voice selectors are community/reference data, not an authenticated Yamaha factory preset-bank dump.
-- A 1,201-entry cents-to-mantissa pitch lookup table is verified against the QS300 SubCPU ROM audit. This is not the complete H8 tuning and exponent-normalization path.
-- Static QS300 MEG register-index and parameter lookup tables have been extracted. Runtime 16-bit MEG coefficients and a complete initialized MEG state image are not available.
-- This project currently has a C++17 scaffold, CRC32 support and a reference-bundle validator. It does not yet contain an SWP00 renderer or produce audio.
+- The private reference bundle contains the 4 MiB QS300 SWP00 Wave ROM, CRC32 `4261C0BC`, SHA-1 `5286b933976f9e3a9ca82523b8d591b616cf9479`.
+- The derived catalog contains 1,481 sample records, 12,167 key/velocity zones, 2,213 active elements and 1,088 community/reference voice selectors. These selectors are not an authenticated factory preset-bank dump.
+- A 1,201-entry pitch mantissa lookup was verified against the QS300 SubCPU ROM audit; complete H8 tuning/exponent normalization is still missing.
+- Static MEG register-index/lookup data exists, but runtime effect coefficients and complete MEG initialization are missing.
+- Raw Main CPU and SubCPU firmware images are not present in the currently available materialized archives, although the MAME audit fingerprints are recorded.
 
-## ROM requirement correction
+## Implemented in this repository
 
-The QS300 MAME machine has a 4 MiB SWP00 Wave ROM region formed by two 2 MiB chips (`xq057c0.ic10`, `xq058c0.ic11`). The separate 512 KiB Wave ROM2 / `NO_DUMP` note from the earlier CS1x experiment is not a QS300 requirement.
+The project now contains a host-independent SWP00 streaming-block sample reader. It decodes PCM16, packed PCM12, PCM8 and compressed8 DPCM; applies the SWP00-style phase accumulator and linear interpolation; handles loop/one-shot state; and rejects out-of-range memory reads.
 
-The QS300 machine also declares a 2 MiB Main CPU region (two 1 MiB ROMs: `xq055e0.ic04`, `xq320e0.ic24`) and a 512 KiB SubCPU ROM (`xq056e0.ic09`). The currently materialized reference ZIPs contain the complete 4 MiB Wave ROM and derived AWM2/MEG reports, but not those raw Main CPU and SubCPU ROM images. Keep all ROM dumps outside this public repository.
+The sample probe has been executed against the actual private Wave ROM and decoded representative entries from all three formats found in the QS300 catalog (compressed8, PCM12 and PCM8). The diagnostic pitch used by the probe is not a recovered factory voice pitch.
 
 ## Remaining work, in priority order
 
-1. Port/adapt the MAME SWP00 device into a host-independent C++ sound core, preserving its BSD-3-Clause notice.
-2. Implement the QS300 AWM2-to-SWP00 register translation, sample decoding for compressed 8-bit, 12-bit PCM and 8-bit PCM, sample loops, pitch and interpolation.
-3. Recover QS300 H8 voice/part setup and replace provisional per-zone register values with firmware-derived mappings.
-4. Implement 32-note allocation and all 24 parts (16 sequencer + 8 pattern), including MIDI controllers, bank/program, sustain, pitch bend and SysEx.
-5. Recover MEG initialization, runtime coefficients and Reverb/Chorus/Variation routing.
-6. Validate a single dry note through the real Wave ROM before adding AUv2, VST3 or Standalone wrappers.
-7. Compare audio against a physical QS300 before claiming hardware-equivalent fidelity.
+1. Recover QS300 Voice/Element/Key/Velocity → SWP00 register setup from the SubCPU and reference data.
+2. Implement and test the remaining SWP00 channel blocks: envelope/release, filter sweep, LFO modulation, mixer, pan and effect sends.
+3. Recover QS300 note pitch, fine tune, key scaling, velocity layers and voice-level routing.
+4. Implement the SWP00 MEG effects path and QS300 Reverb/Chorus/Variation initialization, using firmware-derived data rather than guesses.
+5. Implement QS300's 32-note allocation, 24 parts (16 sequencer + 8 pattern), MIDI controllers, bank/program, sustain, pitch bend and SysEx.
+6. Validate one known factory voice as deterministic dry stereo output from the original Wave ROM.
+7. Add AUv2, VST3, Standalone and the instrument UI after the core renderer is stable.
+8. Compare against a physical QS300 before claiming hardware-equivalent fidelity.
 
-## First audio milestone
+## First audible milestone
 
-One known voice, one element, one key/velocity zone, one Wave ROM sample and one MIDI note, rendered as deterministic dry stereo output. No sine fallback or substitute sample is acceptable. Until that milestone passes, the project must be described as reference-data validation only, not as an audible QS300 emulator.
+One known voice, one element, one key/velocity zone, one Wave ROM sample and one MIDI note rendered as deterministic dry stereo output. No synthetic sine fallback or unrelated sample replacement is acceptable.

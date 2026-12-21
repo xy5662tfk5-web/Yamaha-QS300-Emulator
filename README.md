@@ -1,21 +1,20 @@
 # Yamaha QS300 Emulator
 
-An independent macOS-oriented research and development project for a software emulation of the **Yamaha QS300 Music Production Synthesizer**.
+Independent C++17 research project for emulating the Yamaha QS300, kept separate from the CS1x project.
 
-The project is intentionally separate from the Yamaha CS1x emulator. The QS300 has its own H8 firmware, voice/control logic, Wave ROM organization, and effect initialization. Shared SWP00 code may be reused only behind a clearly defined interface and with its original third-party license preserved.
+## Current state
 
-## Current status — bootstrap / reference-data validation
+The repository now includes:
 
-This repository seed is the first clean project boundary, not yet an audible QS300 instrument. It contains:
+- a reference RuntimeBundle validator and CRC32 utility;
+- a host-independent SWP00 streaming-block sample reader for PCM16, PCM12, PCM8 and compressed8;
+- a sample probe that reads the private QS300 reference Wave ROM;
+- automated tests for sample unpacking, interpolation, DPCM and ROM bounds;
+- hardware, ROM provenance, sound-engine gap analysis and roadmap documents.
 
-- a native C++17 core and a `qs300_inspect` tool;
-- a strict validator for the previously prepared QS300 SWP00 reference bundle;
-- the ROM provenance and hardware map recovered from the MAME QS300 driver;
-- a staged plan for the original AWM2 → SWP00 audio path, QS300 firmware/control path, effects, and macOS plug-in hosts.
+The sample reader is **not** a complete SWP00 or QS300 audio engine. It does not yet implement voice register setup, envelopes, filters, LFOs, channel mixing, MEG effects, QS300 H8 firmware behavior, MIDI parts, AUv2, VST3 or Standalone hosts.
 
-No Yamaha ROM binary, proprietary factory preset bank, or generated audio has been copied into this source tree. Keep dumps you are authorized to use outside Git and point the inspection tool at a local reference bundle.
-
-## Build the bootstrap
+## Build and test
 
 Requires CMake 3.20+ and a C++17 compiler.
 
@@ -25,36 +24,26 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-Inspect the QS300 reference RuntimeBundle (the directory containing `runtime.ini`, `wave1.bin`, `samples.psv`, and `voices.psv`):
+Inspect a private QS300 reference bundle:
 
 ```sh
-./build/qs300_inspect "/path/to/Yamaha-QS300-MAME-SWP00-Reference"
+./build/qs300_inspect "/path/to/reference-bundle"
 ```
 
-The inspector checks the 4-MiB QS300 Wave ROM fingerprint, parses the sample and voice-zone maps, resolves every sample reference, checks sample spans, and reports the number of voices/elements/zones. It does **not** render sound or claim that the community voice set is the QS300 factory preset bank.
+Run the streaming probe against a validated bundle containing `runtime.ini`, `wave1.bin`, `samples.psv` and `voices.psv`:
 
-## Planned macOS targets
+```sh
+./build/qs300_sample_probe "/path/to/reference-bundle"
+```
 
-- Intel macOS x86_64, macOS Monterey 12.7.6 baseline.
-- AUv2 for Logic Pro.
-- VST3.
-- Standalone instrument with audio-device and MIDI-input selection.
+The probe uses a diagnostic pitch value to inspect decoded sample data; it does not establish an authentic factory voice tuning or produce a finished instrument sound.
 
-The plug-in wrappers are deliberately deferred until the audio engine has a repeatable dry-voice test. No fake or placeholder tone will be presented as an emulated QS300 voice.
+## Reference data
 
-## Project rules
+The audited private reference bundle includes a 4 MiB QS300 SWP00 Wave ROM with CRC32 `4261C0BC`, 1,481 sample records, 12,167 key/velocity zones and 2,213 active elements. ROM binaries and private RuntimeBundle files are intentionally excluded from this public repository.
 
-1. QS300-specific firmware and parameter translation stay separate from CS1x-specific code.
-2. Every ROM is identified by exact size and cryptographic/checksum fingerprint, not filename alone.
-3. Distinguish verified data, MAME-derived behavior, community voice metadata, and unverified hypotheses.
-4. Do not fabricate Wave ROM2 or missing firmware images.
-5. Preserve MAME BSD-3-Clause notices for any SWP00/H8 source adapted from MAME.
-6. Do not put ROM dumps or private runtime bundles in Git.
+## Next milestone
 
-See `docs/` for hardware, ROM provenance, architecture, and the first milestone.
+Recover the QS300 voice-to-SWP00 register setup and implement the remaining per-channel SWP00 blocks. The first audio milestone remains one known QS300 voice rendered as deterministic dry stereo output from the original Wave ROM. Do not substitute a sine generator or placeholder tone.
 
-## Sound-engine gap analysis
-
-See [`docs/qs300-sound-engine-gap-analysis.md`](docs/qs300-sound-engine-gap-analysis.md) for the detailed distinction between what is verified and what remains. The first audio milestone is one dry note through the real QS300 Wave ROM and an audited AWM2 zone. The project must support the QS300's 24 parts (16 sequencer + 8 pattern) and 32-note maximum polyphony; the old CS1x experiment's 16-part model is not a substitute.
-
-Important: the Wave ROM is already present in the private reference bundle. The separate CS1x `IC21/NO_DUMP` issue is not a QS300 Wave ROM requirement. The raw QS300 H8 Main/SubCPU ROM bytes are not included in the currently materialized reference archives even though audit fingerprints and derived SubCPU data exist.
+See [the sample-stream implementation note](docs/swp00-sample-stream.md), [the sound-engine gap analysis](docs/qs300-sound-engine-gap-analysis.md) and [the roadmap](docs/architecture-and-roadmap.md).
