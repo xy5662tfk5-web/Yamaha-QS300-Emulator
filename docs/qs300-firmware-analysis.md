@@ -66,6 +66,44 @@ This second block:
 
 This establishes that the firmware contains table-driven SWP00 setup. It does **not** yet prove the final Voice/Element/Key/Velocity-to-register mapping or identify a factory voice. Keep those interpretations provisional until the calling path and table structures are traced.
 
+## Reused channel-0 SWP00 sample routine at 0x015556
+
+A second, more specific register sequence was found in the SubCPU ROM. Two nearby wrapper routines set the channel-0 pan register to opposite extremes and branch to the same sample setup routine:
+
+- At `0x01551A`, the wrapper writes `0x0F` to SWP00 pan register `0x2005C1`, then executes `BSR` at `0x01552A` to `0x015556`.
+- At `0x015538`, the wrapper writes `0xF0` to `0x2005C1`, then executes `BSR` at `0x015548` to `0x015556`.
+
+The common routine at `0x015556` calls two firmware helpers (`0x02A3EC` and `0x00508C`), loads the SWP00 base `0x00200000`, and programs channel 0 as follows. Addresses below are SubCPU addresses; the offsets in the middle column are relative to SWP00 base.
+
+| SWP00 offset | MAME register group | Value / source |
+|---:|---|---|
+| `0x481`, `0x480`, `0x441` | LFO FMod, LFO speed, LFO LAMod | `0x00` |
+| `0x400`, `0x401` | LPF info bytes | `0x27`, `0xFF` |
+| `0x440` | LPF speed | `0x7F` |
+| `0x4C0`, `0x4C1` | Attack speed / level | `0xFF`, `0x00` |
+| `0x500`, `0x501` | Decay speed / level | `0x00`, `0x00` |
+| `0x540`, `0x541` | Reverb / dry send | `0xFF`, `0x00` |
+| `0x580`, `0x581` | Chorus / variation send | `0xFF`, `0xFF` |
+| `0x5C0` | Global level | `0x00` |
+| `0x680`, `0x681` | Pitch word | `0x08`, `0x00` (`0x0800`) |
+| `0x100`, `0x101` | Initial phase | `0x80`, `0x00` (`0x8000`) |
+| `0x140`, `0x141` | Start samples before loop | table bytes `0x03F74C`, `0x03F74D` = `0x0001` |
+| `0x6C0`, `0x6C1` | Loop sample count | table bytes `0x03F74F`, `0x03F750` = `0x07ED` |
+| `0x600` | Sample format/control | table byte `0x03F754` = `0x00` |
+| `0x601`, `0x640`, `0x641` | Sample address, high to low | table bytes `0x03F751`, `0x03F752`, `0x03F753` = `0x0A4000` |
+
+The routine then clears key-on group registers `0x08`, `0x09`, and `0x0A`, writes `0x01` to `0x0B`, and calls the SWP00 synchronization/helper routine at `0x02A3CA`. In the MAME SWP00 map, that final write keys on channel 0. The two wrappers therefore set left- or right-extreme pan before invoking the same single-channel sample path. They conditionally call a later helper at `0x01563A`; that helper writes `0xFE` to channel-0 decay speed, `0xFF` to decay level, and `0xFF` to global level.
+
+### What this does and does not establish
+
+This is strong evidence for a **single-channel AWM2 sample / pan test path** in the firmware. It is not evidence of a factory musical voice or of the general Voice/Element/Key/Velocity translator. Direct callsites to the two pan wrappers themselves have not yet been located; their outer dispatch may be indirect or the routines may be reserved for a diagnostic path.
+
+There is also an important data-model conflict to preserve rather than hide: under the MAME register model, format byte `0x00` selects PCM16 and sample address `0x0A4000` is used directly. However, the private descriptor-derived `samples.psv` catalog records a compressed8 descriptor (`qs300-sample-0183-ao0000`) spanning `0x09F9C9–0x0A92CD`, which contains address `0x0A4000`. Thus this test reads a raw 16-bit interpretation from inside an address range catalogued as compressed8. It may be a deliberate diagnostic raw-ROM read; it must not be converted into a normal AWM2 sample descriptor without further proof.
+
+A separate raw-data probe of the 2,030 PCM16 words beginning at `0x0A3FFE` (one pre-loop sample plus the `0x07ED` loop) has a broad dominant spectral peak near 1.52 kHz. This is consistent with a short test sound, but it is not a captured output from a QS300 and does not prove the audible hardware signal. With the MAME pitch formula, pitch word `0x0800` advances by one sample per 44.1-kHz output frame; the loop interval is about 46 ms.
+
+A different code block at `0x009518` still has no direct absolute `JSR/JMP` or relative `BSR8/BSR16` reference found in the scanned SubCPU ROM. Its inverse-copy and 32-slot writes remain a separate candidate initialization/test block; indirect dispatch has not been excluded. Do not conflate it with the directly linked `0x015556` channel-0 sample routine.
+
 ## Inter-CPU mailbox evidence
 
 The SubCPU startup code also polls its H8 status register at `0xfffff6` and reads the Main/Sub communication latch at `0x400000`. In the observed command loop, it checks for byte value `0xb0`, then reads additional bytes and compares one against `0x31` or `0x30` before dispatching further work. The exact command meanings are not yet established, but this confirms an active byte-oriented mailbox protocol that must be reconstructed for the QS300 host-control layer.
