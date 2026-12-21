@@ -177,7 +177,10 @@ ValidationResult inspect_reference_bundle(const std::filesystem::path& directory
 std::string hex32(std::uint32_t value) {
     constexpr char digits[] = "0123456789ABCDEF";
     std::string out(10, '0'); out[0]='0'; out[1]='x';
-    for (int i=0; i<8; ++i) out[2+i]=digits[(value >> ((7-i)*4)) & 0xF];
+    for (unsigned i=0; i<8U; ++i) {
+        const auto shift = (7U - i) * 4U;
+        out[static_cast<std::size_t>(2U + i)] = digits[(value >> shift) & 0xFU];
+    }
     return out;
 }
 } // namespace qs300
