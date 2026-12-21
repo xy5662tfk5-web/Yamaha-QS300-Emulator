@@ -13,3 +13,14 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+
+# Locally supplied Yamaha QS300 ROM images (do not commit proprietary ROM data)
+roms/
+ROMs/
+qs300-roms/
+*.ic04
+*.ic09
+*.ic10
+*.ic11
+*.ic24
+t6963c_0101.bin
