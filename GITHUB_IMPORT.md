@@ -1,11 +1,11 @@
-# Creating the remote GitHub repository
+# GitHub repository
 
-The source tree is ready to import as `Yamaha-QS300-Emulator`.
+The remote repository has been created and initialized:
 
-1. Open https://github.com/new while signed into the GitHub account that owns the CS1x project.
-2. Set repository name to `Yamaha-QS300-Emulator`.
-3. Choose Private or Public. Do not upload Yamaha ROM dumps or private RuntimeBundle files.
-4. Leave README, .gitignore and License unchecked because this archive already contains them.
-5. Create the repository, then use the usual Git push workflow from this project folder.
+- Repository: https://github.com/xy5662tfk5-web/Yamaha-QS300-Emulator
+- Default branch: `main`
+- Initial source bootstrap: CMake/C++17, CRC32, QS300 reference-bundle validator, CI workflow and research documentation.
 
-The connected GitHub actions in this session can inspect and modify existing repositories, but do not expose the create-repository operation. The remote repository is therefore not created by this archive.
+This file is retained as a short setup record. Yamaha ROM binaries and private RuntimeBundle files are intentionally excluded from Git. Keep authorized ROM dumps in a local directory and run `qs300_inspect` against that directory.
+
+The current repository is a research/bootstrap project only. The SWP00 audio renderer, QS300 voice/control translation, MEG effects implementation and AUv2/VST3/Standalone wrappers are still outstanding.
