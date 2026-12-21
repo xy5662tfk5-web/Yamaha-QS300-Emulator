@@ -11,7 +11,7 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 - A one-channel runtime joining the sample stream and AWM2 blocks.
 - A 32-slot AWM2 scheduler that sums dry, reverb, chorus and variation input buses.
 
-This is not yet a complete QS300 instrument. The 32-slot layer is an AWM2 input mix, not a MIDI allocator or full 24-part sequencer engine. MEG Reverb/Chorus/Variation DSP, verified QS300 voice-register setup, full pitch/tuning, H8 firmware behavior, AUv2, VST3, Standalone and UI remain outstanding.
+This is not yet a complete QS300 instrument. The 32-slot layer is an AWM2 input mix, not a MIDI allocator or full 24-part sequencer engine. MEG Reverb/Chorus/Variation DSP (the register mirror is not the DSP), verified QS300 voice-register setup, full pitch/tuning, H8 firmware behavior, AUv2, VST3, Standalone and UI remain outstanding.
 
 ## Build and test
 
