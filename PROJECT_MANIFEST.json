@@ -1,7 +1,7 @@
 {
   "project": "Yamaha-QS300-Emulator",
-  "version": "0.3.1-meg-register-file",
-  "date": "2026-12-21",
+  "version": "0.3.2-h8-firmware-audit",
+  "date": "2026-12-22",
   "language": "C++17",
   "targets": [
     "macOS Intel x86_64",
@@ -24,6 +24,11 @@
     "bytes": 4194304,
     "crc32": "4261C0BC"
   },
+  "verified_firmware": {
+    "maincpu_entry": "0x001876",
+    "subcpu_entry": "0x000116",
+    "required_rom_chips_match_mame": true
+  },
   "reference_catalog": {
     "sample_records": 1481,
     "voice_zones": 12167,
@@ -39,8 +44,9 @@
     "swp00-32-channel-aw-m2-scheduler-and-bus-sum",
     "diagnostic-sample-and-voice-zone-probes",
     "sample-and-channel-block-unit-tests",
-    "meg-indirect-register-file-mirror"
+    "meg-indirect-register-file-mirror",
+    "qs300-firmware-rom-audit-tool"
   ],
-  "audio_status": "32-channel AWM2 input buses implemented; MEG register interface only, MEG effects DSP and final stereo render are not implemented",
+  "audio_status": "32-channel AWM2 input buses implemented; MEG register mirror only in this project, while MAME has a reference MEG implementation not yet ported; final stereo render not implemented",
   "rom_policy": "Keep ROM dumps and private RuntimeBundle files outside Git."
 }

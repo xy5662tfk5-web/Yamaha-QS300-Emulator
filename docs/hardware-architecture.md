@@ -10,11 +10,15 @@ The MAME system driver `src/mame/yamaha/ymqs300.cpp` models the QS300 with:
 
 The MAME address maps expose the SWP00 register window to the SubCPU at `0x200000–0x2007ff`. The main-CPU/SubCPU communication latches are mapped at `0x420000` and `0x400000`, respectively. The Main CPU also maps the LCD controller at `0x440000–0x440001`.
 
+The user's supplied `qs300.zip` has now been audited against all five MAME sound/control ROM chip fingerprints. The reset vectors, after applying `ROM_LOAD16_WORD_SWAP`, identify Main CPU entry `0x001876` and SubCPU entry `0x000116`. See [firmware analysis](qs300-firmware-analysis.md).
+
 MAME marks the QS300 driver `MACHINE_NOT_WORKING`. Its driver is valuable as a hardware and memory-map reference, but is not itself a completed, plug-in-ready QS300 emulator.
 
 ## Sound-device reference
 
-MAME describes SWP00 as an AWM2 rompler plus a MEG effects DSP. Its AWM2 path handles sample streaming/decoding, envelopes, LFOs, filtering, mixing, and routing to dry/reverb/chorus/variation buses. Its sound output is stereo at 44.1 kHz. MAME's existing SWP00 implementation is therefore the primary sound-core reference, subject to independent listening and register-level validation.
+MAME describes SWP00 as an AWM2 rompler plus a MEG effects DSP. Its AWM2 path handles sample streaming/decoding, envelopes, LFOs, filtering, mixing, and routing to dry/reverb/chorus/variation buses. Its sound output is stereo at 44.1 kHz.
+
+The current MAME `src/devices/sound/swp00.cpp` implements both AWM2 and the MEG effects processing. The source comments describe MEG as an internal fixed program with 192 steps and four selectable variation variants; MAME re-creates that internal DSP behavior. The current QS300 project only has the MEG register mirror, not the audio DSP implementation. Port the MAME reference behind a QS300-specific interface while preserving its BSD-3-Clause license notices.
 
 ## Modeling boundary
 

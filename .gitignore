@@ -8,5 +8,6 @@
 *.wav
 *.syx
 *.mid
-.DS_Store
+*.ic*
+*.DS_Store
 *.zip

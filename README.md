@@ -10,8 +10,10 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 - Per-channel AWM2 blocks: envelope, low-pass filter, LFO, gain/pan and dry/effect sends (registers 0x20–0x2f).
 - A one-channel runtime joining the sample stream and AWM2 blocks.
 - A 32-slot AWM2 scheduler that sums dry, reverb, chorus and variation input buses.
+- MEG indirect register-file mirror.
+- Standalone firmware ROM audit utility that checks the raw QS300 CPU/Wave ROM fingerprints and reports H8 reset vectors.
 
-This is not yet a complete QS300 instrument. The 32-slot layer is an AWM2 input mix, not a MIDI allocator or full 24-part sequencer engine. MEG Reverb/Chorus/Variation DSP (the register mirror is not the DSP), verified QS300 voice-register setup, full pitch/tuning, H8 firmware behavior, AUv2, VST3, Standalone and UI remain outstanding.
+This is not yet a complete QS300 instrument. The 32-slot layer is an AWM2 input mix, not a MIDI allocator or full 24-part sequencer engine. The full SWP00/MEG audio path is present in MAME as a reference but has not yet been ported into this project. Verified QS300 voice-register setup, complete pitch/tuning, firmware control behavior, AUv2, VST3, Standalone and UI remain outstanding.
 
 ## Build and test
 
@@ -23,21 +25,19 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-Inspect a private QS300 reference bundle:
+## Audit the supplied firmware ROM set
+
+```sh
+python3 tools/qs300_firmware_audit.py "/path/to/qs300.zip"
+```
+
+The tool verifies the five Main CPU/SubCPU/SWP00 ROM chips against MAME CRC32 and SHA-1 fingerprints, optionally checks the LCD CGROM, assembles the H8 regions with the correct per-chip word-swap, and reports the reset vectors. It reads the ROMs only; it does not save, modify, or include their bytes in the repository.
+
+## Inspect a private QS300 reference bundle
 
 ```sh
 ./build/qs300_inspect "/path/to/reference-bundle"
-```
-
-Probe sample formats and decoded data:
-
-```sh
 ./build/qs300_sample_probe "/path/to/reference-bundle"
-```
-
-Resolve a community/reference voice-zone selection:
-
-```sh
 ./build/qs300_voice_probe "/path/to/reference-bundle" 127 0 1 60 100
 ```
 
@@ -49,6 +49,6 @@ The private reference bundle includes a 4 MiB QS300 SWP00 Wave ROM with CRC32 `4
 
 ## Next milestone
 
-Recover exact QS300 voice-to-SWP00 register setup, then render one known voice as deterministic dry stereo from the original Wave ROM. MEG comes after a verified AWM2 path. Do not substitute a sine generator or unrelated sample as a QS300 voice.
+Trace the firmware's table-driven SWP00 setup to exact sample/loop/pitch/envelope/filter register values, port the complete SWP00 path (including the MAME reference MEG implementation), then render one known voice as deterministic dry stereo from the original Wave ROM. Do not substitute a sine generator or unrelated sample as a QS300 voice.
 
-See [sample-stream notes](docs/swp00-sample-stream.md), [per-channel AWM2 blocks](docs/swp00-voice-blocks.md), [32-channel core](docs/swp00-device-core.md), [sound-engine gap analysis](docs/qs300-sound-engine-gap-analysis.md) and [roadmap](docs/architecture-and-roadmap.md).
+See [ROM provenance](docs/rom-provenance.md), [firmware analysis](docs/qs300-firmware-analysis.md), [sample-stream notes](docs/swp00-sample-stream.md), [per-channel AWM2 blocks](docs/swp00-voice-blocks.md), [32-channel core](docs/swp00-device-core.md), [sound-engine gap analysis](docs/qs300-sound-engine-gap-analysis.md) and [roadmap](docs/architecture-and-roadmap.md).
