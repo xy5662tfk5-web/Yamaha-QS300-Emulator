@@ -7,6 +7,7 @@ option(QS300_BUILD_JUCE_PLUGIN "Build AU/VST3/Standalone front panel (requires n
 add_library(qs300_core STATIC
     src/bundle.cpp
     src/crc32.cpp
+    src/firmware_rom_set.cpp
     src/swp00_sample_stream.cpp
     src/swp00_voice_blocks.cpp
     src/swp00_voice_runtime.cpp
@@ -37,6 +38,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_core_test tests/qs300_core_test.cpp)
     target_link_libraries(qs300_core_test PRIVATE qs300_core)
     add_test(NAME qs300_core_test COMMAND qs300_core_test)
+
+    add_executable(qs300_firmware_rom_test tests/qs300_firmware_rom_test.cpp)
+    target_link_libraries(qs300_firmware_rom_test PRIVATE qs300_core)
+    add_test(NAME qs300_firmware_rom_test COMMAND qs300_firmware_rom_test)
 endif()
 
 if(QS300_BUILD_JUCE_PLUGIN)
@@ -47,6 +52,26 @@ if(QS300_BUILD_JUCE_PLUGIN)
         GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(JUCE)
+
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    set(QS300_PANEL_ASSET_DIR "\${CMAKE_CURRENT_SOURCE_DIR}/assets/qs300_panel_svg")
+    set(QS300_PANEL_GENERATED "\${CMAKE_CURRENT_BINARY_DIR}/generated/qs300_front_panel_3d.svg")
+    execute_process(
+        COMMAND "\${Python3_EXECUTABLE}"
+                "\${CMAKE_CURRENT_SOURCE_DIR}/tools/decode_svg_asset.py"
+                "\${QS300_PANEL_ASSET_DIR}" "\${QS300_PANEL_GENERATED}"
+        RESULT_VARIABLE QS300_PANEL_DECODE_RESULT
+        OUTPUT_VARIABLE QS300_PANEL_DECODE_OUTPUT
+        ERROR_VARIABLE QS300_PANEL_DECODE_ERROR
+    )
+    if(NOT QS300_PANEL_DECODE_RESULT EQUAL 0)
+        message(FATAL_ERROR "Could not decode embedded QS300 SVG panel: \${QS300_PANEL_DECODE_ERROR}")
+    endif()
+    message(STATUS "\${QS300_PANEL_DECODE_OUTPUT}")
+    juce_add_binary_data(QS300PanelData
+        HEADER_NAME QS300PanelBinaryData.h
+        SOURCES "\${QS300_PANEL_GENERATED}"
+    )
 
     juce_add_plugin(QS300Plugin
         COMPANY_NAME "QS300 Project"
@@ -67,6 +92,7 @@ if(QS300_BUILD_JUCE_PLUGIN)
     target_compile_features(QS300Plugin PRIVATE cxx_std_17)
     target_link_libraries(QS300Plugin PRIVATE
         qs300_core
+        QS300PanelData
         juce::juce_audio_utils
         juce::juce_audio_processors
         juce::juce_gui_extra
