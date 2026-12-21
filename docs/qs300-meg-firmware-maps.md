@@ -86,6 +86,21 @@ Two effect-specific selector paths are identified:
 - selector `0x45`: rotary speaker handler at `0x028AEE`, using coefficient groups 1–4;
 - selector `0x46`: tremolo handler at `0x028B34`, using coefficient groups 1–2.
 
+## ROM-resident selector and coefficient/offset records
+
+The SubCPU also has two selector-driven ROM data paths. The loader reads a selector from RAM `0x60004D` and looks up one byte at `0x38BD2 + selector`, or reads `0x60004E` and looks up at `0x38BDF + selector`. These are bounded tables: Family A is 76 bytes; Family B is 63 bytes. Family B is exactly Family A bytes 13–75, an overlapping view of the same ROM range. Both maps return only record IDs `0–10`.
+
+The returned ID selects one of two word-record layouts:
+
+| Family | ROM record formula | Bytes | 16-bit words | Structural word groups |
+|---|---|---:|---:|---|
+| A | `0x70B94 + ID × 0x90` | 144 | 72 | 45 + 27 |
+| B | `0x70DD4 + ID × 0x4C` | 76 | 38 | 28 + 10 |
+
+The record groups structurally correspond to the coefficient/offset bank index-list sizes. Exact record hashes, nonzero counts and a local read-only word extractor are documented in [QS300 SubCPU MEG ROM record pools](qs300-meg-rom-records.md). The two physical record ranges overlap in ROM address space and must be treated as distinct logical layouts.
+
+Important correction: an earlier exploratory 256-byte read ran past the actual selector-table boundaries into adjacent ROM data. It suggested 58 record IDs, which was incorrect. The verified selector arrays are only 76 and 63 bytes long and identify 11 records each.
+
 ## Writer routines
 
 - `0x027732`: constant-index writer.

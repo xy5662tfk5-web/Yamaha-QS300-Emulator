@@ -1,6 +1,6 @@
 {
   "project": "Yamaha-QS300-Emulator",
-  "version": "0.3.4-meg-profile-audit",
+  "version": "0.3.5-meg-rom-record-extractor",
   "date": "2026-12-22",
   "language": "C++17",
   "targets": [
@@ -47,7 +47,8 @@
     "swp00-meg-byte-register-file-model",
     "qs300-meg-static-firmware-index-map-audit",
     "qs300-firmware-rom-audit-tool",
-    "qs300-meg-rom-profile-and-lookup-audit-tool"
+    "qs300-meg-rom-profile-and-lookup-audit-tool",
+    "qs300-meg-rom-selector-and-record-extractor"
   ],
   "audio_status": "32-channel AWM2 input buses and the SWP00 MEG byte register window are implemented; MEG DSP audio processing, live coefficient extraction and final stereo render are not implemented",
   "rom_policy": "Keep ROM dumps and private RuntimeBundle files outside Git."

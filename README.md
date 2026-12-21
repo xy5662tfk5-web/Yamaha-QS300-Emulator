@@ -30,9 +30,10 @@ ctest --test-dir build --output-on-failure
 ```sh
 python3 tools/qs300_firmware_audit.py "/path/to/qs300.zip"
 python3 tools/qs300_meg_profile_audit.py "/path/to/qs300.zip"
+python3 tools/qs300_meg_record_extract.py "/path/to/qs300.zip"
 ```
 
-The first tool verifies the five Main CPU/SubCPU/SWP00 ROM chips against MAME CRC32 and SHA-1 fingerprints, optionally checks the LCD CGROM, assembles the H8 regions with the correct per-chip word-swap, and reports the reset vectors. The second verifies the SubCPU MEG profile/index tables and exact SHA-1 values of three static 16-bit lookup tables. Both read ROMs only; neither saves, modifies, or includes their bytes in the repository.
+The first tool verifies the five Main CPU/SubCPU/SWP00 ROM chips against MAME CRC32 and SHA-1 fingerprints, optionally checks the LCD CGROM, assembles the H8 regions with the correct per-chip word-swap, and reports the reset vectors. The second verifies the SubCPU MEG profile/index tables and exact SHA-1 values of three static 16-bit lookup tables. The third verifies the two MEG ROM selector maps and 22 coefficient/offset records; it can print a selected record's parsed words locally. All three read ROMs only; none saves or includes ROM bytes in the repository.
 
 ## Inspect a private QS300 reference bundle
 
@@ -52,4 +53,4 @@ The private reference bundle includes a 4 MiB QS300 SWP00 Wave ROM with CRC32 `4
 
 Recover live MEG coefficient values from the SubCPU RAM calculation/copy paths, finish a verified descriptor-to-SWP00 voice setup, then render one known voice as deterministic dry stereo from the original Wave ROM. Do not substitute a sine generator or unrelated sample as a QS300 voice.
 
-See [MEG register interface](docs/meg-register-interface.md), [QS300 MEG firmware maps](docs/qs300-meg-firmware-maps.md), [ROM provenance](docs/rom-provenance.md), [firmware analysis](docs/qs300-firmware-analysis.md), [sample-stream notes](docs/swp00-sample-stream.md), [per-channel AWM2 blocks](docs/swp00-voice-blocks.md), [32-channel core](docs/swp00-device-core.md), [sound-engine gap analysis](docs/qs300-sound-engine-gap-analysis.md) and [roadmap](docs/architecture-and-roadmap.md).
+See [MEG ROM record pools](docs/qs300-meg-rom-records.md), [MEG register interface](docs/meg-register-interface.md), [QS300 MEG firmware maps](docs/qs300-meg-firmware-maps.md), [ROM provenance](docs/rom-provenance.md), [firmware analysis](docs/qs300-firmware-analysis.md), [sample-stream notes](docs/swp00-sample-stream.md), [per-channel AWM2 blocks](docs/swp00-voice-blocks.md), [32-channel core](docs/swp00-device-core.md), [sound-engine gap analysis](docs/qs300-sound-engine-gap-analysis.md) and [roadmap](docs/architecture-and-roadmap.md).

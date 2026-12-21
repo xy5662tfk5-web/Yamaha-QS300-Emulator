@@ -22,6 +22,7 @@ Date: 2026-12-22
 - Tests for CRC, PCM formats, interpolation, DPCM, ROM bounds, LFO, filter/mixer, one-shot completion, timed attack, 32-slot scheduling and MEG register byte/word behavior.
 - Python firmware ROM audit utility with MAME fingerprint checks, H8 word-swap and reset-vector extraction.
 - Python MEG profile audit utility checking all four profile tables, 16 auxiliary byte-index tables and exact SHA-1/range/monotonicity for three word LUTs.
+- Python MEG ROM record extractor validating two bounded selector maps and 22 source records (11 per family) by exact SHA-1.
 
 ## Verified firmware input
 
@@ -29,13 +30,13 @@ The supplied `qs300.zip` contains the Main CPU pair, SubCPU ROM, both Wave ROM c
 
 After MAME's per-chip `ROM_LOAD16_WORD_SWAP` transformation, the H8 reset vectors point to Main CPU `0x001876` and SubCPU `0x000116`. The firmware analysis documents the reachable 32-slot SWP00 reset initialization and a separately referenced channel-0 sample/pan test path (`0x015556`) with left/right wrappers. The latter is not a factory voice mapping: its PCM16 sample address overlaps a descriptor catalogued as compressed8, so the conflict remains explicitly unresolved.
 
-Static MEG map extraction identifies three register-index profiles plus a fallback, index tables for the SWP00 offset and constant banks, several effect-parameter lookup paths, and the rotary-speaker/tremolo selectors. It does not extract live 16-bit coefficient values or the internal MEG program image. See [MEG firmware maps](docs/qs300-meg-firmware-maps.md).
+Static MEG map extraction identifies three register-index profiles plus a fallback, index tables for the SWP00 offset and constant banks, several effect-parameter lookup paths, and the rotary-speaker/tremolo selectors. A new firmware path audit also verifies two selector maps and two ROM record families: 11 records of 72 words and 11 records of 38 words. This recovers the source coefficient/offset words but not their final run-time mapping in every effect state or the internal MEG program image. See [MEG firmware maps](docs/qs300-meg-firmware-maps.md) and [MEG ROM record pools](docs/qs300-meg-rom-records.md).
 
 ## Verification state
 
 - The firmware ROM audit passed locally against the supplied `qs300.zip`.
 - The preceding firmware-analysis commits passed the Ubuntu core job; macOS-13 was queued at the last check.
-- The MEG register-window source and boundary/read-write tests are in commit `f3f08abe6bf5a3637e7c27f5798f126af5c1f8be`; its Ubuntu job passed. The profile/LUT audit utility was run locally against the supplied ROM archive and passed; its syntax check is being added to CI.
+- The MEG register-window source and boundary/read-write tests are in commit `f3f08abe6bf5a3637e7c27f5798f126af5c1f8be`; its Ubuntu job passed. The profile/LUT audit utility was run locally against the supplied ROM archive and passed. The new record extractor is checked by `py_compile` in CI and is being verified against the supplied ROM archive locally.
 
 These checks validate ROM identity, the ROM assembly transform, and the modeled register interfaces. They do not establish an accurately mapped factory voice or a complete audio instrument.
 

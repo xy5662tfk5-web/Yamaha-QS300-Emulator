@@ -110,6 +110,12 @@ The normalized SubCPU ROM contains static MEG index tables and parameter paths. 
 
 These maps establish destinations and some parameter conversion paths, not the runtime coefficient words. The extracted audit has `runtime_values_extracted = false` and `complete_meg_image_extracted = false`; values depend on live SubCPU RAM and current effect/part state. The project now models the SWP00 MEG byte register window but does not process MEG audio.
 
+## MEG selector and ROM record loader
+
+The SubCPU MEG data loader resolves selectors from RAM `0x60004D` and `0x60004E` through two overlapping ROM lookup views at `0x38BD2` (76 bytes) and `0x38BDF` (63 bytes). Each lookup returns record ID `0–10`. The loader then selects a 72-word record at `0x70B94 + ID × 0x90` or a 38-word record at `0x70DD4 + ID × 0x4C`. The exact map and record fingerprints are listed in [QS300 MEG ROM record pools](qs300-meg-rom-records.md).
+
+The record widths match the two coefficient/offset register-list shapes (45+27 and 28+10 words), but some routines load subsets or perform additional parameter conversions. Individual word-to-register meanings still require call-path tracing. No full DSP program or live RAM state is claimed here.
+
 ## Inter-CPU mailbox evidence
 
 The SubCPU startup code also polls its H8 status register at `0xfffff6` and reads the Main/Sub communication latch at `0x400000`. In the observed command loop, it checks for byte value `0xb0`, then reads additional bytes and compares one against `0x31` or `0x30` before dispatching further work. The exact command meanings are not yet established, but this confirms an active byte-oriented mailbox protocol that must be reconstructed for the QS300 host-control layer.
