@@ -18,29 +18,29 @@ Date: 2026-12-21
 - 32-channel AWM2 scheduler and dry/effect-send input-bus summation.
 - Voice-zone probe for selector/program/key/velocity resolution and sample metadata.
 - Sample probe against the private real Wave ROM.
-- Unit tests for CRC, sample decoding, interpolation, DPCM, out-of-range reads, LFO, filter/mixer processing, one-shot completion and 32-channel scheduling.
+- Tests for CRC, PCM formats, interpolation, DPCM, ROM bounds, LFO, filter/mixer, one-shot completion, timed attack and 32-slot scheduling.
 
-## Verified local test results
+## Verification
 
-- CMake Release build: passed without compiler warnings.
-- CTest: 1/1 passed.
-- AddressSanitizer + UndefinedBehaviorSanitizer build and test: passed.
+- Local CMake Release build and CTest: passed.
+- Local AddressSanitizer + UndefinedBehaviorSanitizer build/test: passed on the working tree.
+- GitHub Actions Linux build and CTest for the 32-channel runtime commit: passed.
+- The follow-up timed-envelope regression test is in a new CI run; macOS runner remains queued.
 - Reference Wave ROM: 4,194,304 bytes, CRC32 `4261C0BC`.
 - Sample probe decoded representative QS300 catalog entries in compressed8, PCM12 and PCM8.
-- Voice-zone probe resolves sample IDs and key/velocity metadata from the supplied community/reference dataset.
+- Voice-zone probe resolves sample IDs and key/velocity metadata from the community/reference dataset.
 
-These results validate source-data decoding and separate per-channel AWM2 block behavior. They do not establish a correctly mapped factory voice or completed audio output. The community selector map, voice-control profile and full pitch path remain provisional.
+These results validate sample decoding and the separate AWM2 channel/runtime logic. They do not establish a correctly mapped factory voice or a completed audio instrument. The community selector map, voice-control profiles and full pitch path remain provisional.
 
 ## Still not implemented
 
 - Verified QS300 voice/element/zone to exact SWP00 register translator.
 - Full QS300 H8 voice/part setup and firmware behavior.
-- MEG DSP and downstream effect processing after the 32-channel AWM2 buses.
-- Complete pitch/tuning and velocity-layer logic.
 - MEG Reverb/Chorus/Variation DSP and runtime coefficient initialization.
-- 32-note allocator and complete 24-part MIDI/controller/SysEx behavior.
+- Complete pitch/tuning and velocity-layer logic.
+- MIDI allocation/voice stealing and complete 24-part controller/SysEx behavior.
 - Authenticated factory voice bank and hardware A/B verification.
-- AUv2, VST3, Standalone and front-panel UI.
+- Final stereo renderer, AUv2, VST3, Standalone and front-panel UI.
 
 ## Firmware availability
 
