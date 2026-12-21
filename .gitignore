@@ -9,5 +9,7 @@
 *.syx
 *.mid
 *.ic*
-*.DS_Store
 *.zip
+__pycache__/
+*.py[cod]
+.DS_Store
