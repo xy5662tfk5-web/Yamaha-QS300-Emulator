@@ -1,6 +1,6 @@
 {
   "format": "QS300_NATIVE_DISK_FILE_INVENTORY_V1",
-  "source_scope": "Native QS300 disk-data files inside all top-level repository ZIP archives.",
+  "source_scope": "Native QS300 disk-data files and small accompanying text documents inside all top-level repository ZIP archives.",
   "archive_count": 18,
   "native_file_count": 19,
   "native_extension_counts": {
@@ -116,7 +116,8 @@
           "f7_byte_count": 0,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "BB2000.zip",
@@ -224,7 +225,8 @@
           "f7_byte_count": 0,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "CK_VOICE.zip",
@@ -333,7 +335,8 @@
           "f7_byte_count": 0,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "Gospel.zip",
@@ -441,7 +444,8 @@
           "f7_byte_count": 0,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "Italian.zip",
@@ -1395,7 +1399,8 @@
           "f7_byte_count": 0,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "Orchestra_Rythms.zip",
@@ -1503,7 +1508,8 @@
           "f7_byte_count": 6,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "Pads_Analogs.zip",
@@ -1611,7 +1617,8 @@
           "f7_byte_count": 1,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "QS300VintageAnalogue.zip",
@@ -1620,7 +1627,8 @@
         ".mid": 8,
         ".txt": 2
       },
-      "native_files": []
+      "native_files": [],
+      "text_documents": []
     },
     {
       "archive": "World.zip",
@@ -1728,7 +1736,8 @@
           "f7_byte_count": 5,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "dance.zip",
@@ -1836,7 +1845,8 @@
           "f7_byte_count": 0,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "latin.zip",
@@ -1944,7 +1954,8 @@
           "f7_byte_count": 0,
           "mthd_marker_count": 0
         }
-      ]
+      ],
+      "text_documents": []
     },
     {
       "archive": "qs_c-k_1-4.zip",
@@ -1953,7 +1964,8 @@
         ".mid": 4,
         ".txt": 1
       },
-      "native_files": []
+      "native_files": [],
+      "text_documents": []
     },
     {
       "archive": "qs_dance_1-4.zip",
@@ -1962,7 +1974,8 @@
         ".mid": 4,
         ".txt": 1
       },
-      "native_files": []
+      "native_files": [],
+      "text_documents": []
     },
     {
       "archive": "qs_factory_1-4.zip",
@@ -1971,7 +1984,8 @@
         ".mid": 4,
         ".txt": 1
       },
-      "native_files": []
+      "native_files": [],
+      "text_documents": []
     },
     {
       "archive": "qs_others.zip",
@@ -1980,7 +1994,8 @@
         ".mid": 5,
         ".txt": 1
       },
-      "native_files": []
+      "native_files": [],
+      "text_documents": []
     },
     {
       "archive": "qs_syhv_1-4.zip",
@@ -1989,7 +2004,8 @@
         ".mid": 4,
         ".txt": 1
       },
-      "native_files": []
+      "native_files": [],
+      "text_documents": []
     },
     {
       "archive": "qs_vintage2VC_6-8.zip",
@@ -1998,7 +2014,8 @@
         ".mid": 3,
         ".txt": 1
       },
-      "native_files": []
+      "native_files": [],
+      "text_documents": []
     },
     {
       "archive": "qs_xstasy_1-4.zip",
@@ -2007,7 +2024,8 @@
         ".mid": 4,
         ".txt": 1
       },
-      "native_files": []
+      "native_files": [],
+      "text_documents": []
     }
   ]
 }
