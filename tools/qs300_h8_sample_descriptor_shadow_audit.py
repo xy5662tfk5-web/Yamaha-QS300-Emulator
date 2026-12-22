@@ -21,6 +21,8 @@ WINDOW_SHA1 = "97af31784f1df5d64ff3399216c0a272494b9e26"
 CALL_PC = 0x0B1CE
 CALL_BYTES = bytes.fromhex("55 4e")
 CALL_TARGET = 0x0B21E
+STATIC_POINTER_SETUP_PC = 0x064E4
+STATIC_POINTER_SETUP_BYTES = bytes.fromhex("7a 10 00 03 b6 ea")
 POINTER_LOAD_PC = 0x0B21E
 POINTER_LOAD_BYTES = bytes.fromhex("01 00 6b 20 00 61 15 ca")
 POINTER_WRITERS = [
@@ -95,6 +97,11 @@ def audit(raw: bytes) -> dict:
     if not call_ok:
         errors.append("Caller at 0x0B1CE no longer resolves to descriptor-copy block 0x0B21E")
 
+    static_setup = rom[STATIC_POINTER_SETUP_PC:STATIC_POINTER_SETUP_PC + len(STATIC_POINTER_SETUP_BYTES)]
+    static_setup_ok = static_setup == STATIC_POINTER_SETUP_BYTES
+    if not static_setup_ok:
+        errors.append("Static descriptor pointer literal setup mismatch")
+
     pointer_load = rom[POINTER_LOAD_PC:POINTER_LOAD_PC + len(POINTER_LOAD_BYTES)]
     pointer_load_ok = pointer_load == POINTER_LOAD_BYTES
     if not pointer_load_ok:
@@ -153,7 +160,14 @@ def audit(raw: bytes) -> dict:
             "matches": call_ok,
         },
         "descriptor_pointer": {
-            "ram_address": "0x006115CA", "load_pc": f"0x{POINTER_LOAD_PC:05X}",
+            "ram_address": "0x006115CA",
+            "static_setup": {
+                "pc": f"0x{STATIC_POINTER_SETUP_PC:05X}",
+                "bytes": static_setup.hex(" "),
+                "matches": static_setup_ok,
+                "literal_value": "0x0003B6EA",
+            },
+            "load_pc": f"0x{POINTER_LOAD_PC:05X}",
             "load_bytes": pointer_load.hex(" "), "load_matches": pointer_load_ok,
             "verified_writers": writers, "static_record_example": static_value,
         },
