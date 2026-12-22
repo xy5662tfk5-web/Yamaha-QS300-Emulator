@@ -66,6 +66,42 @@ This second block:
 
 This establishes that the firmware contains table-driven SWP00 setup. It does **not** yet prove the final Voice/Element/Key/Velocity-to-register mapping or identify a factory voice. Keep those interpretations provisional until the calling path and table structures are traced.
 
+## SubCPU RAM-shadow to SWP00 channel-parameter writer candidate
+
+A separate 346-byte H8 code block at `0x097B8–0x09911` is a much broader parameter-transfer example than the one-channel diagnostic tone path. Its normalized ROM window SHA-1 is `3d698a4dd6e3b261bb37658b90f98bddf6779863`.
+
+At `0x097BE`, the code loads `0x00200000` into `ER1`, then executes `ADD.L ER1,ER0` (`7A 01 00 20 00 00 0A 90`). The following indexed byte stores use `ER0` as a SWP00 channel-relative base. The exact source-load and destination-store instruction pairs were independently checked against the SubCPU ROM by `tools/qs300_h8_awm2_parameter_writer_audit.py`.
+
+The verified direct byte copies are:
+
+| SubCPU RAM source | SWP00 channel offset | Parameter group |
+|---:|---:|---|
+| `0x611FAC` | `0x0440` | LPF/LFO control |
+| `0x611FB5–0x611FB6` | `0x0540–0x0541` | Reverb / dry sends |
+| `0x611FB7–0x611FB8` | `0x0580–0x0581` | Chorus / Variation sends |
+| `0x611FB9–0x611FBA` | `0x05C0–0x05C1` | Level / pan |
+| `0x611FB3–0x611FB4` | `0x0500–0x0501` | Decay envelope |
+| `0x611FC0–0x611FC1` | `0x0680–0x0681` | Pitch word |
+| `0x611FA8–0x611FA9` | `0x0140–0x0141` | Start / pre-loop position |
+| `0x611FC2–0x611FC3` | `0x06C0–0x06C1` | Loop count |
+| `0x611FBB–0x611FBC` | `0x0600–0x0601` | Format/control and sample-address high byte |
+| `0x611FBD–0x611FBE` | `0x0640–0x0641` | Sample-address middle and low bytes |
+| `0x611FAF–0x611FB0` | `0x0480–0x0481` | Additional LFO modulation |
+
+Three other fields are transformed rather than copied byte-for-byte:
+
+- `0x611FAA` is read by the setup code that derives SWP00 offsets `0x0400/0x0401`.
+- `0x611FAD` and `0x611FAE` feed a conversion that writes `0x0441`.
+- `0x611FB1` is used by a conditional conversion that writes the attack pair `0x04C0/0x04C1`.
+
+This is strong firmware evidence that RAM fields around `0x611FA8–0x611FC3` form a runtime parameter shadow copied into a computed SWP00 channel window. It closes a major portion of the *parameter-to-register* side: pitch, sample start/format/address/loop, envelopes, filter/LFO controls and effect sends all have a firmware-derived transfer path. It is **not yet** proof that this RAM layout is a factory voice descriptor, how the channel offset in `ER0` is selected on entry, or how voice/key/velocity selection populates the shadow bytes. Static entry-point reachability remains unproven.
+
+Reproduce the checks:
+
+```sh
+python3 tools/qs300_h8_awm2_parameter_writer_audit.py /path/to/qs300.zip
+```
+
 ## Reused channel-0 SWP00 diagnostic tone routine at 0x015556
 
 A channel-0 diagnostic sample path is reached through two indirect-dispatch entries. Its left/right wrappers set the pan register to opposite extremes and call the same setup routine:
