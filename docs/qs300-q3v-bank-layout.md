@@ -1,0 +1,64 @@
+# QS300 Q3V full-bank layout — verified sections and open mapping
+
+Date: 2026-12-22
+
+## Scope
+
+This note covers the 32-KiB `.Q3V` full User Voice bank image with the header `YQ3VIC     V1.00`. It does not claim to decode single-Voice load-only files or the 32,908-byte `dance.q3v` variant.
+
+## Verified file sections
+
+| File offset | Size | Count / record size | What is established |
+|---:|---:|---|---|
+| `0x0000` | `0x0080` | Header / reserved | Begins with ASCII `YQ3VIC     V1.00` |
+| `0x0080` | `0x0800` | 128 × 16 bytes | Per-slot extension bytes; meaning remains opaque |
+| `0x0880` | `0x1E80` | 128 × 61 bytes | Common records; exact byte-for-byte match to Yamaha 381-byte SysEx Common blocks |
+| `0x2700` | `0x5780` | 280 × 80 bytes | Candidate Element pool; raw 80-byte blocks match Yamaha SysEx Element blocks |
+| `0x7E80` | `0x0180` | 128 × 3 bytes | Per-slot trailer; meaning remains opaque |
+
+The offsets are internally contiguous:
+- `0x80 + 128×16 = 0x880`
+- `0x880 + 128×0x3D = 0x2700`
+- `0x2700 + 280×0x50 = 0x7E80`
+- `0x7E80 + 128×3 = 0x8000`
+
+## Validation against independent SysEx data
+
+The 61-byte Common blocks at `0x880 + slot×0x3D` are exact matches to Yamaha Normal Voice SysEx payloads.
+
+The 80-byte Element records in the candidate pool are also found byte-for-byte in the 280-slot region. This confirms the Element field representation is compatible with the documented MIDI Voice Element layout.
+
+For the inspected full-bank files, the sum of active Element Switch bits is:
+- `EIGVOICE.Q3V`: 270 active Elements
+- `Gospel.q3v`: 279 active Elements
+- `BB2000.q3v`: 269 active Elements
+
+These counts fit Yamaha's documented 280-element maximum.
+
+## What is not yet decoded
+
+The two per-slot side regions are not yet interpreted as Element pointers:
+
+- The 16-byte row does not expose pool indices as straightforward 8-bit or 16-bit values.
+- The 3-byte trailer is not a direct list of the observed pool slot indices.
+- Identical Common records can have the same 16-byte row but different 3-byte trailers in different Q3V files. For example, the same `Dark Pad` Common and extension row appears in EIGVOICE and BB2000, but the trailer bytes differ.
+- Some exact Element byte sequences appear in multiple pool slots. A byte-search result can therefore have more than one candidate slot and cannot alone establish which pool record the original file references.
+
+Therefore a standalone `Voice → Element pool slot` mapping is not yet proven. Do not pick the first byte-search match and present it as the Q3V reference.
+
+## Implemented structural reader
+
+The C++ `Q3VBankImage` reader validates the 32-KiB header and section boundaries, extracts:
+- 128 raw Common records and the decoded name/category/Element Switch/Voice Level fields;
+- 280 raw 80-byte Element pool records and basic Wave Number/key/velocity fields;
+- the 16-byte per-slot extension and 3-byte trailer unchanged.
+
+It deliberately does not assign pool Elements to Voices. The next reverse-engineering task is to decode the slot-to-pool association, then add a fully linked `Q3VVoiceBank` importer and compare all 128 Voices with corresponding SysEx dumps.
+
+## Reproducible sources in the repository
+
+- `tools/qs300_q3v_reverse_audit.py`
+- `reports/qs300_q3v_reverse_audit.json`
+- `tools/qs300_native_disk_file_audit.py`
+- `reports/qs300_native_disk_file_inventory.json`
+- C++ reader: `include/qs300/q3v_bank_image.hpp`, `src/q3v_bank_image.cpp`
