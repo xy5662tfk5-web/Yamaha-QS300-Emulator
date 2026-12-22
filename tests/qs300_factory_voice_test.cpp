@@ -59,8 +59,9 @@ int main() {
             element[0x03U] = 127U;
             element[0x04U] = 1U;
             element[0x05U] = 127U;
-            element[0x0FU] = 0x40U;
-            element[0x10U] = 0x40U;
+            element[0x0FU] = (i == 0U && e > 0U) ? 0x4FU : 0x40U;
+            element[0x10U] = (i == 0U && e == 1U) ? 0x3BU :
+                              (i == 0U && e == 2U) ? 0x47U : 0x40U;
             element[0x11U] = 0U;
             element[0x21U] = (i == 0U && e > 0U) ? 10U : 4U;
             element[0x23U] = (i == 0U && e > 0U) ? 61U : 127U;
@@ -103,7 +104,10 @@ int main() {
         voice->elements[0].note_shift != 0 || voice->elements[0].detune_cents != 0)
         return EXIT_FAILURE;
     if (voice->elements[1].number != 2U || voice->elements[1].wave_number != 227U ||
-        voice->elements[1].note_shift != 0 || voice->elements[1].detune_cents != 0)
+        voice->elements[1].note_shift != 15 || voice->elements[1].detune_cents != -5)
+        return EXIT_FAILURE;
+    if (voice->elements[2].number != 3U || voice->elements[2].wave_number != 227U ||
+        voice->elements[2].note_shift != 15 || voice->elements[2].detune_cents != 7)
         return EXIT_FAILURE;
     if (bank.voice(0U) != nullptr || bank.voice(129U) != nullptr) return EXIT_FAILURE;
 
