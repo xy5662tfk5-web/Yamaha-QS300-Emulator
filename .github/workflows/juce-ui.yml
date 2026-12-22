@@ -1,7 +1,7 @@
 name: QS300 JUCE Front Panel
 # Rebuild Intel AU/VST3/Standalone after the integrated SWP00 MEG path changes.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-canonical-svg
   cancel-in-progress: true
 
 
