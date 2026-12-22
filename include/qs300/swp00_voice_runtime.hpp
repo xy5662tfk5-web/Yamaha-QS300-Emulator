@@ -16,6 +16,7 @@ class Swp00VoiceRuntime final {
 public:
     Swp00VoiceRuntime() noexcept = default;
     void configure(const Swp00StreamConfig&, const std::array<std::uint8_t,16>&) noexcept;
+    void clear() noexcept;
     void key_on() noexcept;
     void trigger_release(std::uint8_t release_speed = 0xE0U) noexcept;
     bool write_register(std::uint8_t reg, std::uint8_t value) noexcept;
