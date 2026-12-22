@@ -52,6 +52,18 @@ jobs:
                           total += 1
           print(f"Staged {total} Q3V files")
           PY
+      - name: Build and run the C++ Q3V reader on real disk images
+        run: |
+          cmake -S . -B build-q3v -DCMAKE_BUILD_TYPE=Release -DQS300_BUILD_JUCE_PLUGIN=OFF
+          cmake --build build-q3v --target qs300_q3v_inspect --parallel 2
+          find artifacts/q3v -type f -iname '*.q3v' -print0 | while IFS= read -r -d '' file; do
+            size=$(wc -c < "$file" | tr -d ' ')
+            if [ "$size" = "32768" ]; then
+              build-q3v/qs300_q3v_inspect "$file"
+            else
+              echo "Skipping non-full-bank Q3V variant ($size bytes): $file"
+            fi
+          done
       - name: Upload Q3V binary research inputs
         uses: actions/upload-artifact@v4
         with:
