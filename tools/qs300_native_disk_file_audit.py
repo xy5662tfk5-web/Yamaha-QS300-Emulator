@@ -77,6 +77,7 @@ def scan_archive(path: Path) -> dict[str, Any]:
         "entry_count": 0,
         "extension_counts": {},
         "native_files": [],
+        "text_documents": [],
     }
     try:
         with zipfile.ZipFile(path) as archive:
@@ -86,10 +87,33 @@ def scan_archive(path: Path) -> dict[str, Any]:
                 Path(n).suffix.lower() or "[no extension]" for n in names
             ).items()))
             for name in names:
-                if Path(name).suffix.lower() in NATIVE_EXTENSIONS:
+                extension = Path(name).suffix.lower()
+                data = archive.read(name)
+                if extension in NATIVE_EXTENSIONS:
                     result["native_files"].append(
-                        inspect_entry(path.name, name, archive.read(name))
+                        inspect_entry(path.name, name, data)
                     )
+                elif extension in {".txt", ".doc", ".readme"} and len(data) <= 65536:
+                    decoded = None
+                    encoding_used = None
+                    for encoding in ("utf-8-sig", "cp1252", "latin-1"):
+                        try:
+                            candidate = data.decode(encoding)
+                        except UnicodeDecodeError:
+                            continue
+                        if sum(ch.isprintable() or ch in "\\r\\n\\t" for ch in candidate) / max(1, len(candidate)) > 0.95:
+                            decoded = candidate
+                            encoding_used = encoding
+                            break
+                    if decoded is not None:
+                        result["text_documents"].append({
+                            "archive": path.name,
+                            "entry": name,
+                            "size_bytes": len(data),
+                            "sha256": hashlib.sha256(data).hexdigest(),
+                            "encoding": encoding_used,
+                            "text": decoded[:12000],
+                        })
     except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
         result["error"] = str(exc)
     return result
@@ -106,7 +130,7 @@ def main() -> int:
     native = [f for archive in results for f in archive["native_files"]]
     document = {
         "format": "QS300_NATIVE_DISK_FILE_INVENTORY_V1",
-        "source_scope": "Native QS300 disk-data files inside all top-level repository ZIP archives.",
+        "source_scope": "Native QS300 disk-data files and small accompanying text documents inside all top-level repository ZIP archives.",
         "archive_count": len(results),
         "native_file_count": len(native),
         "native_extension_counts": dict(sorted(collections.Counter(
