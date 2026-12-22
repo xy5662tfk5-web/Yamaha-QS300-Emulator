@@ -183,7 +183,7 @@ int main() {
         sustained.write_register(0x2E, 0x00);
         sustained.key_on();
 
-        for (std::uint32_t i = 0; i < 270000U; ++i) {
+        for (std::uint32_t i = 0; i < 400000U; ++i) {
             const auto modulation = sustained.advance_lfo();
             (void)sustained.process_sample(1000, i, modulation);
         }
@@ -192,7 +192,7 @@ int main() {
 
         // SWP00 key-off writes decay speed with bit 7 set and target 0xFF.
         sustained.trigger_release(0xE0U);
-        for (std::uint32_t i = 270000U; i < 280000U; ++i) {
+        for (std::uint32_t i = 400000U; i < 410000U; ++i) {
             const auto modulation = sustained.advance_lfo();
             (void)sustained.process_sample(1000, i, modulation);
         }
