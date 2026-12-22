@@ -70,7 +70,7 @@ The MEG unit test selects all four Variation branches using dry-unity and zero-w
 
 ## Remaining work, in priority order
 
-1. Trace the reader/consumer of the candidate routine-pointer fragments to establish their index source and dispatch semantics; determine whether these wrappers belong to a diagnostic or another command path.
+1. Trace the ER3/ER4 index preparation and conditional branches around the confirmed indirect dispatch sites to identify the selector source and command semantics; determine which inputs reach slots 118/119.
 2. Resolve the `0x0A4000` PCM16-versus-compressed8 overlap and recover a normal descriptor-to-SWP00 setup path from the SubCPU firmware.
 3. Trace the QS300 Voice/Element/Key/Velocity dispatch and replace provisional community AWM2 profiles with exact firmware-derived register writes. Complete pitch/tuning and velocity-layer interpretation.
 4. Execute or faithfully reproduce the QS300 Main/Sub H8/3002 control logic, including RAM, inter-CPU latches, interrupts and timers.
