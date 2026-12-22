@@ -12,6 +12,64 @@
 #include <utility>
 
 namespace qs300 {
+
+bool swp00_sample_address_matches(std::uint32_t data_address,
+                                  std::uint32_t encoded_bytes,
+                                  std::uint32_t loop_anchor_address,
+                                  std::uint16_t samples_before_loop,
+                                  std::uint8_t format_control,
+                                  std::size_t wave_rom_bytes) noexcept {
+    const auto data = static_cast<std::uint64_t>(data_address);
+    const auto size = static_cast<std::uint64_t>(encoded_bytes);
+    const auto loop = static_cast<std::uint64_t>(loop_anchor_address);
+    const auto wave_size = static_cast<std::uint64_t>(wave_rom_bytes);
+    if (size == 0U || data > wave_size || size > wave_size - data ||
+        loop < data || loop >= data + size)
+        return false;
+
+    std::int64_t expected = 0;
+    const auto pre = static_cast<std::int64_t>(samples_before_loop);
+    switch ((format_control >> 6U) & 0x03U) {
+    case 0U: { // PCM16: two bytes per sample.
+        const auto byte_offset = pre * 2;
+        if (loop < static_cast<std::uint64_t>(byte_offset))
+            return false;
+        expected = static_cast<std::int64_t>(loop - static_cast<std::uint64_t>(byte_offset));
+        break;
+    }
+    case 1U: { // Packed PCM12: four-sample groups occupy six bytes.
+        const auto group = -((pre + 3) / 4); // floor(-pre / 4)
+        const auto lane = static_cast<std::uint32_t>((4 - (samples_before_loop & 3U)) & 3U);
+        constexpr std::uint32_t lane_offset[4] = {0U, 0U, 2U, 4U};
+        expected = static_cast<std::int64_t>(loop) + group * 6 +
+                   static_cast<std::int64_t>(lane_offset[lane]);
+        break;
+    }
+    case 2U: { // PCM8: one byte per sample.
+        if (loop < static_cast<std::uint64_t>(pre))
+            return false;
+        expected = static_cast<std::int64_t>(loop - static_cast<std::uint64_t>(pre));
+        break;
+    }
+    case 3U: { // Compressed8: first decoded pair uses one look-behind slot.
+        if (pre == 0)
+            expected = static_cast<std::int64_t>(loop);
+        else {
+            if (loop + 1U < static_cast<std::uint64_t>(pre))
+                return false;
+            expected = static_cast<std::int64_t>(loop + 1U -
+                                                  static_cast<std::uint64_t>(pre));
+        }
+        break;
+    }
+    default:
+        return false;
+    }
+
+    return expected >= 0 &&
+           static_cast<std::uint64_t>(expected) == data;
+}
+
 namespace {
 
 std::string trim(std::string value) {
@@ -146,6 +204,17 @@ bool load_samples(const std::filesystem::path& path,
             (format == "compressed8" && mode == 3U);
         if (!format_matches) {
             error = "Sample format label/control mismatch for " + trim(fields[0]);
+            return false;
+        }
+        if (!swp00_sample_address_matches(static_cast<std::uint32_t>(data),
+                                          static_cast<std::uint32_t>(encoded),
+                                          static_cast<std::uint32_t>(loop_anchor),
+                                          static_cast<std::uint16_t>(pre_loop),
+                                          static_cast<std::uint8_t>(format_control),
+                                          wave_size)) {
+            error = "SWP00 dataAddress does not match the loop-anchor/pre-loop "
+                    "addressing rule at samples.psv line " +
+                    std::to_string(line_number);
             return false;
         }
 
