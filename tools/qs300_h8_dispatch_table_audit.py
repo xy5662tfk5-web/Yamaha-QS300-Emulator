@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Audit a candidate H8/3002 routine-pointer table in the Yamaha QS300 SubCPU ROM.
+"""Audit the QS300 SubCPU's dual H8/3002 routine-dispatch tables.
 
-This tool verifies the raw SubCPU ROM fingerprint, applies MAME's per-word
-H8 byte swap, and reports a candidate 256-slot routine table, known routine
-entries, code sites that access both table halves, and direct-call encoding
-candidates. The reader/selector semantics are not fully reconstructed.
+The checker verifies the raw ROM fingerprint, MAME word-swap normalization,
+two 128-entry pointer banks, their MOV.L/indirect-JSR readers, the dynamic
+RAM bank flag and one traced input-buffer -> ROM-map -> flag-writer path.
+Higher-level event semantics and indirect alternative writers remain open.
 No ROM bytes are written or copied to output.
 """
 from __future__ import annotations
@@ -392,7 +392,7 @@ def audit(raw: bytes) -> dict:
                 "values_by_index": list(flag_map_actual),
                 "matches_expected": flag_map_matches,
             },
-            "interpretation": "The instructions load the runtime byte at SubCPU RAM 0x611F03 (not ROM address 0x0061). The branch paths select bank_0 when the effective value is not 1 and bank_1 when it is 1. A static ROM dump does not determine this RAM value; the runtime initialization/write path must be traced.",
+            "interpretation": "The bank flag is a runtime byte at SubCPU RAM 0x611F03: effective value 1 selects bank_1, all other values select bank_0. A direct writer at 0x024A6 stores R4L there. In this path, a 10-bit wrapping counter at 0x61112C reads an input byte from 0x611132 + ER4; (R0L >> 4) & 7 selects one of the eight bytes at ROM 0x2F844, yielding [3,3,3,3,2,2,3,0]. Thus this specific path writes only 0, 2 or 3 and does not select bank_1. Other/indirect writers are not excluded."
         },
         "dispatch_index_scaling": {
             "pc": f"0x{scale_pc:05X}",
@@ -415,14 +415,15 @@ def audit(raw: bytes) -> dict:
             "warning": "Raw encoding scan only; not a control-flow graph and not proof of call semantics.",
         },
         "interpretation_boundary": (
-            "The 0x2F444–0x2F843 block consists of two adjacent 128-entry dispatch banks, "
-            "not one 256-command table. Three code paths compare the ROM byte at 0x0061 with 1; "
-            "the present byte is 0, so the audited path selects bank_0 at 0x2F444. The selector "
-            "byte is copied to ER3 and scaled by four before a 32-bit pointer is read. Bank_0 "
-            "slots 118 and 119 match the left/right diagnostic wrapper signatures. Four code "
-            "sites load a full MOV.L pointer into ER4 and call JSR @ER4; two other sites branch "
-            "around the alternate-bank path. The meaning of the bank selector byte and the "
-            "higher-level command semantics remain to be traced."
+            "The 0x2F444–0x2F843 block is two adjacent 128-entry routine-dispatch banks, "
+            "not a factory voice/program table. The bank flag is read dynamically from RAM "
+            "0x611F03; a direct writer stores R4L there after an input-buffer and 8-entry ROM-map "
+            "lookup. That traced writer path emits only 0, 2 or 3, so it does not itself select "
+            "bank_1 (flag value 1); other/indirect writers remain possible. Separately, a handler "
+            "index enters in R0H, is copied to R6L and scaled by four. Four code sites load a "
+            "full MOV.L routine pointer into ER4 and call JSR @ER4; two more read the alternate "
+            "bank before a conditional branch. Bank_0 slots 118/119 are the left/right pan "
+            "diagnostic sample-test wrappers. Higher-level message semantics remain to be traced."
         ),
         "errors": errors,
     }
