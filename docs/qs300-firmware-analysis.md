@@ -105,7 +105,8 @@ The later helper at `0x01563A` modifies channel-0 decay/global-level registers f
 Reproduce the check locally:
 
 ```sh
-python3 tools/qs300_h8_sample_test_audit.py /path/to/qs300.zip\npython3 tools/qs300_h8_mailbox_audit.py /path/to/qs300.zip
+python3 tools/qs300_h8_sample_test_audit.py /path/to/qs300.zip
+python3 tools/qs300_h8_mailbox_audit.py /path/to/qs300.zip
 ```
 
 ## Two 128-entry indirect-dispatch tables
