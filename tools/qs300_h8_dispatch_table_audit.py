@@ -88,6 +88,23 @@ DISPATCH_BUFFER_CONSUMER_SITE = (
     "Advance 10-bit read index at 0x61112C, zero-extend ER6 and load byte from [0x611132 + ER6] into R1L"
 )
 
+MAILBOX_VECTOR_SITE = (
+    0x00040,
+    bytes.fromhex("00 00 14 f0"),
+    "SubCPU vector-table entry 0x40 points to mailbox handler 0x14F0"
+)
+
+MAILBOX_LATCH_READ_SITE = (
+    0x0150C,
+    bytes.fromhex("6a 28 00 40 00 00"),
+    "MOV.B from inter-CPU mailbox latch 0x400000 into R0L"
+)
+
+QUEUE_ENQUEUE_CALL_SITES = [
+    (0x01536, bytes.fromhex("5c 00 01 ba"), 0x016F4),
+    (0x01542, bytes.fromhex("5c 00 01 ae"), 0x016F4),
+]
+
 INDEX_SCALE_SITE = (
     0x03030,
     bytes.fromhex("0c eb 17 53 17 73 10 33 10 33"),
@@ -311,6 +328,35 @@ def audit(raw: bytes) -> dict:
     if not buffer_consumer_matches:
         errors.append(f"Dispatch input-buffer consumer signature mismatch at 0x{buffer_consumer_pc:05X}")
 
+    mailbox_vector_pc, mailbox_vector_expected, mailbox_vector_description = MAILBOX_VECTOR_SITE
+    mailbox_vector_actual = rom[mailbox_vector_pc:mailbox_vector_pc + len(mailbox_vector_expected)]
+    mailbox_vector_matches = mailbox_vector_actual == mailbox_vector_expected
+    if not mailbox_vector_matches:
+        errors.append("SubCPU mailbox vector-table entry mismatch at 0x00040")
+
+    mailbox_read_pc, mailbox_read_expected, mailbox_read_description = MAILBOX_LATCH_READ_SITE
+    mailbox_read_actual = rom[mailbox_read_pc:mailbox_read_pc + len(mailbox_read_expected)]
+    mailbox_read_matches = mailbox_read_actual == mailbox_read_expected
+    if not mailbox_read_matches:
+        errors.append("SubCPU mailbox latch read signature mismatch at 0x0150C")
+
+    enqueue_call_sites = []
+    for pc, expected, target in QUEUE_ENQUEUE_CALL_SITES:
+        actual = rom[pc:pc + len(expected)]
+        matches = actual == expected
+        displacement = int.from_bytes(actual[2:4], "big", signed=True) if len(actual) == 4 else 0
+        decoded_target = pc + 4 + displacement
+        if not matches or decoded_target != target:
+            errors.append(f"Queue enqueue BSR signature/target mismatch at 0x{pc:05X}")
+        enqueue_call_sites.append({
+            "pc": f"0x{pc:05X}",
+            "bytes": actual.hex(" "),
+            "expected_bytes_match": matches,
+            "decoded_target": f"0x{decoded_target:05X}",
+            "expected_target": f"0x{target:05X}",
+            "target_matches": decoded_target == target,
+        })
+
     scale_pc, scale_expected, scale_description = INDEX_SCALE_SITE
     scale_actual = rom[scale_pc:scale_pc + len(scale_expected)]
     scale_matches = scale_actual == scale_expected
@@ -428,6 +474,19 @@ def audit(raw: bytes) -> dict:
                 "expected_bytes_match": buffer_consumer_matches,
                 "decoded_pattern_summary": buffer_consumer_description,
             },
+            "mailbox_vector_site": {
+                "pc": f"0x{mailbox_vector_pc:05X}",
+                "bytes": mailbox_vector_actual.hex(" "),
+                "expected_bytes_match": mailbox_vector_matches,
+                "decoded_pattern_summary": mailbox_vector_description,
+            },
+            "mailbox_latch_read_site": {
+                "pc": f"0x{mailbox_read_pc:05X}",
+                "bytes": mailbox_read_actual.hex(" "),
+                "expected_bytes_match": mailbox_read_matches,
+                "decoded_pattern_summary": mailbox_read_description,
+            },
+            "queue_enqueue_bsr_sites": enqueue_call_sites,
             "interpretation": "The bank flag is a runtime byte at SubCPU RAM 0x611F03: effective value 1 selects bank_1, all other values select bank_0. A direct writer at 0x024A6 stores R4L there. In this path, a 10-bit wrapping counter at 0x61112C reads an input byte from 0x611132 + ER4; (R0L >> 4) & 7 selects one of the eight bytes at ROM 0x2F844, yielding [3,3,3,3,2,2,3,0]. Thus this specific path writes only 0, 2 or 3 and does not select bank_1. Other/indirect writers are not excluded."
         },
         "dispatch_index_scaling": {
@@ -451,15 +510,13 @@ def audit(raw: bytes) -> dict:
             "warning": "Raw encoding scan only; not a control-flow graph and not proof of call semantics.",
         },
         "interpretation_boundary": (
-            "The 0x2F444–0x2F843 block is two adjacent 128-entry routine-dispatch banks, "
-            "not a factory voice/program table. The bank flag is read dynamically from RAM "
-            "0x611F03; a direct writer stores R4L there after an input-buffer and 8-entry ROM-map "
-            "lookup. That traced writer path emits only 0, 2 or 3, so it does not itself select "
-            "bank_1 (flag value 1); other/indirect writers remain possible. Separately, a handler "
-            "index enters in R0H, is copied to R6L and scaled by four. Four code sites load a "
-            "full MOV.L routine pointer into ER4 and call JSR @ER4; two more read the alternate "
-            "bank before a conditional branch. Bank_0 slots 118/119 are the left/right pan "
-            "diagnostic sample-test wrappers. Higher-level message semantics remain to be traced."
+            "The 0x2F444–0x2F843 block is two adjacent 128-entry routine-dispatch banks, not a factory voice/program table. "
+            "Bank selection is controlled by a runtime SubCPU RAM byte at 0x611F03; a direct writer at 0x024A6 stores a value "
+            "derived from a 1-KiB byte queue at 0x611132. The producer index at 0x611130 is updated by code at 0x016FC; "
+            "the consumer index at 0x61112C is updated by code at 0x0EF42. The SubCPU vector slot at 0x40 points to handler 0x14F0, "
+            "which reads the inter-CPU latch at 0x400000 and calls the queue-put helper at 0x016F4 from two BSR sites. "
+            "The flag parser maps bits 4–6 through ROM bytes [3,3,3,3,2,2,3,0], so this specific path does not produce flag value 1. "
+            "The exact protocol meaning of queued bytes and alternate/indirect flag writers remain under analysis."
         ),
         "errors": errors,
     }
