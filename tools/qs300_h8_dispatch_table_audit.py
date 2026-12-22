@@ -50,6 +50,31 @@ DISPATCH_SELECTOR_WRITER = (
     "MOV.B R4L,@0x611F03 (direct absolute byte store)"
 )
 
+# Additional direct absolute MOV.B reads of the same mode byte. These are
+# other consumers, not all bank-table selectors.
+DISPATCH_ADDITIONAL_FLAG_READS = [
+    (0x030DA, bytes.fromhex("6a 2b 00 61 1f 03 ab 02 47 0a"),
+     "Compares the mode byte with 2 and branches"),
+    (0x030E4, bytes.fromhex("6a 2b 00 61 1f 03 ab 03 46 0e"),
+     "Compares the mode byte with 3 and branches"),
+    (0x0319C, bytes.fromhex("6a 2b 00 61 1f 03 ab 02 47 0a"),
+     "Compares the mode byte with 2 and branches"),
+    (0x031A6, bytes.fromhex("6a 2b 00 61 1f 03 ab 03 46 0e"),
+     "Compares the mode byte with 3 and branches"),
+    (0x03298, bytes.fromhex("6a 21 00 61 1f 03 a1 01 47 04 a1 03 46 06"),
+     "Compares the mode byte with 1 and 3 on adjacent paths"),
+    (0x04BB8, bytes.fromhex("6a 28 00 61 1f 03 6e e8 00 45"),
+     "Loads the mode byte into a register used by following logic"),
+    (0x04DC8, bytes.fromhex("6a 20 00 61 1f 03 1c 80 46 3a"),
+     "Loads and compares the mode byte with another register"),
+    (0x0632E, bytes.fromhex("6a 28 00 61 1f 03 6e e8 00 45"),
+     "Loads the mode byte into a register used by following logic"),
+    (0x08E50, bytes.fromhex("6a 29 00 61 1f 03 1c 89 46 2c"),
+     "Loads and compares the mode byte with another register"),
+    (0x08F9A, bytes.fromhex("6a 29 00 61 1f 03 1c 89 58 60 00 62"),
+     "Loads and tests the mode byte in a second path"),
+]
+
 DISPATCH_BUFFER_COUNTER_SITE = (
     0x02408,
     bytes.fromhex("6b 24 00 61 11 2c 0b 54 79 64 03 ff 6b a4 00 61 11 2c"),
@@ -200,6 +225,18 @@ def find_direct_call_candidates(rom: bytes, target: int) -> list[dict[str, int |
     return found
 
 
+def find_movb_abs32_loads(rom: bytes, address: int) -> list[dict[str, str]]:
+    """Find aligned H8 MOV.B abs32 -> r8l encodings for one address."""
+    target = address.to_bytes(4, "big")
+    found = []
+    for pc in range(0, len(rom) - 6, 2):
+        opcode = rom[pc:pc + 2]
+        if opcode[0] == 0x6A and (opcode[1] & 0xF0) == 0x20 and rom[pc + 2:pc + 6] == target:
+            found.append({"pc": f"0x{pc:05X}", "bytes": rom[pc:pc + 6].hex(" "),
+                          "register_encoding": f"0x{opcode[1] & 0x0F:X}"})
+    return found
+
+
 def audit(raw: bytes) -> dict:
     fingerprint = {
         "size_bytes": len(raw),
@@ -286,6 +323,27 @@ def audit(raw: bytes) -> dict:
     writer_matches = writer_actual == writer_expected
     if not writer_matches:
         errors.append(f"Dispatch bank-flag writer signature mismatch at 0x{writer_pc:05X}")
+
+    additional_flag_reads = []
+    for pc, expected, description in DISPATCH_ADDITIONAL_FLAG_READS:
+        actual = rom[pc:pc + len(expected)]
+        matches = actual == expected
+        if not matches:
+            errors.append(f"Additional bank-flag consumer signature mismatch at 0x{pc:05X}")
+        additional_flag_reads.append({
+            "pc": f"0x{pc:05X}",
+            "bytes": actual.hex(" "),
+            "expected_bytes_match": matches,
+            "description": description,
+        })
+
+    all_flag_reads = find_movb_abs32_loads(rom, 0x611F03)
+    expected_read_pcs = {0x02324, 0x0238E, 0x03026} | {
+        pc for pc, _, _ in DISPATCH_ADDITIONAL_FLAG_READS
+    }
+    actual_read_pcs = {int(item["pc"], 16) for item in all_flag_reads}
+    if actual_read_pcs != expected_read_pcs:
+        errors.append("Direct absolute MOV.B read-site inventory for 0x611F03 changed")
 
     buffer_pc, buffer_expected, buffer_description = DISPATCH_BUFFER_COUNTER_SITE
     buffer_actual = rom[buffer_pc:buffer_pc + len(buffer_expected)]
@@ -426,6 +484,13 @@ def audit(raw: bytes) -> dict:
             "subcpu_ram_address": "0x611F03",
             "runtime_value": "dynamic; not derivable from the ROM image alone",
             "selector_code_sites": selector_sites,
+            "additional_mode_byte_consumers": additional_flag_reads,
+            "direct_absolute_movb_read_scan": {
+                "ram_address": "0x611F03",
+                "read_count": len(all_flag_reads),
+                "sites": all_flag_reads,
+                "warning": "Aligned opcode scan; the listed byte reads are verified encodings, but surrounding control flow determines each consumer's meaning.",
+            },
             "writer_site": {
                 "pc": f"0x{writer_pc:05X}",
                 "bytes": writer_actual.hex(" "),
@@ -487,7 +552,7 @@ def audit(raw: bytes) -> dict:
                 "decoded_pattern_summary": mailbox_read_description,
             },
             "queue_enqueue_bsr_sites": enqueue_call_sites,
-            "interpretation": "The bank flag is a runtime byte at SubCPU RAM 0x611F03: effective value 1 selects bank_1, all other values select bank_0. A direct writer at 0x024A6 stores R4L there. In this path, a 10-bit wrapping counter at 0x61112C reads an input byte from 0x611132 + ER4; (R0L >> 4) & 7 selects one of the eight bytes at ROM 0x2F844, yielding [3,3,3,3,2,2,3,0]. Thus this specific path writes only 0, 2 or 3 and does not select bank_1. Other/indirect writers are not excluded."
+            "interpretation": "The byte at SubCPU RAM 0x611F03 is a shared runtime mode/state value. Three verified consumers compare it with 1 to choose between the two 128-entry dispatch banks: value 1 selects bank_1, otherwise bank_0. Ten additional direct absolute MOV.B reads occur at 0x030DA, 0x030E4, 0x0319C, 0x031A6, 0x03298, 0x04BB8, 0x04DC8, 0x0632E, 0x08E50 and 0x08F9A; some compare it with 2 or 3, and the rest feed further logic. The sole direct absolute MOV.B writer found by the scan is at 0x024A6. Its traced queue/lookup path writes only 0, 2 or 3, so it does not explain a runtime value of 1. Indexed or register-indirect writers remain possible."
         },
         "dispatch_index_scaling": {
             "pc": f"0x{scale_pc:05X}",
