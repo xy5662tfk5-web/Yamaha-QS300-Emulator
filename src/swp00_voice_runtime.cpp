@@ -6,6 +6,7 @@ void Swp00VoiceRuntime::configure(const Swp00StreamConfig& stream,const std::arr
     for(std::size_t i=0;i<registers.size();++i)
         (void)m_channel.write_register(static_cast<std::uint8_t>(0x20U+i),registers[i]);
 }
+void Swp00VoiceRuntime::clear() noexcept { m_stream.reset(); m_channel.clear(); }
 void Swp00VoiceRuntime::key_on() noexcept { m_stream.key_on(); m_channel.key_on(); }
 void Swp00VoiceRuntime::trigger_release(std::uint8_t release_speed) noexcept { m_channel.trigger_release(release_speed); }
 bool Swp00VoiceRuntime::write_register(std::uint8_t reg,std::uint8_t value) noexcept {
