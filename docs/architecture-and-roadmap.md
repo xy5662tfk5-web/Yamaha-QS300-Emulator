@@ -1,61 +1,66 @@
-# Development architecture and milestones
+# Development architecture and roadmap
+
+Status snapshot: 2026-12-22. This document distinguishes code already present from sound behavior that has not yet been validated against the original instrument.
 
 ## Target product
 
-A native software instrument with the QS300's original tone-generator behavior, supporting Intel macOS Monterey, AUv2, VST3, and Standalone. The instrument should accept MIDI notes, controllers, bank/program selection, and expose an editor inspired by the original QS300 panel and display. A full sequencer/pattern workstation UI is a later milestone, after the tone generator is reliable.
+A native software instrument emulating the QS300 tone generator, supporting Intel macOS Monterey, AUv2, VST3 and Standalone. The current editor embeds the reconstructed 3D front-panel SVG. A full sequencer/pattern workstation UI remains a later milestone.
 
-## Audio architecture
+## Audio architecture and current evidence
 
-1. **QS300 data layer** — verify ROM regions, parse the SubCPU-derived AWM2 directory, parse voice/element/key/velocity maps, preserve unknown fields, and label every value by evidence level.
-2. **SWP00 sound core** — port/reuse the MAME SWP00 engine behind a host-independent interface, preserving the BSD-3-Clause notice. Verify sample formats, pitch, envelopes, filters, LFOs, voice allocation, and stereo output against test vectors.
-3. **QS300 voice/control translator** — recover how the QS300 H8 firmware converts Voice/Common/Element and Part values into SWP00 registers. Do not use CS1x-specific control profiles as substitutes.
-4. **MEG effects** — reconstruct QS300-specific initialization and runtime coefficients from the SubCPU firmware and live state. Do not label the static register-index tables as a working effects engine.
-5. **MIDI and parts** — implement the documented 16-channel multi-timbral behavior, 32-note polyphony, bank/program selection, controllers, sustain, pitch/modulation, and voice editing.
-6. **Plug-in/Standalone hosts** — add AUv2, VST3, and Standalone only after dry audio and deterministic note tests pass.
+1. **QS300 data layer — implemented, with a provenance boundary.** The project validates original ROM fingerprints, parses the private RuntimeBundle sample/zone catalog and preserves community/reference selector metadata. The supplied catalog is not an authenticated factory QS300 bank.
+2. **SWP00 sound core — implemented as an experimental dry renderer.** The host-independent code includes sample streaming/decoding, AWM2 envelope/filter/LFO/mixer blocks, 32 voice slots, dry stereo output and an offline WAV probe. The actual private RuntimeBundle still needs a successful target-Mac WAV audition. Pitch/control behavior is not yet factory-verified.
+3. **QS300 voice/control translator — not complete.** Firmware analysis has located reset initialization, one diagnostic/sample-pan path and table-driven SWP00 writes. The general Voice/Common/Element/Key/Velocity/Part-to-register translator is still missing. CS1x-specific profiles must not be substituted for QS300 behavior.
+4. **MEG effects — DSP implementation present; runtime configuration missing.** The MAME-derived SWP00 MEG processor is connected after AWM2 and contains the four Variation paths, Chorus, Reverb and reference delay state. Static firmware index tables and ROM record pools have been extracted. The complete 64-word offset / 192-word constant / control image for live QS300 effect/part state has not been reconstructed, so the renderer intentionally remains in dry bypass until a complete image is loaded.
+5. **MIDI and parts — partially implemented.** The current 32-slot renderer and plug-in handle note events, bank/program selection, sustain and basic all-notes/all-sound-off behavior. The full 16 sequencer + 8 pattern-part model, factory mapping, complete controller/SysEx behavior and hardware-exact voice allocation are not complete.
+6. **Plug-in/Standalone hosts — built.** The latest CI has successfully built Intel x86_64 AU, VST3 and Standalone targets for macOS 12+, and checked that all three artifacts exist. A successful build is not proof of sound-engine fidelity.
 
-## Milestone 0 — completed in this seed
+## Milestone status
+
+### Milestone 0 — project foundation: complete
 
 - establish a clean QS300 project boundary;
-- document MAME hardware and ROM fingerprints;
-- add a C++ reference-bundle parser/validator;
-- build and run unit tests.
+- document hardware, address maps and ROM fingerprints;
+- add the C++ RuntimeBundle parser/validator and ROM audit tools;
+- build and run core tests on Ubuntu and Intel macOS.
 
-## Milestone 1 — first audible authentic sample path
+### Milestone 1 — experimental dry AWM2 path: implementation present; acceptance audition pending
 
-- port SWP00 streaming, envelope, filter, mixer and AWM2 register behavior to a host-independent core;
-- implement a single known voice/element/sample using an audited Wave ROM;
-- compare sample bytes, decoded waveform, loop boundaries, pitch, envelope and stereo output with SWP00 reference traces;
-- add a reproducible dry-voice render test and WAV checksum/measurement report.
+- implement sample streaming for PCM16, packed PCM12, PCM8 and compressed8;
+- implement envelope, filter, LFO, mixer and a 32-slot dry renderer;
+- provide an offline 44.1-kHz stereo WAV render probe;
+- **still required:** render the supplied RuntimeBundle on the target Intel Mac, inspect peak/RMS and stream-fault output, listen for correct pitch/loop/key-off behavior, and compare with a known SWP00 trace or QS300 recording.
 
-## Milestone 2 — real QS300 voice behavior
+### Milestone 2 — authentic QS300 voice behavior: in firmware research
 
-- reverse-engineer the H8 voice/part setup routines from `xq056e0.ic09` and `xq055e0.ic04`;
-- replace provisional root-pitch/control assumptions with firmware-derived transforms;
-- restore factory voice/program names and bank contents where reliable source data exists;
-- test velocity layers, key splits, element mixing, pitch envelope, filter envelope, LFO and controller response.
+- continue tracing the SubCPU command/dispatch path into the AWM2 register writer;
+- resolve the PCM16-at-0x0A4000 versus compressed8 catalog overlap;
+- derive exact voice/element/key/velocity setup and pitch/tuning transformations;
+- replace provisional community voice-zone control profiles with firmware-derived values and restore factory bank/program mappings from reliable data.
 
-## Milestone 3 — system behavior and effects
+### Milestone 3 — complete system behavior and effects: partially implemented
 
-- reconstruct the QS300 MEG setup and runtime data path;
-- add multi-timbral part state and MIDI behavior;
-- compare dry/wet captures against a real QS300 when hardware audio references become available.
+- reconstruct the live MEG register image and validate the audible effects against MAME/hardware;
+- implement full H8/3002 execution or a verified equivalent for Main/SubCPU control, RAM, latches, interrupts and timers;
+- implement the 24-part model, complete MIDI controllers/SysEx and hardware-exact allocation;
+- compare dry and wet renders against a physical QS300.
 
-## Milestone 4 — product packaging
+### Milestone 4 — product packaging: build targets complete; polish and validation ongoing
 
-- AUv2 for Logic Pro;
-- VST3;
-- Standalone audio/MIDI routing and preset browser;
-- QS300-style interface after control mapping is stable.
+- Intel AUv2, VST3 and Standalone targets compile in CI;
+- complete Logic/Standalone installation and target-machine runtime checks;
+- bind the remaining assignable controls to confirmed QS300 destinations;
+- add preset browsing only after factory bank/program data is authenticated.
 
 ## Evidence labels
 
 Use these labels in code and reports:
 
 - `verified_rom`: hash/size and source mapping confirmed;
-- `mame_implementation`: behavior directly implemented in MAME;
+- `mame_implementation`: behavior directly ported from the MAME device implementation;
 - `firmware_derived`: recovered from QS300 H8 code/data flow;
-- `community_voice_data`: user-supplied voice database, not factory-authenticated;
+- `community_voice_data`: user-supplied or community voice database, not factory-authenticated;
 - `measured_hardware`: captured from a physical QS300;
 - `hypothesis`: not yet confirmed.
 
-Never silently promote a hypothesis to verified status.
+Never silently promote a hypothesis or a passing build to verified hardware behavior.
