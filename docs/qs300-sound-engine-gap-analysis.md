@@ -26,7 +26,7 @@ Date: 2026-12-22
 11. Read-only H8 diagnostic sample audit: verifies exact SubCPU code windows, eight ROM-table-to-register transfers, Wave ROM fingerprints, and the decoded 1-kHz packed-PCM12 test loop.
 12. Firmware pitch-curve loader: validates all 1,201 mantissa words from the verified normalized SubCPU image and applies the curve in note-on pitch-word generation when ROM and RuntimeBundle are both loaded.
 
-The renderer still uses a community/reference zone catalog and provisional AWM2 control-register profiles. It is an audible integration/diagnostic path, not a verified Yamaha factory voice engine. The MEG DSP is present and connected, but it remains in dry-bypass in the current plug-in because the RuntimeBundle does not supply a complete firmware-derived MEG offset/constant image.
+The renderer now uses the verified SubCPU pitch mantissa curve when the firmware ROM set is loaded alongside the RuntimeBundle. It still uses a community/reference zone catalog and provisional AWM2 control-register profiles. It is an audible integration/diagnostic path, not a verified Yamaha factory voice engine. The MEG DSP is present and connected, but it remains in dry-bypass in the current plug-in because the RuntimeBundle does not supply a complete firmware-derived MEG offset/constant image.
 
 ## Remaining work, in priority order
 
