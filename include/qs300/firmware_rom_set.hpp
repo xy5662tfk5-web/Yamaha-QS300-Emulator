@@ -10,17 +10,17 @@ namespace qs300 {
 struct FirmwareRomStatus {
     bool ready{};
     bool lcd_cgrom_available{};
-    // Calculated diagnostics. These values are not compared to a checksum
-    // manifest until the exact per-chip MAME hashes are independently loaded.
+    // Calculated from the assembled, word-swapped images after all raw chip
+    // CRC32 fingerprints have matched the QS300 MAME ROM audit.
     std::uint32_t wave_rom_crc32{};
     std::uint32_t main_cpu_crc32{};
     std::uint32_t sub_cpu_crc32{};
     std::string message;
 };
 
-// Loads the local QS300 ROM images after checking their documented sizes,
-// applies the H8 16-bit word swap, and assembles the SWP00 Wave ROM. CRC32s
-// are calculated for diagnostics but are not treated as verified fingerprints.
+// Loads local QS300 ROM images, verifies each raw chip against the MAME CRC32
+// manifest, applies the H8 16-bit word swap, and verifies the assembled CPU
+// and SWP00 Wave ROM region fingerprints. ROM bytes are never distributed.
 class FirmwareRomSet final {
 public:
     bool load_directory(const std::filesystem::path& directory, std::string& error);
