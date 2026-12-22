@@ -8,6 +8,9 @@ void Swp00VoiceRuntime::configure(const Swp00StreamConfig& stream,const std::arr
 }
 void Swp00VoiceRuntime::key_on() noexcept { m_stream.key_on(); m_channel.key_on(); }
 void Swp00VoiceRuntime::trigger_release() noexcept { m_channel.trigger_release(); }
+bool Swp00VoiceRuntime::write_register(std::uint8_t reg,std::uint8_t value) noexcept {
+    return m_channel.write_register(reg,value);
+}
 bool Swp00VoiceRuntime::active() const noexcept { return m_channel.active(); }
 Swp00VoiceRuntimeResult Swp00VoiceRuntime::next(const std::uint8_t* wave,std::size_t size,std::uint32_t counter) noexcept {
     const auto modulation=m_channel.advance_lfo();
