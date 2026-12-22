@@ -23,14 +23,15 @@ Date: 2026-12-22
 8. Firmware ROM loader checks each chip CRC32 and the assembled H8/Wave region fingerprints.
 9. MEG indirect register-file mirror for 64 offset words, 192 constant words and control.
 10. MAME-derived SWP00 MEG processor with all four Variation variants, Chorus, Reverb, fixed-point LFO and interpolation, and the original delay-buffer sizes. The processor is wired to the renderer's dry/reverb/chorus/variation send buses. `load_meg_registers()` installs the 64/192/control register image; without that image, the processor deliberately passes dry AWM2 through.
+11. Read-only H8 diagnostic sample audit: verifies exact SubCPU code windows, eight ROM-table-to-register transfers, Wave ROM fingerprints, and the decoded 1-kHz packed-PCM12 test loop.
 
 The renderer still uses a community/reference zone catalog and provisional AWM2 control-register profiles. It is an audible integration/diagnostic path, not a verified Yamaha factory voice engine. The MEG DSP is present and connected, but it remains in dry-bypass in the current plug-in because the RuntimeBundle does not supply a complete firmware-derived MEG offset/constant image.
 
 ## Remaining work, in priority order
 
-1. Validate the current dry renderer's sample start, loop, pitch and tuning behavior against H8 traces and a known hardware recording.
-2. Recover exact QS300 Voice/Element/Key/Velocity to SWP00 register writes from SubCPU firmware. Replace the provisional community register profile with firmware-derived writes.
-3. Complete H8/3002 execution and QS300 peripheral/interrupt/timer behavior.
+1. Trace the general QS300 Voice/Element/Key/Velocity dispatch and identify the firmware writer path that turns a selected voice into SWP00 channel registers. The channel-0 test routine is a diagnostic example, not the general voice path.
+2. Derive exact pitch/tuning, velocity-layer and key-range transformations; replace the provisional community AWM2 control profile with firmware-derived writes.
+3. Complete H8/3002 execution or a verified firmware-equivalent control layer, including RAM, inter-CPU latches, interrupts and timers.
 4. Validate exact 32-channel SWP00 slot lifecycle, key-on/key-off and voice allocation against MAME traces.
 5. Recover complete runtime MEG offset/constant words and MEG control from SubCPU/RAM traces, expose a verified profile loader, then validate all four Variation paths, Chorus and Reverb against MAME and hardware.
 6. Implement 24 parts (16 sequencer + 8 pattern), MIDI controllers, sustain, pitch bend, SysEx and factory bank/program mapping.
