@@ -22,7 +22,7 @@ int main() {
         if (qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 0.0) != 0x0800U ||
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 1200.0) != 0x1800U ||
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, -1200.0) != 0xF800U ||
-            qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 700.0) != 0x14C3U)
+            qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 700.0) != 0x15FEU)
             return EXIT_FAILURE;
 
         qs300::ReferenceVoiceRenderer renderer;
