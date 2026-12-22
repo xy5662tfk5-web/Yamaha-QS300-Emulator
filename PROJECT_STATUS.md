@@ -60,6 +60,16 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 - Reproduce with `python3 tools/qs300_factory_voice_rom_audit.py /path/to/qs300.zip`. The parser and layout report are read-only; raw ROMs remain outside Git.
 - This closes factory Voice record extraction, not factory playback. The AWM2 runtime still uses the independent community/reference zone catalog. Wave Number-to-descriptor/key/root selection, firmware conversion into the RAM shadow/SWP00, and audible comparison remain open.
 
+## Native User Voice and SysEx corpus (2026-12-22)
+
+- A read-only inventory of all 18 repository ZIP archives found 19 native QS300/QS-family data files: 11 Q3A, 4 Q3V, 1 Q3S and 3 QVB.
+- Yamaha documents Q3V as All User Voice data (128 User Voice slots, maximum 280 Elements); Q3A as All Data (Songs, Phrases, User Patterns, User Voices and chains); and Q3S as a Song file carrying Voice, output-select, play-effect and Pattern/Chord/Tempo track data. QVB has not been established as a native Yamaha disk format; retain it as a third-party bank candidate.
+- File signatures recovered from the archives: `YQ3VIC     V1.00`, `YQ3ALL     V1.00`, and `YQ3SNG     V1.00`. The Q3V files are mostly 32 KiB; one variant is 32,908 bytes. Do not assume the disk representation is 128 concatenated 381-byte SysEx dumps.
+- The repository SysEx corpus contains 1,472 Normal Voice bulk-dump messages. SHA-256 deduplication across the complete corpus yields 736 distinct 381-byte payloads. A further 128 request messages in `qs_others.zip:qs300req.mid` address all 128 User Voice slots at 0x0000, 0x0080, ... 0x3F80 (stride 0x80).
+- The uploaded `qs_others.zip`, `qs_xstasy_1-4.zip` and `qs_vintage2VC_6-8.zip` README files identify these as User Voice patch banks loaded by playing the MIDI file, selecting Bank 64 (Cakewalk 8064), then Patch 1. They are decoder test data, not the factory preset ROM.
+- `qs_factory_1-4.zip` contains only 64 Voice messages (the present MIDI members are Bank 1 and Bank 4); the archive name is not evidence of a complete factory-preset dump.
+- Reproducible inventories: `tools/qs300_sysex_bank_audit.py`, `reports/qs300_sysex_bank_inventory.json`, `tools/qs300_native_disk_file_audit.py`, and `reports/qs300_native_disk_file_inventory.json`. The detail report is [docs/qs300-native-disk-file-findings.md](docs/qs300-native-disk-file-findings.md).
+
 ## Firmware and MEG evidence
 
 - The Main CPU and SubCPU H8/3002 firmware ROM images are present in the supplied archive; their reset vectors resolve to Main CPU `0x001876` and SubCPU `0x000116` after MAME word-swap normalization.
@@ -83,12 +93,13 @@ The MEG unit test selects all four Variation branches using dry-unity and zero-w
 
 ## Remaining work, in priority order
 
-1. Trace factory Wave Numbers 215 and 227 through the AWM2 descriptor directory to the exact sample descriptors, note/root-key selection and any descriptor address-offset handling; do not import community key-zone assignments as factory truth.
-2. Trace the normal factory Note On/Program Change path from the selected 128-entry voice record through element selection, key/velocity rules, RAM-shadow population and the verified SWP00 parameter writer.
-3. Port the recovered factory Voice/Element conversion into the existing renderer, replacing provisional 16-byte per-zone control profiles; validate one-note CrystaLake first, then all factory presets.
-4. Finish the remaining H8 pitch routine branches and exponent/tuning boundary behavior; execute or faithfully reproduce Main/Sub H8/3002 control flow, RAM, mailboxes, interrupts and timers.
-5. Recover a complete runtime MEG image (64 offset words, 192 constant words and control) from firmware data flow/live-state reconstruction; validate Reverb, Chorus and Variation against MAME and hardware.
-6. Complete the 16-sequencer-part + 8-pattern-part model, controller/SysEx behavior and exact voice allocation.
-7. Compare deterministic dry/wet renders with a physical QS300 before claiming hardware-equivalent fidelity.
+1. Reverse-engineer the Q3V disk container and recover its 128 User Voice records. Cross-check a parsed disk Voice against a matching 381-byte SysEx dump; use the 736 distinct Voice payloads as decoder regression fixtures.
+2. Trace factory Wave Numbers 215 and 227 through the AWM2 descriptor directory to the exact sample descriptors, note/root-key selection and descriptor address-offset handling; do not import community key-zone assignments as factory truth.
+3. Trace the normal factory Note On/Program Change path from the selected 128-entry voice record through element selection, key/velocity rules, RAM-shadow population and the verified SWP00 parameter writer.
+4. Port the recovered factory Voice/Element conversion into the existing renderer, replacing provisional 16-byte per-zone control profiles; validate one-note CrystaLake first, then all factory presets.
+5. Finish the remaining H8 pitch routine branches and exponent/tuning boundary behavior; execute or faithfully reproduce Main/Sub H8/3002 control flow, RAM, mailboxes, interrupts and timers.
+6. Recover a complete runtime MEG image (64 offset words, 192 constant words and control) from firmware data flow/live-state reconstruction; validate Reverb, Chorus and Variation against MAME and hardware.
+7. Complete the 16-sequencer-part + 8-pattern-part model, controller/SysEx behavior and exact voice allocation.
+8. Compare deterministic dry/wet renders with a physical QS300 before claiming hardware-equivalent fidelity.
 
 Keep ROM dumps and private extracted tables outside the public repository.
