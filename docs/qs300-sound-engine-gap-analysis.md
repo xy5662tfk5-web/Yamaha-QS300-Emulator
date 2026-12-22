@@ -24,6 +24,7 @@ Date: 2026-12-22
 9. MEG indirect register-file mirror for 64 offset words, 192 constant words and control.
 10. MAME-derived SWP00 MEG processor with all four Variation variants, Chorus, Reverb, fixed-point LFO and interpolation, and the original delay-buffer sizes. The processor is wired to the renderer's dry/reverb/chorus/variation send buses. `load_meg_registers()` installs the 64/192/control register image; without that image, the processor deliberately passes dry AWM2 through.
 11. Read-only H8 diagnostic sample audit: verifies exact SubCPU code windows, eight ROM-table-to-register transfers, Wave ROM fingerprints, and the decoded 1-kHz packed-PCM12 test loop.
+12. Firmware pitch-curve loader: validates all 1,201 mantissa words from the verified normalized SubCPU image and applies the curve in note-on pitch-word generation when ROM and RuntimeBundle are both loaded.
 
 The renderer still uses a community/reference zone catalog and provisional AWM2 control-register profiles. It is an audible integration/diagnostic path, not a verified Yamaha factory voice engine. The MEG DSP is present and connected, but it remains in dry-bypass in the current plug-in because the RuntimeBundle does not supply a complete firmware-derived MEG offset/constant image.
 
