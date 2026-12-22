@@ -118,16 +118,16 @@ public:
                 }
             };
 
-            juce::MidiBuffer::Iterator iterator(midi);
-            const juce::uint8* messageData = nullptr;
-            int messageSize = 0;
-            int eventSample = 0;
-            while (iterator.getNextEvent(messageData, messageSize, eventSample))
+            auto iterator = midi.begin();
+            const auto iteratorEnd = midi.end();
+            while (iterator != iteratorEnd)
             {
-                const auto position = juce::jlimit(rendered, sampleCount, eventSample);
+                const auto metadata = *iterator;
+                const auto position = juce::jlimit(rendered, sampleCount,
+                                                   metadata.samplePosition);
                 renderUntil(position);
-                const juce::MidiMessage message(messageData, messageSize);
-                handleMidiMessage(message, *renderer);
+                handleMidiMessage(metadata.getMessage(), *renderer);
+                ++iterator;
             }
             renderUntil(sampleCount);
         }
