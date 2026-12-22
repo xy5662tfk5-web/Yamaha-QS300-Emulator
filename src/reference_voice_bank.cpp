@@ -697,7 +697,6 @@ ReferenceRenderFrame ReferenceVoiceRenderer::render_sample() noexcept {
             wave.data(), wave.size(), m_sample_counter);
         if (!result) {
             frame.fault_channels |= (std::uint32_t{1} << static_cast<unsigned>(i));
-            slot.runtime.trigger_release();
             continue;
         }
         if (result.active)
