@@ -24,6 +24,8 @@ int main() {
         // RuntimeBundle catalog. They cover all three formats and the
         // compressed8 no-pre-loop seed case.
         if (!qs300::swp00_sample_address_matches(
+                0x1000U, 0x0100U, 0x1010U, 8U, 0x00U, waveBytes) ||
+            !qs300::swp00_sample_address_matches(
                 0x23E7BFU, 0x7EFEU, 0x242786U, 16328U, 0xCEU, waveBytes) ||
             !qs300::swp00_sample_address_matches(
                 0x35476EU, 0x030EU, 0x35497AU, 349U, 0x48U, waveBytes) ||
