@@ -226,6 +226,8 @@ int main() {
             if(!result) return EXIT_FAILURE;
         }
         if(!voice.active()) return EXIT_FAILURE;
+        voice.clear();
+        if(voice.active()) return EXIT_FAILURE;
     }
     {
         const std::vector<std::uint8_t> rom{0x40,0x40,0x40,0x40};
