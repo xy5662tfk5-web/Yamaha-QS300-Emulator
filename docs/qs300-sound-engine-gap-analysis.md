@@ -46,6 +46,16 @@ This is a significant step: the renderer can now be compared against a firmware-
 
 Audit command: `python3 tools/qs300_h8_awm2_parameter_writer_audit.py /path/to/qs300.zip`.
 
+## Pitch and upstream RAM-shadow findings
+
+The pitch path is now connected across two independent firmware traces: the routine at `0x09B14` reads the audited 1,201-entry mantissa curve and its two verified callers store the 16-bit result into RAM `0x611FC0`; the separate parameter-copy block transfers `0x611FC0/FC1` to SWP00 pitch registers `0x0680/0681`. This closes the pitch converter's output-to-SWP00 route, while caller-side units and all exponent/boundary cases remain under analysis.
+
+A second audit inventories 146 direct absolute MOV.B/MOV.W reads and writes in the RAM shadow `0x611FA8–0x611FC3`. It also fingerprints two candidate SubCPU regions (`0x0B220–0x0B26C` and `0x0B8E8–0x0B940`) that copy bytes/words accessed through ER6/ER7 into shadow fields for sample start/loop/address/format data. Their direct entry references are not found by the aligned BSR/JSR/32-bit-pointer scan; normal playback reachability and the identity of the source structures remain unproven. These are evidence of possible upstream population logic, not a recovered factory voice format.
+
+Audit commands:
+- `python3 tools/qs300_h8_pitch_audit.py /path/to/qs300.zip`
+- `python3 tools/qs300_h8_parameter_shadow_audit.py /path/to/qs300.zip`
+
 ## First experimental audible milestone
 
 One community/reference voice selection, one to four matching element zones, the original 4 MiB Wave ROM, SWP00 sample streams and the per-channel AWM2 blocks can render dry stereo through the offline tool and JUCE MIDI path. The MAME-derived MEG processor is now connected after that AWM2 mix, but remains bypassed until its full runtime register image is available. This confirms the experimental sample route only; it does not prove the voice profile, tuning or effects are factory-identical.
