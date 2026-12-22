@@ -110,12 +110,12 @@ Important correction: an earlier exploratory 256-byte read ran past the actual s
 - `0x01A01E`: Variant-2 clear path.
 - `0x0282F0` and `0x0283DE`: common constant-clear routines.
 
-The SWP00 MEG interface stores offset words at byte addresses `0x180–0x1FF`, coefficient words at `0x200–0x37F`, and control at `0x004`. Even byte offsets write/read the high byte; odd offsets write/read the low byte. The current project models this byte register interface, but does not run the DSP.
+The SWP00 MEG interface stores offset words at byte addresses `0x180–0x1FF`, coefficient words at `0x200–0x37F`, and control at `0x004`. Even byte offsets write/read the high byte; odd offsets write/read the low byte. The project models this byte register interface and now runs a MAME-derived SWP00 MEG processor after the AWM2 mix. `Swp00MegProcessor::load_registers()` accepts a complete 64-offset / 192-constant / control image. The reference renderer stays in dry-bypass until that image is available; the static ROM maps below do not on their own prove the runtime values.
 
 ## Evidence boundary
 
-The extraction establishes index maps, lookup relationships and several effect-parameter data-flow paths. It explicitly reports:
+The extraction establishes index maps, lookup relationships and several effect-parameter data-flow paths. The MEG DSP itself is now ported and connected, but the extraction still explicitly reports:
 - `runtime_values_extracted = false`;
 - `complete_meg_image_extracted = false`.
 
-Actual 16-bit MEG values depend on live QS300 SubCPU RAM and current effect/part state. Do not fabricate coefficients from the index tables, and do not treat this as a complete MEG program dump. The MAME SWP00 MEG source remains the behavioral DSP reference to port, with its BSD-3-Clause notices preserved.
+Actual 16-bit MEG values depend on live QS300 SubCPU RAM and current effect/part state. Do not fabricate coefficients from the index tables, and do not treat this as a complete MEG program dump. The MAME SWP00 MEG source remains the behavioral DSP reference and its BSD-3-Clause notice is retained in `licenses/MAME-BSD-3-Clause.txt`.
