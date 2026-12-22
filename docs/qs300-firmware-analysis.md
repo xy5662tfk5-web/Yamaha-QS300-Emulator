@@ -129,6 +129,16 @@ The address is 32-bit: `0x0061` is its high word and `0x1F03` its low word, givi
 
 Thus the bank selection is **runtime-dependent**: the observed non-equal branch selects Bank 0 at `0x2F444`; a value of 1 selects Bank 1 at `0x2F644`. The third path performs a decimal-adjust instruction before comparing, so its exact treatment of non-binary values also needs to be preserved when reconstructing behavior. The static ROM dump cannot tell us the value stored at `0x611F03` during operation. The firmware initialization and write sites for this RAM byte are the next tracing target.
 
+A direct absolute byte-store to this flag was also found at SubCPU PC `0x024A6`:
+
+- `6AAC 0061 1F03` decodes as `MOV.B R4L,@0x00611F03`, i.e. it writes the low byte of R4 to RAM `0x611F03`.
+- In the same routine, at PC `0x023FE`, `6A2C 0061 1666` loads a byte from RAM `0x611666` into R4L.
+- The intervening routine performs additional arithmetic, memory accesses and conditional paths before the write, so the loaded byte cannot yet be assumed to pass through unchanged. The exact R4L dataflow and the semantics of RAM `0x611666` remain open.
+- A linear scan found this one direct absolute byte-store encoding to `0x611F03`. This does not exclude writes through indexed pointers, shared-memory copy routines or other indirect stores.
+
+The checker `tools/qs300_h8_dispatch_table_audit.py` validates the byte-store signature at `0x024A6` in addition to the three reads/comparisons. This establishes one concrete writer and narrows the next task to tracing the code that computes R4L.
+
+
 ### How the handler index is formed
 
 The surrounding block starts at `0x03000` with `0C8C 0C0E`: `MOV.B R0H,R4L` followed by `MOV.B R0H,R6L`. Thus the selector byte is passed into this block in `R0H`, copied into `R6L`, and then scaled at `0x03030`. The upstream caller that populates `R0H` has not yet been identified.
