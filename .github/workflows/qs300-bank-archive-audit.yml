@@ -34,6 +34,31 @@ jobs:
         run: |
           python3 -m py_compile tools/qs300_q3v_reverse_audit.py
           python3 tools/qs300_q3v_reverse_audit.py --root . --output reports/qs300_q3v_reverse_audit.json
+      - name: Stage native Q3V files for binary analysis
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile
+          out = pathlib.Path("artifacts/q3v")
+          out.mkdir(parents=True, exist_ok=True)
+          total = 0
+          for archive_path in pathlib.Path(".").glob("*.zip"):
+              with zipfile.ZipFile(archive_path) as archive:
+                  for name in archive.namelist():
+                      if pathlib.PurePosixPath(name).suffix.lower() == ".q3v":
+                          target = out / archive_path.stem / pathlib.PurePosixPath(name).name
+                          target.parent.mkdir(parents=True, exist_ok=True)
+                          target.write_bytes(archive.read(name))
+                          print(f"{archive_path.name}:{name} -> {target} ({target.stat().st_size} bytes)")
+                          total += 1
+          print(f"Staged {total} Q3V files")
+          PY
+      - name: Upload Q3V binary research inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: qs300-native-q3v-inputs
+          path: artifacts/q3v/
+          if-no-files-found: error
+          retention-days: 7
       - name: Commit generated inventory
         run: |
           git config user.name "github-actions[bot]"
