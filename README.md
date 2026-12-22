@@ -59,6 +59,8 @@ For an offline WAV audition:
 
 The command prints the matched element count, peak/RMS and any SWP00 stream faults. A non-zero WAV verifies that the sample/voice route is audible; it does not verify that the provisional register profile matches Yamaha factory firmware.
 
+To enable the firmware-derived pitch curve in the plug-in, also extract the supplied QS300 ROM archive and use the panel context menu item “Load QS300 firmware ROM folder...”. Load the RuntimeBundle and ROM folder in either order. The ROM loader verifies the original chip fingerprints; once both are active, the renderer uses the 1,201-entry SubCPU pitch curve for note-on pitch words. The audible voice zones and AWM2 control profiles remain experimental/reference data.
+
 ## Audit the supplied original firmware ROM set
 
 ~~~sh
