@@ -111,10 +111,6 @@ Swp00MegProcessor::s32 Swp00MegProcessor::DelayBlock<Size>::rlfo2(
         static_cast<s64>(value0) * (0x800 - fraction)) >> 11U);
 }
 
-// Explicit instantiations for the three MEG delay memories.
-template class Swp00MegProcessor::DelayBlock<0x20000>;
-template class Swp00MegProcessor::DelayBlock<0x8000>;
-
 Swp00MegProcessor::s32 Swp00MegProcessor::lfo_get_step(int reg) const noexcept {
     const auto value = m_const[static_cast<std::size_t>(reg)];
     const u32 exponent = (value >> 7U) & 7U;
