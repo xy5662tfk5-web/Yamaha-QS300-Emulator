@@ -83,6 +83,7 @@ if(QS300_BUILD_JUCE_PLUGIN)
         EDITOR_WANTS_KEYBOARD_FOCUS TRUE
         COPY_PLUGIN_AFTER_BUILD FALSE
     )
+    juce_generate_juce_header(QS300Plugin)
     target_sources(QS300Plugin PRIVATE ui/qs300_plugin.cpp)
     target_compile_features(QS300Plugin PRIVATE cxx_std_17)
     target_link_libraries(QS300Plugin PRIVATE
