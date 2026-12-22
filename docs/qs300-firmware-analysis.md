@@ -108,7 +108,7 @@ A different code block at `0x009518` still has no direct absolute `JSR/JMP` or r
 
 The normalized SubCPU ROM contains static MEG index tables and parameter paths. The extracted audit identifies the constant-index writer at `0x027732`, offset-index writer at `0x027908`, global MEG control writer at `0x027F7A`, and profile dispatcher at `0x027FF2`. Three indexed profiles plus a fallback select 16-bit offset/constant register indices. The table locations and index groups are documented in [QS300 MEG firmware maps](qs300-meg-firmware-maps.md).
 
-These maps establish destinations and some parameter conversion paths, not the runtime coefficient words. The extracted audit has `runtime_values_extracted = false` and `complete_meg_image_extracted = false`; values depend on live SubCPU RAM and current effect/part state. The project now models the SWP00 MEG byte register window but does not process MEG audio.
+These maps establish destinations and some parameter conversion paths, not the runtime coefficient words. The extracted audit has `runtime_values_extracted = false` and `complete_meg_image_extracted = false`; values depend on live SubCPU RAM and current effect/part state. The project models the SWP00 MEG byte register window and now includes a MAME-derived post-AWM2 MEG processor. The processor is connected to the renderer's summed dry/reverb/chorus/variation buses, but remains in dry-bypass until a complete firmware-derived image (64 offset words, 192 constant words and the control byte) is loaded.
 
 ## MEG selector and ROM record loader
 
@@ -122,7 +122,7 @@ The SubCPU startup code also polls its H8 status register at `0xfffff6` and read
 
 ## MEG implication
 
-MAME's `src/devices/sound/swp00.cpp` contains the SWP00 AWM2 path and a re-creation of the internal MEG effects program. Its comments describe 192 steps and four selectable Variation variants. The project has now ported this MEG post-AWM2 path (Variation, Chorus, Reverb, delay memories and fixed-point LFO processing) under the MAME BSD-3-Clause license. The port is connected to the reference renderer, but stays bypassed until the exact runtime 64 offset words, 192 constant words and control byte are recovered and loaded. This is a DSP implementation milestone, not a recovered factory effects preset.
+MAME's `src/devices/sound/swp00.cpp` contains the SWP00 AWM2 path and a re-creation of the internal MEG effects program. Its comments describe 192 steps and four selectable Variation variants. The project has now ported this MEG post-AWM2 path (Variation, Chorus, Reverb, delay memories and fixed-point LFO processing) under the MAME BSD-3-Clause license. The processor is connected to the reference renderer, but stays bypassed in normal plug-in use until the exact runtime 64 offset words, 192 constant words and control byte are recovered and loaded. This is a DSP implementation milestone, not a recovered factory effects preset.
 
 ## Next reverse-engineering steps
 
