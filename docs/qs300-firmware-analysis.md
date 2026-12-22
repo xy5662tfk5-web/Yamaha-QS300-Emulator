@@ -104,30 +104,34 @@ A separate raw-data probe of the 2,030 PCM16 words beginning at `0x0A3FFE` (one 
 
 A different code block at `0x009518` still has no direct absolute `JSR/JMP` or relative `BSR8/BSR16` reference found in the scanned SubCPU ROM. Its inverse-copy and 32-slot writes remain a separate candidate initialization/test block; indirect dispatch has not been excluded. Do not conflate it with the directly linked `0x015556` channel-0 sample routine.
 
-## Candidate 32-bit routine-pointer table fragments
+## Candidate 32-bit routine-pointer table
 
-A new read-only audit of the normalized SubCPU ROM found two small, word-aligned windows containing 32-bit values that resolve to plausible routine entry points. The first window is at `0x2F618`:
+A read-only audit found a strong candidate for a 256-entry routine-pointer table in the normalized SubCPU ROM. The candidate block begins at `0x2F444`, contains 256 consecutive 32-bit values (1,024 bytes), and ends at `0x2F844`. The 32-bit value immediately before it is `0x000000FF`; immediately after the candidate block the ROM data changes to packed small values rather than in-ROM routine addresses.
 
-| ROM address | 32-bit value | Interpretation |
-|---:|---:|---|
-| `0x2F618` | `0x00015774` | Candidate routine entry |
-| `0x2F61C` | `0x0001551A` | Left-pan sample-test wrapper |
-| `0x2F620` | `0x00015538` | Right-pan sample-test wrapper |
-| `0x2F624` | `0x00004510` | Candidate routine entry |
-| `0x2F628` | `0x0000465E` | Candidate routine entry |
-| `0x2F62C` | `0x0000306E` | Repeated default/fallback routine candidate |
+All 256 candidate destinations fall inside the 512-KiB SubCPU ROM. They resolve to 84 distinct addresses. The most frequent destination is `0x0000306E`, appearing 135 times; this is a repeated default/fallback routine candidate, not a proven semantic label. The next most frequent is `0x000044F0`, appearing six times. The table reader, exact index source and dispatch behavior have not yet been traced, so the block is still labelled a *candidate* routine-pointer table.
 
-The two wrapper pointers are especially significant: the target code bytes at `0x1551A` and `0x15538` match the previously identified left- and right-pan wrapper signatures exactly. The second fragment at `0x2F824` contains `0x4510`, `0x465E`, `0x306E`, three consecutive `0x44F0` entries, then `0x455E` and `0x4592`. These aligned 32-bit entries, valid ROM destinations and repeated fallback address support a candidate routine-pointer/function-table interpretation.
+Two neighboring slots are especially significant:
+
+| ROM address | Zero-based slot | 32-bit value | Interpretation |
+|---:|---:|---:|---|
+| `0x2F618` | 117 | `0x00015774` | Candidate routine entry |
+| `0x2F61C` | 118 | `0x0001551A` | Left-pan sample-test wrapper |
+| `0x2F620` | 119 | `0x00015538` | Right-pan sample-test wrapper |
+| `0x2F624` | 120 | `0x00004510` | Candidate routine entry |
+| `0x2F628` | 121 | `0x0000465E` | Candidate routine entry |
+| `0x2F62C` | 122 | `0x0000306E` | Repeated default/fallback routine candidate |
+
+The target code bytes at `0x1551A` and `0x15538` match the previously identified left- and right-pan wrapper signatures exactly. Another fragment at `0x2F824` contains `0x4510`, `0x465E`, `0x306E`, three consecutive `0x44F0` entries, then `0x455E` and `0x4592`.
 
 A raw aligned opcode scan for direct `BSR rel8`, `BSR rel16` and `JSR abs24` encodings found no direct-call candidates to the two wrappers. The same scan found the expected direct branches to the common routine `0x15556` at `0x1552A` and `0x15548`, and to release helper `0x1563A` at `0x1552E` and `0x1554C`. This is a byte-encoding scan, not a control-flow graph: it cannot prove that a matching byte sequence is executed code, and it does not identify register-indirect calls.
 
-The read-only checker `tools/qs300_h8_dispatch_table_audit.py` verifies the SubCPU ROM size, CRC32 and SHA-1 before reporting these entries and the known wrapper signatures:
+The read-only checker `tools/qs300_h8_dispatch_table_audit.py` verifies the SubCPU ROM size, CRC32 and SHA-1 before reporting the 256-slot candidate, destination counts, known wrapper signatures and direct-call candidates:
 
 ```sh
 python3 tools/qs300_h8_dispatch_table_audit.py /path/to/qs300.zip
 ```
 
-**Evidence boundary:** the pointers and destination signatures are verified against the supplied SubCPU image. This makes indirect dispatch a well-supported hypothesis for the wrappers, but the code that reads the table, the complete table bounds, its index source and the semantics of each slot remain unknown. Do not interpret this table as the factory voice/program table without tracing its consumer.
+**Evidence boundary:** the 256 aligned values, their in-ROM destinations, the wrapper slots and the wrapper entry signatures are verified against the supplied SubCPU image. The table's consumer, exact bounds as understood by the firmware, selector source and semantics of each slot remain unknown. Do not interpret this as the factory voice/program table without tracing its reader.
 
 ## MEG profile and parameter maps
 
