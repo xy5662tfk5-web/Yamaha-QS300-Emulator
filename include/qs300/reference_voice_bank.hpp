@@ -109,7 +109,9 @@ public:
     std::size_t note_on(std::uint8_t midi_channel, std::uint8_t key,
                         std::uint8_t velocity, double sample_rate) noexcept;
     void note_off(std::uint8_t midi_channel, std::uint8_t key) noexcept;
+    void set_sustain(std::uint8_t midi_channel, bool down) noexcept;
     void all_notes_off(int midi_channel = -1) noexcept;
+    void all_sound_off(int midi_channel = -1) noexcept;
 
     ReferenceRenderFrame render_sample() noexcept;
     void reset() noexcept;
@@ -129,6 +131,8 @@ private:
         std::uint32_t age{};
         std::uint8_t midi_channel{};
         std::uint8_t midi_note{};
+        bool key_down{};
+        bool sustain_held{};
     };
 
     VoiceSlot& allocate_slot() noexcept;
@@ -142,6 +146,7 @@ private:
     std::uint8_t m_resonance{111};
     std::uint8_t m_attack{0};
     std::uint8_t m_release{64};
+    std::array<bool, 16> m_sustain{};
     std::uint32_t m_sample_counter{};
     std::uint32_t m_age_counter{};
 };
