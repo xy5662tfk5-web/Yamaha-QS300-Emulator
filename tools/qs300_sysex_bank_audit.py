@@ -199,10 +199,49 @@ def decode_voice(message: bytes, archive: str, midi_file: str,
     }
 
 
+def extract_raw_syx(blob: bytes) -> list[bytes]:
+    """Return complete raw SysEx packets (without F0, with terminating F7)."""
+    packets: list[bytes] = []
+    pos = 0
+    while True:
+        start = blob.find(b"\xF0", pos)
+        if start < 0:
+            break
+        end = blob.find(b"\xF7", start + 1)
+        if end < 0:
+            break
+        packets.append(blob[start + 1:end + 1])
+        pos = end + 1
+    return packets
+
+
+def process_sysex_message(message: bytes, archive_name: str, source_file: str,
+                           track_names: list[str], result: dict[str, Any]) -> None:
+    if message.startswith(b"\xF0"):
+        message = message[1:]
+    if (len(message) == 391 and message[:6] == VOICE_HEADER
+            and message[-1] == 0xF7):
+        voice = decode_voice(message, archive_name, source_file, track_names)
+        result["voices"].append(voice)
+        result["voice_count"] += 1
+        if voice["checksum_valid_for_encoded_address"]:
+            result["checksum_valid_count"] += 1
+        else:
+            result["checksum_nonzero_count"] += 1
+    elif (len(message) == 7 and message[:4] == bytes((0x43, 0x20, 0x4B, 0x11))
+          and message[-1] == 0xF7):
+        result["request_count"] += 1
+    else:
+        result["other_sysex_count"] += 1
+
+
 def scan_zip(path: Path) -> dict[str, Any]:
     result: dict[str, Any] = {
         "archive": path.name,
+        "entries": [],
+        "extension_counts": {},
         "midi_files": [],
+        "syx_files": [],
         "voice_count": 0,
         "request_count": 0,
         "other_sysex_count": 0,
@@ -212,7 +251,20 @@ def scan_zip(path: Path) -> dict[str, Any]:
     }
     try:
         with zipfile.ZipFile(path) as archive:
-            midi_names = [n for n in archive.namelist() if n.lower().endswith((".mid", ".midi"))]
+            names = archive.namelist()
+            extensions = collections.Counter(
+                Path(name).suffix.lower() or "[no extension]"
+                for name in names if not name.endswith("/")
+            )
+            result["extension_counts"] = dict(sorted(extensions.items()))
+            result["entries"] = [
+                {"name": name, "size_bytes": archive.getinfo(name).file_size}
+                for name in names if not name.endswith("/")
+            ]
+
+            midi_names = [n for n in names if n.lower().endswith((".mid", ".midi"))]
+            syx_names = [n for n in names if n.lower().endswith((".syx", ".sysx"))]
+
             for midi_name in midi_names:
                 smf = parse_smf(archive.read(midi_name))
                 file_result = {
@@ -223,49 +275,45 @@ def scan_zip(path: Path) -> dict[str, Any]:
                     "sysex_count": sum(len(tr["sysex"]) for tr in smf["tracks"]),
                 }
                 result["midi_files"].append(file_result)
-                for tr in smf["tracks"]:
-                    for raw_event in tr["sysex"]:
-                        message = raw_event
-                        if message.startswith(b"\xF0"):
-                            message = message[1:]
-                        if (len(message) == 391 and message[:6] == VOICE_HEADER
-                                and message[-1] == 0xF7):
-                            voice = decode_voice(message, path.name, midi_name, tr["names"])
-                            result["voices"].append(voice)
-                            result["voice_count"] += 1
-                            if voice["checksum_valid_for_encoded_address"]:
-                                result["checksum_valid_count"] += 1
-                            else:
-                                result["checksum_nonzero_count"] += 1
-                        elif (len(message) == 7 and message[:4] == bytes((0x43, 0x20, 0x4B, 0x11))
-                              and message[-1] == 0xF7):
-                            result["request_count"] += 1
-                        else:
-                            result["other_sysex_count"] += 1
+                for track in smf["tracks"]:
+                    for raw_event in track["sysex"]:
+                        process_sysex_message(
+                            raw_event, path.name, midi_name, track["names"], result
+                        )
+
+            for syx_name in syx_names:
+                packets = extract_raw_syx(archive.read(syx_name))
+                file_result = {"file": syx_name, "sysex_count": len(packets)}
+                result["syx_files"].append(file_result)
+                for packet in packets:
+                    process_sysex_message(packet, path.name, syx_name, [], result)
+
     except (OSError, zipfile.BadZipFile, ValueError) as exc:
         result["error"] = str(exc)
+
     result["unique_voice_names"] = len({v["name"] for v in result["voices"]})
+    result["unique_voice_payloads"] = len({v["payload_sha256"] for v in result["voices"]})
     result["element_count_distribution"] = dict(collections.Counter(
         str(v["element_count"]) for v in result["voices"]))
-    result["midi_files"] = result["midi_files"]
     return result
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("."),
-                        help="directory containing bank ZIP archives")
+                        help="directory containing QS300 bank ZIP archives")
     parser.add_argument("--output", type=Path,
                         default=Path("reports/qs300_sysex_bank_inventory.json"))
     args = parser.parse_args()
     archives = sorted(p for p in args.root.glob("*.zip") if p.is_file())
     results = [scan_zip(path) for path in archives]
-    results = [r for r in results if r["midi_files"] or r.get("error")]
     document = {
-        "format": "QS300_SYSEX_BANK_INVENTORY_V1",
-        "source_scope": "Top-level ZIP archives containing MIDI files in the repository.",
+        "format": "QS300_SYSEX_BANK_INVENTORY_V2",
+        "source_scope": "All top-level ZIP archives in the repository; MIDI and raw SYX packets are parsed, all other entries are inventoried by name and size.",
         "archive_count": len(results),
+        "archives_with_midi": sum(bool(r["midi_files"]) for r in results),
+        "archives_with_raw_syx": sum(bool(r["syx_files"]) for r in results),
         "total_voice_messages": sum(r["voice_count"] for r in results),
+        "total_unique_voice_payloads_within_archives": sum(r["unique_voice_payloads"] for r in results),
         "total_request_messages": sum(r["request_count"] for r in results),
         "total_checksum_valid": sum(r["checksum_valid_count"] for r in results),
         "total_checksum_nonzero": sum(r["checksum_nonzero_count"] for r in results),
@@ -277,16 +325,17 @@ def main() -> int:
     for result in results:
         print(f'{result["archive"]}: {result["voice_count"]} voices, '
               f'{result["request_count"]} requests, '
-              f'{result["checksum_valid_count"]} checksum-valid, '
-              f'{result["checksum_nonzero_count"]} nonzero checksum')
-        if "error" in result:
-            print(f'  WARNING: skipped remaining entries after parse error: {result["error"]}')
+              f'{result["checksum_valid_count"]} checksum-zero, '
+              f'{result["checksum_nonzero_count"]} nonzero remainder')
+        print(f'  entries={len(result["entries"])} extensions={result["extension_counts"]}')
+        if result["error"]:
+            print(f'  WARNING: archive scan error: {result["error"]}')
         for item in result["midi_files"]:
-            print(f'  {item["file"]}: {item["sysex_count"]} SysEx, tracks={item["tracks"]}, '
+            print(f'  MIDI {item["file"]}: {item["sysex_count"]} SysEx, tracks={item["tracks"]}, '
                   f'names={"; ".join(item["track_names"])}')
+        for item in result["syx_files"]:
+            print(f'  SYX  {item["file"]}: {item["sysex_count"]} packets')
     print(f'Wrote {args.output}')
-    # A malformed/non-SMF archive is recorded as a warning in the report;
-    # it must not prevent valid banks from being inventoried.
     return 0
 
 
