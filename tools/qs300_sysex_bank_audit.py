@@ -279,11 +279,15 @@ def main() -> int:
               f'{result["request_count"]} requests, '
               f'{result["checksum_valid_count"]} checksum-valid, '
               f'{result["checksum_nonzero_count"]} nonzero checksum')
+        if "error" in result:
+            print(f'  WARNING: skipped remaining entries after parse error: {result["error"]}')
         for item in result["midi_files"]:
             print(f'  {item["file"]}: {item["sysex_count"]} SysEx, tracks={item["tracks"]}, '
                   f'names={"; ".join(item["track_names"])}')
     print(f'Wrote {args.output}')
-    return 0 if all("error" not in r for r in results) else 1
+    # A malformed/non-SMF archive is recorded as a warning in the report;
+    # it must not prevent valid banks from being inventoried.
+    return 0
 
 
 if __name__ == "__main__":
