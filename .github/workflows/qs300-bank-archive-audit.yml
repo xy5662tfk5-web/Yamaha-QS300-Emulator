@@ -8,6 +8,10 @@ on:
       - "tools/qs300_sysex_bank_audit.py"
       - "tools/qs300_native_disk_file_audit.py"
       - "tools/qs300_q3v_reverse_audit.py"
+      - "tools/qs300_q3v_inspect.cpp"
+      - "src/q3v_bank_image.cpp"
+      - "include/qs300/q3v_bank_image.hpp"
+      - "CMakeLists.txt"
       - ".github/workflows/qs300-bank-archive-audit.yml"
 
 permissions:
