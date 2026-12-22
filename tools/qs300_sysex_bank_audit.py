@@ -328,7 +328,7 @@ def main() -> int:
               f'{result["checksum_valid_count"]} checksum-zero, '
               f'{result["checksum_nonzero_count"]} nonzero remainder')
         print(f'  entries={len(result["entries"])} extensions={result["extension_counts"]}')
-        if result["error"]:
+        if result.get("error"):
             print(f'  WARNING: archive scan error: {result["error"]}')
         for item in result["midi_files"]:
             print(f'  MIDI {item["file"]}: {item["sysex_count"]} SysEx, tracks={item["tracks"]}, '
