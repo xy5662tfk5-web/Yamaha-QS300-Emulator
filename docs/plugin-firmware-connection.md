@@ -8,7 +8,7 @@ The loader validates the bundle manifest, the 4 MiB Wave ROM CRC32 and the sampl
 
 The reference selector namespace is Bank MSB 127, Bank LSB 0–8 and Program 1–128. MIDI CC 0 and CC 32 select the banks; Program Change selects the program. CC64 sustain is tracked per channel; CC123 is sustain-aware All Notes Off and CC120 is immediate All Sound Off. Note events are handled at their sample positions inside each JUCE audio block.
 
-The current voice zones are community/reference data. Their 16-byte AWM2 register profiles are provisional, not confirmed factory Yamaha register writes. Output is dry AWM2 only. Reverb, Chorus and Variation sends are not passed through the original MEG DSP yet. The AU and offline WAV renderer share the SWP00 DAC scaling from MAME: the pre-MEG accumulator is shifted by six bits and normalized to the 18-bit output range, rather than being treated directly as signed 16-bit PCM.
+The current voice zones are community/reference data. Their 16-byte AWM2 register profiles are provisional, not confirmed factory Yamaha register writes. A MAME-derived SWP00 MEG processor is now connected after AWM2 and implements the four Variation modes, Chorus and Reverb. The plug-in remains in dry-bypass because this RuntimeBundle does not include the complete firmware-derived 64 offset words, 192 constant words and MEG control image; the renderer API accepts that full register image through `load_meg_registers()` when one is available. The AU and offline WAV renderer share the SWP00 DAC scaling from MAME: the pre-MEG accumulator is shifted by six bits and normalized to the 18-bit output range, rather than being treated directly as signed 16-bit PCM.
 
 ## Offline WAV probe
 
