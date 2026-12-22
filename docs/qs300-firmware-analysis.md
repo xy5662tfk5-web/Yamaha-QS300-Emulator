@@ -108,7 +108,7 @@ A different code block at `0x009518` still has no direct absolute `JSR/JMP` or r
 
 A read-only audit found a strong candidate for a 256-entry routine-pointer table in the normalized SubCPU ROM. The candidate block begins at `0x2F444`, contains 256 consecutive 32-bit values (1,024 bytes), and ends at `0x2F844`. The 32-bit value immediately before it is `0x000000FF`; immediately after the candidate block the ROM data changes to packed small values rather than in-ROM routine addresses.
 
-All 256 candidate destinations fall inside the 512-KiB SubCPU ROM. They resolve to 84 distinct addresses. The most frequent destination is `0x0000306E`, appearing 135 times; this is a repeated default/fallback routine candidate, not a proven semantic label. The next most frequent is `0x000044F0`, appearing six times. The table reader, exact index source and dispatch behavior have not yet been traced, so the block is still labelled a *candidate* routine-pointer table.
+All 256 candidate destinations fall inside the 512-KiB SubCPU ROM. They resolve to 84 distinct addresses. The most frequent destination is `0x0000306E`, appearing 135 times; this is a repeated default/fallback routine candidate, not a proven semantic label. The next most frequent is `0x000044F0`, appearing six times. The dispatch reader is now located, although the exact index source and command semantics remain to be traced.
 
 Two neighboring slots are especially significant:
 
@@ -123,28 +123,28 @@ Two neighboring slots are especially significant:
 
 The target code bytes at `0x1551A` and `0x15538` match the previously identified left- and right-pan wrapper signatures exactly. Another fragment at `0x2F824` contains `0x4510`, `0x465E`, `0x306E`, three consecutive `0x44F0` entries, then `0x455E` and `0x4592`.
 
-A raw aligned opcode scan for direct `BSR rel8`, `BSR rel16` and `JSR abs24` encodings found no direct-call candidates to the two wrappers. The same scan found the expected direct branches to the common routine `0x15556` at `0x1552A` and `0x15548`, and to release helper `0x1563A` at `0x1552E` and `0x1554C`. This is a byte-encoding scan, not a control-flow graph: it cannot prove that a matching byte sequence is executed code, and it does not identify register-indirect calls.
+A raw aligned opcode scan for direct `BSR rel8`, `BSR rel16` and `JSR abs24` encodings found no direct-call candidates to the two wrappers. The same scan found direct branches to the common routine `0x15556` at `0x1552A` and `0x15548`, and to release helper `0x1563A` at `0x1552E` and `0x1554C`. This raw scan complements, but does not replace, control-flow analysis.
 
-The table reader is now located in the SubCPU code. Six instruction sequences reference the two 128-entry halves:
+Six instruction sequences access the two 128-entry halves of the candidate block:
 
-| Code address | Table half | Register base | Following operation |
+| Code address | Table half | Index/base register | Result |
 |---:|---:|---|---|
-| `0x0234E` | `0x2F644` (slots 128–255) | ER4 | `JSR @ER4` at `0x02356` |
-| `0x02376` | `0x2F444` (slots 0–127) | ER4 | `JSR @ER4` at `0x0237E` |
-| `0x0239A` | `0x2F644` | ER4 | Conditional branch after lookup |
-| `0x023A8` | `0x2F444` | ER4 | `JSR @ER4` at `0x023B0` |
-| `0x03042` | `0x2F644` | ER3 | Conditional branch after lookup |
-| `0x0305E` | `0x2F444` | ER3 | `JSR @ER4` at `0x03066` |
+| `0x0234C` | `0x2F644` (slots 128–255) | ER4 | Full pointer loaded into ER4; `JSR @ER4` at `0x02356` |
+| `0x02374` | `0x2F444` (slots 0–127) | ER4 | Full pointer loaded into ER4; `JSR @ER4` at `0x0237E` |
+| `0x02398` | `0x2F644` | ER4 | Full pointer load followed by `BT rel16` |
+| `0x023A6` | `0x2F444` | ER4 | Full pointer loaded into ER4; `JSR @ER4` at `0x023B0` |
+| `0x03040` | `0x2F644` | ER3 | Full pointer load followed by `BT rel8` |
+| `0x0305C` | `0x2F444` | ER3 | Full pointer loaded into ER4; `JSR @ER4` at `0x03066` |
 
-The base `0x2F644` is exactly `0x200` bytes after `0x2F444`, i.e. 128 × 4 bytes, so the code references the two halves of the same candidate block. The key instruction sequence is not merely `0x78xx 0x6Bxx`: it is prefixed by `0x0100`, and MAME's H8H opcode table decodes the full `0x0100 0x78xx 0x6Bxx` sequence as `MOV.L` using a 32-bit base register plus a 32-bit displacement, writing the full 32-bit result into ER4. The following `0x5D40` is `JSR @ER4` ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)). Thus the code loads a complete 32-bit routine address from one of the table halves into ER4 and then indirectly calls it. The exact arithmetic that prepares ER3/ER4, the index value and the behavior of the conditional branches still need to be traced.
+The base `0x2F644` is exactly `0x200` bytes after `0x2F444`, i.e. 128 × 4 bytes, so the code accesses the two halves of the same block. The crucial instruction encoding includes a `0x0100` prefix: MAME's H8H opcode table decodes the full `0x0100 0x78xx 0x6Bxx` sequence as `MOV.L` using a 32-bit base register plus a 32-bit displacement, writing the full 32-bit routine pointer into ER4. The following `0x5D40` is `JSR @ER4` ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)). Four of the six sites therefore load a complete routine address and immediately call it indirectly. The exact arithmetic that prepares ER3/ER4, the index value and the meaning of the conditional branches still need to be traced.
 
-The read-only checker `tools/qs300_h8_dispatch_table_audit.py` verifies the SubCPU ROM size, CRC32 and SHA-1 before reporting the 256-slot candidate, destination counts, known wrapper signatures and direct-call candidates:
+The read-only checker `tools/qs300_h8_dispatch_table_audit.py` verifies the SubCPU ROM size, CRC32 and SHA-1 before reporting the 256-slot candidate, destination counts, known wrapper signatures, all six reader instruction signatures and direct-call candidates:
 
 ```sh
 python3 tools/qs300_h8_dispatch_table_audit.py /path/to/qs300.zip
 ```
 
-**Evidence boundary:** the 256 aligned values, their in-ROM destinations, the wrapper slots and the wrapper entry signatures are verified against the supplied SubCPU image. The table's consumer, exact bounds as understood by the firmware, selector source and semantics of each slot remain unknown. Do not interpret this as the factory voice/program table without tracing its reader.
+**Evidence boundary:** the 256 aligned values, their in-ROM destinations, the wrapper slots, instruction signatures and indirect-call sequences are verified against the supplied SubCPU image. The value used to index this table and the meaning of each slot remain unknown. Do not interpret this as the factory voice/program table without tracing the selector source.
 
 ## MEG profile and parameter maps
 
