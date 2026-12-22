@@ -129,6 +129,8 @@ The `0x0100 0x78xx 0x6Bxx` instruction sequence loads a full 32-bit pointer into
 
 ### How the handler index is formed
 
+The surrounding block starts at `0x03000` with `0C8C 0C0E`: `MOV.B R0H,R4L` followed by `MOV.B R0H,R6L`. Thus the selector byte is passed into this block in `R0H`, copied into `R6L`, and then scaled at `0x03030`. The upstream caller that populates `R0H` has not yet been identified.
+
 At `0x03030`, the code sequence is:
 
 - `0CEB`: `MOV.B R6L,R3L`
