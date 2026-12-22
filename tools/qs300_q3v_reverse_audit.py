@@ -189,9 +189,6 @@ def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str
                 "elements": element_refs,
             })
     common_counts = collections.Counter(v["element_count"] for v in voices)
-    expected_counts = collections.Counter(
-        v["element_count"] for v in resolved
-    )
     return {
         "candidate_layout": {
             "common_start": common_start,
