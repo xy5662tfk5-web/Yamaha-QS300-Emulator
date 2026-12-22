@@ -52,7 +52,7 @@ MAIN_SENDER_WINDOWS = {
 
 # Three verified MainCPU call sites prepare a 4-byte buffer at 0x6042C0
 # and pass its address and length to the sender routine at 0x00F61C.
-MAIN_PACKET_CALLERS = {
+MAIN_PACKET_CALL_CANDIDATES = {
     0x003BD8: bytes.fromhex("79 01 00 04 7a 00 00 60 42 c0 5e 00 f6 1c"),
     0x003C06: bytes.fromhex("79 01 00 04 7a 00 00 60 42 c0 5e 00 f6 1c"),
     0x003C34: bytes.fromhex("79 01 00 04 7a 00 00 60 42 c0 5e 00 f6 1c"),
@@ -166,19 +166,20 @@ def audit(source: Path) -> dict:
             ),
         }
 
-    packet_callers = []
-    for pc, expected in MAIN_PACKET_CALLERS.items():
+    packet_call_candidates = []
+    for pc, expected in MAIN_PACKET_CALL_CANDIDATES.items():
         actual = main[pc:pc + len(expected)]
         ok = actual == expected
         if not ok:
-            errors.append(f"MainCPU packet-buffer sender call mismatch at 0x{pc:06X}")
-        packet_callers.append({
+            errors.append(f"MainCPU packet-buffer sender signature mismatch at 0x{pc:06X}")
+        packet_call_candidates.append({
             "pc": f"0x{pc:06X}",
             "bytes": actual.hex(" "),
             "matches_expected": ok,
             "buffer_address": "0x006042C0",
             "length_argument": 4,
             "sender_target": "0x00F61C",
+            "reachable_call_proven": False,
         })
 
     all_main_writes = scan_movb_abs32_writes(main, MAINCPU_MAILBOX)
@@ -212,12 +213,13 @@ def audit(source: Path) -> dict:
             "maincpu_address": "0x420000",
             "verified_byte_store_sites": main_sites,
             "verified_buffer_sender_loops": sender_windows,
-            "verified_packet_buffer_callers": packet_callers,
+            "packet_buffer_call_candidates": packet_call_candidates,
             "transfer_protocol": (
                 "The two verified send loops wait for the mailbox-ready status bit before each byte. "
-                "They load a byte from a RAM buffer and write it to 0x420000. Three verified callers "
-                "pass the 4-byte buffer at 0x6042C0 to sender 0xF61C. The command meaning of the "
-                "payload bytes is not decoded by this audit."
+                "They load a byte from a RAM buffer and write it to 0x420000. Three ROM byte patterns "
+                "resemble four-byte buffer/count setup followed by a call to 0xF61C, but their "
+                "reachability is not established. The command meaning of the payload bytes is "
+                "not decoded by this audit."
             ),
             "aligned_absolute_MOVB_store_scan_count": len(all_main_writes),
             "scan_examples": all_main_writes[:16],
