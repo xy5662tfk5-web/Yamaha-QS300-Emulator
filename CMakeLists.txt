@@ -8,6 +8,7 @@ add_library(qs300_core STATIC
     src/bundle.cpp
     src/crc32.cpp
     src/firmware_rom_set.cpp
+    src/factory_voice_bank.cpp
     src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
     src/swp00_voice_blocks.cpp
@@ -47,6 +48,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_firmware_rom_test tests/qs300_firmware_rom_test.cpp)
     target_link_libraries(qs300_firmware_rom_test PRIVATE qs300_core)
     add_test(NAME qs300_firmware_rom_test COMMAND qs300_firmware_rom_test)
+
+    add_executable(qs300_factory_voice_test tests/qs300_factory_voice_test.cpp)
+    target_link_libraries(qs300_factory_voice_test PRIVATE qs300_core)
+    add_test(NAME qs300_factory_voice_test COMMAND qs300_factory_voice_test)
 endif()
 
 if(QS300_BUILD_JUCE_PLUGIN)
