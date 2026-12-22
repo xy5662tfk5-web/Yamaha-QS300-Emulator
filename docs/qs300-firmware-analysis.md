@@ -155,13 +155,13 @@ The target bytes at these addresses match the exact left/right wrapper signature
 
 A raw aligned scan found no direct `BSR rel8`, `BSR rel16` or `JSR abs24` references to the two wrappers; the code-table lookups explain why direct-call xrefs were absent. The same scan confirms direct calls to the common setup routine at `0x1552A` and `0x15548`, and to the release helper `0x1563A` at `0x1552E` and `0x1554C`. This is a raw byte-pattern scan, not a full control-flow graph.
 
-The read-only checker `tools/qs300_h8_dispatch_table_audit.py` now verifies the ROM fingerprint, both 128-entry banks, the `0x0061` selector sequences, the `R6L × 4` index formation, six table-access instruction windows and the known handler signatures:
+The read-only checker `tools/qs300_h8_dispatch_table_audit.py` now verifies the ROM fingerprint, both 128-entry banks, the SubCPU RAM `0x611F03` bank-selection sequences, the `R6L × 4` index formation, six table-access instruction windows and the known handler signatures:
 
 ```sh
 python3 tools/qs300_h8_dispatch_table_audit.py /path/to/qs300.zip
 ```
 
-**Evidence boundary:** the two banks, their pointer values, the selector byte and branch encodings, the index-scaling instructions, and the handler signatures are verified in the supplied ROM. The meaning and origin of the selector byte, the full caller protocol that supplies R6L, and the product-level meanings of the other handler slots still need to be traced. This is a firmware routine-dispatch table, not a proven QS300 voice/program map.
+**Evidence boundary:** the two banks, their pointer values, the absolute-RAM operand and its comparison/branch instruction sequences, the handler-index scaling/input instructions, and the known handler signatures are verified in the supplied ROM. The runtime value and initialization/write sites of RAM `0x611F03`, the upstream caller that supplies the handler index in `R0H`, and the product-level meanings of the other handler slots still need to be traced. This is a firmware routine-dispatch table, not a proven QS300 voice/program map.
 
 ## MEG profile and parameter maps
 
