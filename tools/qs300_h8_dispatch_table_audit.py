@@ -44,21 +44,21 @@ ROUTINE_PREFIXES = {
 }
 
 # Exact normalized H8 instruction bytes at sites which access the two halves.
-# The H8H opcode table in MAME decodes 0x78xx 0x6Bxx ... as MOV.W using a
-# 32-bit base register plus a 32-bit displacement; 0x5D40 is JSR @ER4.
+# The 0x0100 prefix combines with 0x78xx 0x6Bxx to form MAME's H8H MOV.L
+# r32d32hh -> r32l encoding; 0x5D40 is JSR @ER4.
 TABLE_READER_SITES = [
-    (0x0234E, bytes.fromhex("78 40 6b 24 00 02 f6 44 5d 40"),
-     "MOV.W from ER4 + 0x2F644, then JSR @ER4"),
-    (0x02376, bytes.fromhex("78 40 6b 24 00 02 f4 44 5d 40"),
-     "MOV.W from ER4 + 0x2F444, then JSR @ER4"),
-    (0x0239A, bytes.fromhex("78 40 6b 24 00 02 f6 44 58 00 00 0a"),
-     "MOV.W from ER4 + 0x2F644, followed by a conditional branch"),
-    (0x023A8, bytes.fromhex("78 40 6b 24 00 02 f4 44 5d 40"),
-     "MOV.W from ER4 + 0x2F444, then JSR @ER4"),
-    (0x03042, bytes.fromhex("78 30 6b 24 00 02 f6 44 40 1a"),
-     "MOV.W from ER3 + 0x2F644, followed by a conditional branch"),
-    (0x0305E, bytes.fromhex("78 30 6b 24 00 02 f4 44 5d 40"),
-     "MOV.W from ER3 + 0x2F444, then JSR @ER4"),
+    (0x0234C, bytes.fromhex("01 00 78 40 6b 24 00 02 f6 44 5d 40"),
+     "MOV.L from ER4 + 0x2F644 into ER4, then JSR @ER4"),
+    (0x02374, bytes.fromhex("01 00 78 40 6b 24 00 02 f4 44 5d 40"),
+     "MOV.L from ER4 + 0x2F444 into ER4, then JSR @ER4"),
+    (0x02398, bytes.fromhex("01 00 78 40 6b 24 00 02 f6 44 58 00 00 0a"),
+     "MOV.L from ER4 + 0x2F644 into ER4, followed by BT rel16"),
+    (0x023A6, bytes.fromhex("01 00 78 40 6b 24 00 02 f4 44 5d 40"),
+     "MOV.L from ER4 + 0x2F444 into ER4, then JSR @ER4"),
+    (0x03040, bytes.fromhex("01 00 78 30 6b 24 00 02 f6 44 40 1a"),
+     "MOV.L from ER3 + 0x2F644 into ER4, followed by BT rel8"),
+    (0x0305C, bytes.fromhex("01 00 78 30 6b 24 00 02 f4 44 5d 40"),
+     "MOV.L from ER3 + 0x2F444 into ER4, then JSR @ER4"),
 ]
 
 
@@ -226,8 +226,9 @@ def audit(raw: bytes) -> dict:
             "the SubCPU ROM; the preceding word is 0x000000FF and the bytes after 0x2F844 switch "
             "to packed non-pointer data. Slots 118 and 119 match the left/right diagnostic "
             "wrapper signatures. Six code sites reference the two 128-entry halves at 0x2F444 "
-            "and 0x2F644; three are followed by JSR @ER4. The exact selector arithmetic and "
-            "dispatch semantics are not established by this audit."
+            "and 0x2F644; the 0x0100 prefix makes each read a full MOV.L into ER4, followed by "
+            "JSR @ER4 at three sites. The exact selector arithmetic and dispatch semantics are "
+            "not established by this audit."
         ),
         "errors": errors,
     }
