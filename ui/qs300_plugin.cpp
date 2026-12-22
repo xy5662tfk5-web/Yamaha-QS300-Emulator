@@ -3,6 +3,7 @@
 
 #include "qs300/firmware_rom_set.hpp"
 #include "qs300/reference_voice_bank.hpp"
+#include "qs300/swp00_output_scale.hpp"
 
 #include <array>
 #include <atomic>
@@ -110,10 +111,8 @@ public:
                 for (; rendered < safeEnd; ++rendered)
                 {
                     const auto frame = renderer->render_sample();
-                    const auto l = juce::jlimit(-1.0f, 1.0f,
-                        static_cast<float>(frame.dry_left) / 32768.0f);
-                    const auto r = juce::jlimit(-1.0f, 1.0f,
-                        static_cast<float>(frame.dry_right) / 32768.0f);
+                    const auto l = qs300::swp00_to_float(frame.dry_left);
+                    const auto r = qs300::swp00_to_float(frame.dry_right);
                     left[rendered] = l;
                     if (right != nullptr)
                         right[rendered] = r;
@@ -145,7 +144,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return 0.25; }
     int getNumPrograms() override { return 128; }
     int getCurrentProgram() override { return m_selectedProgram.load(std::memory_order_relaxed) - 1; }
     void setCurrentProgram(int index) override
