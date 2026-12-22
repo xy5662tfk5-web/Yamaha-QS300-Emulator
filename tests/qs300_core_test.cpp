@@ -5,16 +5,33 @@
 #include "qs300/swp00_voice_runtime.hpp"
 #include "qs300/swp00_device_core.hpp"
 #include "qs300/swp00_meg_register_file.hpp"
+#include "qs300/reference_voice_bank.hpp"
 
 #include <cstdlib>
 #include <iostream>
 #include <vector>
 #include <string>
 #include <array>
+#include <filesystem>
 
 int main() {
     if (qs300::crc32(std::string_view("123456789")) != 0xCBF43926U) return EXIT_FAILURE;
     if (qs300::hex32(0x4261C0BCU) != "0x4261C0BC") return EXIT_FAILURE;
+
+    {
+        if (qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 0.0) != 0x0800U ||
+            qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 1200.0) != 0x1800U ||
+            qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, -1200.0) != 0xF800U ||
+            qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 700.0) != 0x14C3U)
+            return EXIT_FAILURE;
+
+        qs300::ReferenceVoiceRenderer renderer;
+        std::string error;
+        const auto missing = std::filesystem::temp_directory_path() /
+                             "qs300-runtime-bundle-that-does-not-exist";
+        if (renderer.load_bundle(missing, error) || error.empty() || renderer.bundle_ready())
+            return EXIT_FAILURE;
+    }
 
     {
         qs300::Swp00MegRegisterFile meg;
