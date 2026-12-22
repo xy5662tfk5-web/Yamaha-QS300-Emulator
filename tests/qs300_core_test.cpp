@@ -93,6 +93,8 @@ int main() {
         if (!firmwarePitchRenderer.load_firmware_pitch_curve(normalizedSubCpu, pitchError) ||
             !firmwarePitchRenderer.firmware_pitch_curve_ready() ||
             firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 0.0) != 0x0800U ||
+            firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 1.0) != 0x1401U ||
+            firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, -1.0) != 0x07FFU ||
             firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 100.0) != 0x143DU ||
             firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, -100.0) != 0x078DU ||
             firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 700.0) != 0x15FEU ||
