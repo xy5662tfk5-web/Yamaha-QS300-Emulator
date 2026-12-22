@@ -115,16 +115,17 @@ int main() {
     }
 
     {
-        static qs300::Swp00MegProcessor processor;
-        processor.reset();
+        qs300::Swp00MegProcessor processor;
         qs300::Swp00ChannelBus input{};
         input.dry_left = 123456;
         input.dry_right = -65472;
         input.reverb = 1000;
         input.chorus_left = 2000;
+        input.chorus_right = -1500;
+        input.variation_left = 2500;
         input.variation_right = 3000;
 
-        // Until firmware-derived MEG registers are loaded, the processor is a
+        // Until firmware-derived MEG registers are supplied, the processor is a
         // deliberate dry bypass so the experimental AWM2 path stays audible.
         auto output = processor.process(input);
         if (processor.configured() || output.left != input.dry_left ||
@@ -140,15 +141,36 @@ int main() {
             return EXIT_FAILURE;
 
         // With unity dry coefficients and zero effect coefficients, the
-        // firmware register path must preserve the dry accumulator exactly.
+        // configured DSP path preserves dry audio without adding wet buses.
         if (!registers.write_byte(0x37CU, 0x00U) ||
             !registers.write_byte(0x37DU, 0x80U) ||
             !registers.write_byte(0x202U, 0x00U) ||
-            !registers.write_byte(0x203U, 0x80U) ||
-            !processor.load_registers(registers))
+            !registers.write_byte(0x203U, 0x80U))
             return EXIT_FAILURE;
-        output = processor.process(input);
-        if (output.left != input.dry_left || output.right != input.dry_right)
+
+        // Run all four Variation selectors through the live MEG processing
+        // branch. Zeroed wet coefficients make output deterministic while
+        // still exercising each branch, Chorus, Reverb and buffer updates.
+        constexpr std::array<std::uint8_t, 4> variation_modes{
+            0x00U, 0x40U, 0x80U, 0xC0U
+        };
+        for (const auto mode : variation_modes) {
+            if (!registers.write_byte(0x004U, mode) ||
+                !processor.load_registers(registers))
+                return EXIT_FAILURE;
+            output = processor.process(input);
+            if (output.left != input.dry_left || output.right != input.dry_right ||
+                processor.control() != mode)
+                return EXIT_FAILURE;
+        }
+
+        // The SWP00 MEG output path clamps to signed 18-bit values after
+        // shifting six bits, then restores the pre-DAC accumulator scale.
+        qs300::Swp00ChannelBus hot{};
+        hot.dry_left = 0x900000;
+        hot.dry_right = -0x900000;
+        output = processor.process(hot);
+        if (output.left != 0x1FFFF * 64 || output.right != -0x20000 * 64)
             return EXIT_FAILURE;
 
         processor.reset();
