@@ -14,6 +14,18 @@ Inventory of the supplied catalog:
 - 2,213 active elements and 1,088 selectors.
 - Selector namespace is experimental: bank MSB 127; bank LSB is a zero-based RuntimeBundle bank index. It is not a Yamaha factory MIDI bank map.
 
+## Structural audit results
+
+A direct local audit of the supplied files found:
+- all 1,481 sample records have valid in-range byte spans and a `format` label consistent with the format bits in `formatControl`;
+- every sample's `dataAddress` matches the SWP00 loop-anchor / pre-loop addressing equation for its declared PCM format;
+- all 12,167 voice zones have valid selector, key, velocity, root-pitch and element bounds;
+- all 16 AWM2 register bytes in every zone are within 0–255;
+- all voice zones resolve to a sample ID present in `samples.psv`, and all 1,481 sample IDs are referenced;
+- the maximum number of simultaneously matching zones for an exact selector/key/velocity is four.
+
+This is a structural and catalog-consistency check. It does not prove that the provisional zone register profile or tuning produces the intended factory QS300 sound.
+
 ## Validation boundary
 
 The ROM file identity and RuntimeBundle inventory have been checked. The C++ loader validates the fixed 4-MiB Wave ROM size/CRC, sample record address/format rules, and voice-zone references/register bytes when it loads the directory.
