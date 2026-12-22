@@ -1,0 +1,540 @@
+#include "qs300/reference_voice_bank.hpp"
+
+#include "qs300/bundle.hpp"
+#include "qs300/crc32.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <limits>
+#include <sstream>
+#include <system_error>
+#include <utility>
+
+namespace qs300 {
+namespace {
+
+std::string trim(std::string value) {
+    const auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos)
+        return {};
+    const auto last = value.find_last_not_of(" \t\r\n");
+    return value.substr(first, last - first + 1U);
+}
+
+std::vector<std::string> split_pipe(const std::string& line) {
+    std::vector<std::string> fields;
+    std::size_t start = 0;
+    for (;;) {
+        const auto end = line.find('|', start);
+        if (end == std::string::npos) {
+            fields.push_back(line.substr(start));
+            return fields;
+        }
+        fields.push_back(line.substr(start, end - start));
+        start = end + 1U;
+    }
+}
+
+bool parse_unsigned(const std::string& input, std::uint64_t& value) {
+    const auto text = trim(input);
+    if (text.empty() || text.front() == '-')
+        return false;
+    try {
+        std::size_t used = 0;
+        value = std::stoull(text, &used, 0);
+        return used == text.size();
+    } catch (...) {
+        return false;
+    }
+}
+
+bool parse_signed(const std::string& input, std::int64_t& value) {
+    const auto text = trim(input);
+    if (text.empty())
+        return false;
+    try {
+        std::size_t used = 0;
+        value = std::stoll(text, &used, 0);
+        return used == text.size();
+    } catch (...) {
+        return false;
+    }
+}
+
+bool read_binary(const std::filesystem::path& path,
+                 std::vector<std::uint8_t>& bytes,
+                 std::string& error) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        error = "Cannot open " + path.string();
+        return false;
+    }
+    input.seekg(0, std::ios::end);
+    const auto end = input.tellg();
+    if (end < 0) {
+        error = "Cannot determine file size: " + path.string();
+        return false;
+    }
+    const auto size = static_cast<std::uint64_t>(static_cast<std::streamoff>(end));
+    if (size > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) {
+        error = "File is too large: " + path.string();
+        return false;
+    }
+    bytes.resize(static_cast<std::size_t>(size));
+    input.seekg(0, std::ios::beg);
+    if (!bytes.empty())
+        input.read(reinterpret_cast<char*>(bytes.data()),
+                   static_cast<std::streamsize>(bytes.size()));
+    if (!input && !bytes.empty()) {
+        error = "Failed reading " + path.string();
+        bytes.clear();
+        return false;
+    }
+    return true;
+}
+
+bool load_samples(const std::filesystem::path& path,
+                  std::vector<ReferenceSample>& samples,
+                  std::unordered_map<std::string, std::size_t>& indexes,
+                  std::size_t wave_size,
+                  std::string& error) {
+    std::ifstream input(path);
+    if (!input) {
+        error = "Cannot open " + path.string();
+        return false;
+    }
+
+    std::string line;
+    std::size_t line_number = 0;
+    while (std::getline(input, line)) {
+        ++line_number;
+        const auto cleaned = trim(line);
+        if (cleaned.empty() || cleaned.front() == '#')
+            continue;
+
+        const auto fields = split_pipe(line);
+        if (fields.size() != 11U) {
+            error = "samples.psv line " + std::to_string(line_number) +
+                    ": expected 11 fields";
+            return false;
+        }
+
+        std::uint64_t data = 0, encoded = 0, loop_anchor = 0;
+        std::uint64_t pre_loop = 0, loop_samples = 0, format_control = 0;
+        if (!parse_unsigned(fields[2], data) ||
+            !parse_unsigned(fields[3], encoded) ||
+            !parse_unsigned(fields[4], loop_anchor) ||
+            !parse_unsigned(fields[5], pre_loop) ||
+            !parse_unsigned(fields[6], loop_samples) ||
+            !parse_unsigned(fields[8], format_control) ||
+            fields[0].empty() ||
+            data > wave_size || encoded > wave_size - data ||
+            loop_anchor >= wave_size || pre_loop > 0xFFFFU ||
+            loop_samples > 0xFFFFU || format_control > 0xFFU) {
+            error = "Invalid sample record or out-of-range sample span at samples.psv line " +
+                    std::to_string(line_number);
+            return false;
+        }
+
+        const auto format = trim(fields[7]);
+        const auto mode = (format_control >> 6U) & 0x03U;
+        const bool format_matches =
+            (format == "pcm16" && mode == 0U) ||
+            (format == "pcm12" && mode == 1U) ||
+            (format == "pcm8" && mode == 2U) ||
+            (format == "compressed8" && mode == 3U);
+        if (!format_matches) {
+            error = "Sample format label/control mismatch for " + trim(fields[0]);
+            return false;
+        }
+
+        ReferenceSample sample;
+        sample.id = trim(fields[0]);
+        sample.data_address = static_cast<std::uint32_t>(data);
+        sample.encoded_bytes = static_cast<std::uint32_t>(encoded);
+        sample.loop_anchor_address = static_cast<std::uint32_t>(loop_anchor);
+        sample.samples_before_loop = static_cast<std::uint16_t>(pre_loop);
+        sample.loop_samples = static_cast<std::uint16_t>(loop_samples);
+        sample.format_control = static_cast<std::uint8_t>(format_control);
+
+        const auto index = samples.size();
+        if (!indexes.emplace(sample.id, index).second) {
+            error = "Duplicate sample id: " + sample.id;
+            return false;
+        }
+        samples.push_back(std::move(sample));
+    }
+    return true;
+}
+
+bool load_zones(const std::filesystem::path& path,
+                const std::unordered_map<std::string, std::size_t>& sample_indexes,
+                std::unordered_map<std::uint32_t, std::vector<ReferenceVoiceZone>>& zones,
+                std::size_t& zone_count,
+                std::string& error) {
+    std::ifstream input(path);
+    if (!input) {
+        error = "Cannot open " + path.string();
+        return false;
+    }
+
+    std::string line;
+    std::size_t line_number = 0;
+    while (std::getline(input, line)) {
+        ++line_number;
+        const auto cleaned = trim(line);
+        if (cleaned.empty() || cleaned.front() == '#')
+            continue;
+
+        const auto fields = split_pipe(line);
+        if (fields.size() != 33U) {
+            error = "voices.psv line " + std::to_string(line_number) +
+                    ": expected 33 fields";
+            return false;
+        }
+
+        std::uint64_t values[9]{};
+        for (std::size_t i = 0; i < 9U; ++i) {
+            if (!parse_unsigned(fields[i + 1U], values[i])) {
+                error = "Invalid selector/key/velocity field at voices.psv line " +
+                        std::to_string(line_number);
+                return false;
+            }
+        }
+
+        std::int64_t fine_tune = 0;
+        std::uint64_t root_pitch = 0, element = 0;
+        if (!parse_signed(fields[9], fine_tune) ||
+            !parse_unsigned(fields[10], root_pitch) ||
+            !parse_unsigned(fields[32], element) ||
+            values[0] > 127U || values[1] > 127U ||
+            values[2] < 1U || values[2] > 128U ||
+            values[3] > values[4] || values[4] > 127U ||
+            values[5] < 1U || values[5] > values[6] || values[6] > 127U ||
+            values[7] > 127U || fine_tune < -32768 || fine_tune > 32767 ||
+            root_pitch > 0xFFFFU || element > 3U) {
+            error = "Voice selector/zone outside supported bounds at voices.psv line " +
+                    std::to_string(line_number);
+            return false;
+        }
+
+        const auto sample_it = sample_indexes.find(trim(fields[11]));
+        if (sample_it == sample_indexes.end()) {
+            error = "Unknown sample id at voices.psv line " +
+                    std::to_string(line_number) + ": " + trim(fields[11]);
+            return false;
+        }
+
+        ReferenceVoiceZone zone;
+        zone.id = trim(fields[0]);
+        zone.bank_msb = static_cast<std::uint8_t>(values[0]);
+        zone.bank_lsb = static_cast<std::uint8_t>(values[1]);
+        zone.program = static_cast<std::uint8_t>(values[2]);
+        zone.key_low = static_cast<std::uint8_t>(values[3]);
+        zone.key_high = static_cast<std::uint8_t>(values[4]);
+        zone.velocity_low = static_cast<std::uint8_t>(values[5]);
+        zone.velocity_high = static_cast<std::uint8_t>(values[6]);
+        zone.root_key = static_cast<std::uint8_t>(values[7]);
+        zone.fine_tune_cents = static_cast<std::int16_t>(fine_tune);
+        zone.root_pitch_word = static_cast<std::uint16_t>(root_pitch);
+        zone.sample_index = sample_it->second;
+        zone.element = static_cast<std::uint8_t>(element);
+
+        for (std::size_t i = 0; i < zone.awm2_registers.size(); ++i) {
+            std::uint64_t value = 0;
+            if (!parse_unsigned(fields[16U + i], value) || value > 0xFFU) {
+                error = "Invalid AWM2 register profile at voices.psv line " +
+                        std::to_string(line_number);
+                return false;
+            }
+            zone.awm2_registers[i] = static_cast<std::uint8_t>(value);
+        }
+
+        const auto key = (static_cast<std::uint32_t>(zone.bank_msb) << 16U) |
+                         (static_cast<std::uint32_t>(zone.bank_lsb) << 8U) |
+                         static_cast<std::uint32_t>(zone.program);
+        zones[key].push_back(std::move(zone));
+        ++zone_count;
+    }
+
+    for (auto& pair : zones) {
+        auto& entries = pair.second;
+        std::sort(entries.begin(), entries.end(),
+                  [](const ReferenceVoiceZone& left, const ReferenceVoiceZone& right) {
+                      if (left.element != right.element)
+                          return left.element < right.element;
+                      if (left.key_low != right.key_low)
+                          return left.key_low < right.key_low;
+                      return left.velocity_low < right.velocity_low;
+                  });
+    }
+    return true;
+}
+
+std::int32_t saturate_i32(std::int64_t value) noexcept {
+    return static_cast<std::int32_t>(std::clamp<std::int64_t>(
+        value, std::numeric_limits<std::int32_t>::min(),
+        std::numeric_limits<std::int32_t>::max()));
+}
+
+} // namespace
+
+void ReferenceVoiceBank::clear() noexcept {
+    m_ready = false;
+    m_summary = {};
+    m_wave_rom.clear();
+    m_samples.clear();
+    m_zones.clear();
+}
+
+std::uint32_t ReferenceVoiceBank::selector_key(std::uint8_t bank_msb,
+                                                std::uint8_t bank_lsb,
+                                                std::uint8_t program) noexcept {
+    return (static_cast<std::uint32_t>(bank_msb) << 16U) |
+           (static_cast<std::uint32_t>(bank_lsb) << 8U) |
+           static_cast<std::uint32_t>(program);
+}
+
+bool ReferenceVoiceBank::load_directory(const std::filesystem::path& directory,
+                                        std::string& error) {
+    clear();
+    error.clear();
+
+    const auto validation = inspect_reference_bundle(directory);
+    if (!validation.ok) {
+        error = "RuntimeBundle validation failed: " + validation.error;
+        return false;
+    }
+
+    std::vector<std::uint8_t> wave;
+    if (!read_binary(directory / "wave1.bin", wave, error))
+        return false;
+    const auto wave_crc = crc32(wave);
+    if (wave.size() != 4194304U || wave_crc != 0x4261C0BCU) {
+        error = "RuntimeBundle Wave ROM does not match the QS300 4 MiB reference image";
+        return false;
+    }
+
+    std::vector<ReferenceSample> samples;
+    std::unordered_map<std::string, std::size_t> sample_indexes;
+    if (!load_samples(directory / "samples.psv", samples, sample_indexes,
+                      wave.size(), error))
+        return false;
+
+    std::unordered_map<std::uint32_t, std::vector<ReferenceVoiceZone>> zones;
+    std::size_t zone_count = 0;
+    if (!load_zones(directory / "voices.psv", sample_indexes, zones,
+                    zone_count, error))
+        return false;
+
+    m_wave_rom = std::move(wave);
+    m_samples = std::move(samples);
+    m_zones = std::move(zones);
+    m_summary.wave_rom_bytes = m_wave_rom.size();
+    m_summary.wave_rom_crc32 = wave_crc;
+    m_summary.sample_records = m_samples.size();
+    m_summary.voice_zones = zone_count;
+    m_summary.selectors = m_zones.size();
+    m_ready = true;
+    return true;
+}
+
+const ReferenceSample* ReferenceVoiceBank::sample(std::size_t index) const noexcept {
+    return index < m_samples.size() ? &m_samples[index] : nullptr;
+}
+
+std::size_t ReferenceVoiceBank::find_zones(
+    std::uint8_t bank_msb, std::uint8_t bank_lsb, std::uint8_t program,
+    std::uint8_t key, std::uint8_t velocity,
+    std::array<const ReferenceVoiceZone*, 4>& matches) const noexcept {
+    matches.fill(nullptr);
+    if (!m_ready || program < 1U || program > 128U || velocity == 0U)
+        return 0;
+
+    const auto it = m_zones.find(selector_key(bank_msb, bank_lsb, program));
+    if (it == m_zones.end())
+        return 0;
+
+    std::size_t count = 0;
+    for (const auto& zone : it->second) {
+        if (zone.key_low <= key && key <= zone.key_high &&
+            zone.velocity_low <= velocity && velocity <= zone.velocity_high) {
+            if (count < matches.size())
+                matches[count] = &zone;
+            ++count;
+        }
+    }
+    return std::min(count, matches.size());
+}
+
+bool ReferenceVoiceRenderer::load_bundle(const std::filesystem::path& directory,
+                                         std::string& error) {
+    ReferenceVoiceBank candidate;
+    if (!candidate.load_directory(directory, error)) {
+        reset();
+        return false;
+    }
+    reset();
+    m_bank = std::move(candidate);
+    return true;
+}
+
+void ReferenceVoiceRenderer::set_program(std::uint8_t bank_msb,
+                                         std::uint8_t bank_lsb,
+                                         std::uint8_t program) noexcept {
+    m_bank_msb = bank_msb;
+    m_bank_lsb = bank_lsb;
+    m_program = static_cast<std::uint8_t>(std::clamp<unsigned>(program, 1U, 128U));
+}
+
+std::uint16_t ReferenceVoiceRenderer::transpose_pitch_word(
+    std::uint16_t root_pitch_word, double cents) noexcept {
+    const auto signed_word = static_cast<std::int16_t>(root_pitch_word);
+    auto exponent = static_cast<int>(signed_word >> 12);
+    auto mantissa = static_cast<double>(root_pitch_word & 0x0FFFU);
+    if (mantissa < 1.0)
+        mantissa = 2048.0;
+
+    const auto factor = std::exp2(std::clamp(cents, -9600.0, 9600.0) / 1200.0);
+    auto scaled = mantissa * factor;
+    while (scaled > 2048.0 && exponent < 7) {
+        scaled *= 0.5;
+        ++exponent;
+    }
+    while (scaled < 1024.0 && exponent > -8) {
+        scaled *= 2.0;
+        --exponent;
+    }
+
+    exponent = std::clamp(exponent, -8, 7);
+    const auto normalized_mantissa = static_cast<std::uint16_t>(
+        std::clamp<long long>(std::llround(scaled), 0x0400LL, 0x0800LL));
+    const auto exponent_bits = static_cast<std::uint16_t>(
+        static_cast<unsigned>(exponent) & 0x0FU);
+    return static_cast<std::uint16_t>((exponent_bits << 12U) | normalized_mantissa);
+}
+
+ReferenceVoiceRenderer::VoiceSlot& ReferenceVoiceRenderer::allocate_slot() noexcept {
+    for (auto& slot : m_slots) {
+        if (!slot.runtime.active())
+            return slot;
+    }
+
+    auto* oldest = &m_slots.front();
+    for (auto& slot : m_slots) {
+        if (slot.age < oldest->age)
+            oldest = &slot;
+    }
+    oldest->runtime.trigger_release();
+    return *oldest;
+}
+
+std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
+                                             std::uint8_t key,
+                                             std::uint8_t velocity,
+                                             double sample_rate) noexcept {
+    if (!m_bank.ready() || velocity == 0U)
+        return 0;
+
+    std::array<const ReferenceVoiceZone*, 4> matches{};
+    const auto count = m_bank.find_zones(m_bank_msb, m_bank_lsb, m_program,
+                                         key, velocity, matches);
+    std::size_t started = 0;
+
+    const auto rate = (std::isfinite(sample_rate) && sample_rate > 1.0)
+        ? sample_rate : 44100.0;
+    const auto rate_cents = 1200.0 * std::log2(44100.0 / rate);
+
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto* zone = matches[i];
+        if (zone == nullptr)
+            continue;
+        const auto* sample_info = m_bank.sample(zone->sample_index);
+        if (sample_info == nullptr)
+            continue;
+
+        auto& slot = allocate_slot();
+        Swp00StreamConfig stream;
+        stream.loop_anchor_address = sample_info->loop_anchor_address;
+        stream.samples_before_loop = sample_info->samples_before_loop;
+        stream.loop_samples = sample_info->loop_samples;
+        stream.initial_phase = 0x8000U;
+
+        const auto note_cents = (static_cast<int>(key) -
+                                 static_cast<int>(zone->root_key)) * 100.0;
+        const auto cents = note_cents +
+                           static_cast<double>(zone->fine_tune_cents) +
+                           rate_cents;
+        stream.pitch = transpose_pitch_word(zone->root_pitch_word, cents);
+        stream.format = sample_info->format_control;
+
+        slot.runtime.configure(stream, zone->awm2_registers);
+        slot.runtime.key_on();
+        slot.age = ++m_age_counter;
+        slot.midi_channel = midi_channel;
+        slot.midi_note = key;
+        ++started;
+    }
+    return started;
+}
+
+void ReferenceVoiceRenderer::note_off(std::uint8_t midi_channel,
+                                      std::uint8_t key) noexcept {
+    for (auto& slot : m_slots) {
+        if (slot.runtime.active() && slot.midi_channel == midi_channel &&
+            slot.midi_note == key)
+            slot.runtime.trigger_release();
+    }
+}
+
+void ReferenceVoiceRenderer::all_notes_off(int midi_channel) noexcept {
+    for (auto& slot : m_slots) {
+        if (slot.runtime.active() &&
+            (midi_channel < 0 || slot.midi_channel == static_cast<std::uint8_t>(midi_channel)))
+            slot.runtime.trigger_release();
+    }
+}
+
+ReferenceRenderFrame ReferenceVoiceRenderer::render_sample() noexcept {
+    ReferenceRenderFrame frame{};
+    if (!m_bank.ready())
+        return frame;
+
+    std::int64_t left = 0;
+    std::int64_t right = 0;
+    const auto& wave = m_bank.wave_rom();
+
+    for (std::size_t i = 0; i < m_slots.size(); ++i) {
+        auto& slot = m_slots[i];
+        if (!slot.runtime.active())
+            continue;
+
+        const auto result = slot.runtime.next(
+            wave.data(), wave.size(), m_sample_counter);
+        if (!result) {
+            frame.fault_channels |= (std::uint32_t{1} << static_cast<unsigned>(i));
+            slot.runtime.trigger_release();
+            continue;
+        }
+        if (result.active)
+            frame.active_channels |= (std::uint32_t{1} << static_cast<unsigned>(i));
+        left += result.buses.dry_left;
+        right += result.buses.dry_right;
+    }
+
+    frame.dry_left = saturate_i32(left);
+    frame.dry_right = saturate_i32(right);
+    ++m_sample_counter;
+    return frame;
+}
+
+void ReferenceVoiceRenderer::reset() noexcept {
+    for (auto& slot : m_slots)
+        slot.runtime.trigger_release();
+    m_slots = {};
+    m_sample_counter = 0;
+    m_age_counter = 0;
+}
+
+} // namespace qs300
