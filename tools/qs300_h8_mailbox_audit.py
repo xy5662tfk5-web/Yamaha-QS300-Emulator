@@ -43,7 +43,7 @@ MAIN_SENDER_WINDOWS = {
     "buffer_sender_er6": (
         0x00FA46,
         bytes.fromhex(
-            "7a 06 00 60 37 d0 40 22 6a 2c 00 ff ff d3 73 6c "
+            "1b 78 7a 06 00 60 37 d0 40 22 6a 2c 00 ff ff d3 73 6c "
             "46 f6 68 6c 6a ac 00 42 00 00 6b 24 00 60 39 dc "
             "1b 54 6b a4 00 60 39 dc 0b 76"
         ),
