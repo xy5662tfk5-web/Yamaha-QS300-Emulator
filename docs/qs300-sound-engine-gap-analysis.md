@@ -38,6 +38,14 @@ The renderer now uses the verified SubCPU pitch mantissa curve when the firmware
 6. Implement 24 parts (16 sequencer + 8 pattern), MIDI controllers, sustain, pitch bend, SysEx and factory bank/program mapping.
 7. Compare deterministic dry and wet renders with a physical unit before claiming hardware-equivalent fidelity.
 
+## New firmware-derived parameter transfer evidence
+
+A 346-byte SubCPU code window at `0x097B8–0x09911` now has a read-only ROM audit. It adds a verified parameter-transfer layer between RAM shadow addresses `0x611FA8–0x611FC3` and a computed SWP00 channel window. Twenty-one direct byte transfers were verified, including pitch, sample start, format/address, loop, decay, level/pan, LFO modulation and reverb/chorus/variation sends. Three additional groups (filter control, one LFO/filter control byte, and attack envelope) use arithmetic or conditional transformations rather than direct copies.
+
+This is a significant step: the renderer can now be compared against a firmware-derived register image rather than only a community/reference voice-zone profile. However, the routine's entry reachability, the calculation of the channel offset in `ER0`, and the upstream code that fills the RAM shadow with selected voice/key/velocity data remain unresolved. Do not promote this block to a complete factory voice translator.
+
+Audit command: `python3 tools/qs300_h8_awm2_parameter_writer_audit.py /path/to/qs300.zip`.
+
 ## First experimental audible milestone
 
 One community/reference voice selection, one to four matching element zones, the original 4 MiB Wave ROM, SWP00 sample streams and the per-channel AWM2 blocks can render dry stereo through the offline tool and JUCE MIDI path. The MAME-derived MEG processor is now connected after that AWM2 mix, but remains bypassed until its full runtime register image is available. This confirms the experimental sample route only; it does not prove the voice profile, tuning or effects are factory-identical.
