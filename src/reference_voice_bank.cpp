@@ -610,6 +610,8 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
         slot.age = ++m_age_counter;
         slot.midi_channel = midi_channel;
         slot.midi_note = key;
+        slot.key_down = true;
+        slot.sustain_held = false;
         ++started;
     }
     return started;
@@ -617,18 +619,63 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
 
 void ReferenceVoiceRenderer::note_off(std::uint8_t midi_channel,
                                       std::uint8_t key) noexcept {
+    if (midi_channel >= m_sustain.size())
+        return;
+    for (auto& slot : m_slots) {
+        if (!slot.runtime.active() || slot.midi_channel != midi_channel ||
+            slot.midi_note != key || !slot.key_down)
+            continue;
+        slot.key_down = false;
+        if (m_sustain[midi_channel]) {
+            slot.sustain_held = true;
+        } else {
+            slot.sustain_held = false;
+            slot.runtime.trigger_release(release_speed_register(m_release));
+        }
+    }
+}
+
+void ReferenceVoiceRenderer::set_sustain(std::uint8_t midi_channel, bool down) noexcept {
+    if (midi_channel >= m_sustain.size())
+        return;
+    const bool was_down = m_sustain[midi_channel];
+    m_sustain[midi_channel] = down;
+    if (!was_down || down)
+        return;
+
     for (auto& slot : m_slots) {
         if (slot.runtime.active() && slot.midi_channel == midi_channel &&
-            slot.midi_note == key)
+            slot.sustain_held && !slot.key_down) {
+            slot.sustain_held = false;
             slot.runtime.trigger_release(release_speed_register(m_release));
+        }
     }
 }
 
 void ReferenceVoiceRenderer::all_notes_off(int midi_channel) noexcept {
     for (auto& slot : m_slots) {
-        if (slot.runtime.active() &&
-            (midi_channel < 0 || slot.midi_channel == static_cast<std::uint8_t>(midi_channel)))
+        if (!slot.runtime.active() ||
+            (midi_channel >= 0 && slot.midi_channel != static_cast<std::uint8_t>(midi_channel)))
+            continue;
+        slot.key_down = false;
+        const auto channel = slot.midi_channel;
+        if (channel < m_sustain.size() && m_sustain[channel]) {
+            slot.sustain_held = true;
+        } else {
+            slot.sustain_held = false;
             slot.runtime.trigger_release(release_speed_register(m_release));
+        }
+    }
+}
+
+void ReferenceVoiceRenderer::all_sound_off(int midi_channel) noexcept {
+    for (auto& slot : m_slots) {
+        if (!slot.runtime.active() ||
+            (midi_channel >= 0 && slot.midi_channel != static_cast<std::uint8_t>(midi_channel)))
+            continue;
+        slot.runtime.clear();
+        slot.key_down = false;
+        slot.sustain_held = false;
     }
 }
 
@@ -669,6 +716,7 @@ void ReferenceVoiceRenderer::reset() noexcept {
     for (auto& slot : m_slots)
         slot.runtime.trigger_release();
     m_slots = {};
+    m_sustain.fill(false);
     m_sample_counter = 0;
     m_age_counter = 0;
 }
