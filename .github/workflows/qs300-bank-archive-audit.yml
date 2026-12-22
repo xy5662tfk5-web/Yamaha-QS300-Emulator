@@ -1,6 +1,7 @@
 name: QS300 SysEx Bank Archive Audit
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
