@@ -719,7 +719,7 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
         const auto cents = note_cents +
                            static_cast<double>(zone->fine_tune_cents) +
                            rate_cents;
-        stream.pitch = transpose_pitch_word(zone->root_pitch_word, cents);
+        stream.pitch = transpose_pitch_word_from_firmware(zone->root_pitch_word, cents);
         stream.format = sample_info->format_control;
 
         const auto registers = apply_control_overrides(
