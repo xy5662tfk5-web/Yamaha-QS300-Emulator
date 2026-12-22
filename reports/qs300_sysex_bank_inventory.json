@@ -1,14 +1,305 @@
 {
-  "format": "QS300_SYSEX_BANK_INVENTORY_V1",
-  "source_scope": "Top-level ZIP archives containing MIDI files in the repository.",
-  "archive_count": 8,
+  "format": "QS300_SYSEX_BANK_INVENTORY_V2",
+  "source_scope": "All top-level ZIP archives in the repository; MIDI and raw SYX packets are parsed, all other entries are inventoried by name and size.",
+  "archive_count": 18,
+  "archives_with_midi": 8,
+  "archives_with_raw_syx": 0,
   "total_voice_messages": 1472,
+  "total_unique_voice_payloads_within_archives": 1343,
   "total_request_messages": 128,
   "total_checksum_valid": 768,
   "total_checksum_nonzero": 704,
   "archives": [
     {
+      "archive": "16beat (1).zip",
+      "entries": [
+        {
+          "name": "16beat.q3a",
+          "size_bytes": 78322
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 331
+        }
+      ],
+      "extension_counts": {
+        ".q3a": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
+      "archive": "BB2000.zip",
+      "entries": [
+        {
+          "name": "BB2000.q3v",
+          "size_bytes": 32768
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 312
+        }
+      ],
+      "extension_counts": {
+        ".q3v": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
+      "archive": "CK_VOICE.zip",
+      "entries": [
+        {
+          "name": "EIGVOICE.Q3V",
+          "size_bytes": 32768
+        },
+        {
+          "name": "EIGVOICE.DOC",
+          "size_bytes": 1327
+        },
+        {
+          "name": "EIGVOICE.TXT",
+          "size_bytes": 1327
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 303
+        }
+      ],
+      "extension_counts": {
+        ".doc": 1,
+        ".q3v": 1,
+        ".txt": 2
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
+      "archive": "Gospel.zip",
+      "entries": [
+        {
+          "name": "Gospel.q3v",
+          "size_bytes": 32768
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 466
+        }
+      ],
+      "extension_counts": {
+        ".q3v": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
+      "archive": "Italian.zip",
+      "entries": [
+        {
+          "name": "16BEAT.Q3A",
+          "size_bytes": 78080
+        },
+        {
+          "name": "8.Q3S",
+          "size_bytes": 2176
+        },
+        {
+          "name": "8BEAT.Q3A",
+          "size_bytes": 71424
+        },
+        {
+          "name": "BALD-HUL.Q3A",
+          "size_bytes": 73472
+        },
+        {
+          "name": "BOOGY-RK.Q3A",
+          "size_bytes": 65152
+        },
+        {
+          "name": "CHA-TWST.Q3A",
+          "size_bytes": 73344
+        },
+        {
+          "name": "FOLK-WLZ.Q3A",
+          "size_bytes": 72192
+        },
+        {
+          "name": "LISCIO.Q3A",
+          "size_bytes": 73600
+        },
+        {
+          "name": "R&B-SRCK.Q3A",
+          "size_bytes": 71552
+        },
+        {
+          "name": "SAMB-LMB.Q3A",
+          "size_bytes": 72448
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 316
+        }
+      ],
+      "extension_counts": {
+        ".q3a": 9,
+        ".q3s": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
+      "archive": "Orchestra_Rythms.zip",
+      "entries": [
+        {
+          "name": "Orchestra&Rythms.qvb",
+          "size_bytes": 43008
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 722
+        }
+      ],
+      "extension_counts": {
+        ".qvb": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
+      "archive": "Pads_Analogs.zip",
+      "entries": [
+        {
+          "name": "Pads&Analogs.qvb",
+          "size_bytes": 43008
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 718
+        }
+      ],
+      "extension_counts": {
+        ".qvb": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
       "archive": "QS300VintageAnalogue.zip",
+      "entries": [
+        {
+          "name": "QS_VINT8.MID",
+          "size_bytes": 13114
+        },
+        {
+          "name": "QS_VINT7.MID",
+          "size_bytes": 13092
+        },
+        {
+          "name": "QS_VINT6.MID",
+          "size_bytes": 13113
+        },
+        {
+          "name": "QS_VINT5.MID",
+          "size_bytes": 13091
+        },
+        {
+          "name": "QS_VINT4.MID",
+          "size_bytes": 13114
+        },
+        {
+          "name": "QS_VINT3.MID",
+          "size_bytes": 13113
+        },
+        {
+          "name": "QS_VINT2.MID",
+          "size_bytes": 13113
+        },
+        {
+          "name": "QS_VINT1.MID",
+          "size_bytes": 13119
+        },
+        {
+          "name": "readme.txt",
+          "size_bytes": 665
+        },
+        {
+          "name": "ReadMe1.txt",
+          "size_bytes": 910
+        }
+      ],
+      "extension_counts": {
+        ".mid": 8,
+        ".txt": 2
+      },
       "midi_files": [
         {
           "file": "QS_VINT8.MID",
@@ -83,6 +374,7 @@
           "sysex_count": 33
         }
       ],
+      "syx_files": [],
       "voice_count": 256,
       "request_count": 0,
       "other_sysex_count": 6,
@@ -20651,6 +20943,7 @@
         }
       ],
       "unique_voice_names": 254,
+      "unique_voice_payloads": 255,
       "element_count_distribution": {
         "1": 65,
         "3": 43,
@@ -20659,7 +20952,117 @@
       }
     },
     {
+      "archive": "World.zip",
+      "entries": [
+        {
+          "name": "World.qvb",
+          "size_bytes": 43008
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 711
+        }
+      ],
+      "extension_counts": {
+        ".qvb": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
+      "archive": "dance.zip",
+      "entries": [
+        {
+          "name": "dance.q3v",
+          "size_bytes": 32908
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 333
+        }
+      ],
+      "extension_counts": {
+        ".q3v": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
+      "archive": "latin.zip",
+      "entries": [
+        {
+          "name": "latin.q3a",
+          "size_bytes": 82933
+        },
+        {
+          "name": "ReadMe.txt",
+          "size_bytes": 331
+        }
+      ],
+      "extension_counts": {
+        ".q3a": 1,
+        ".txt": 1
+      },
+      "midi_files": [],
+      "syx_files": [],
+      "voice_count": 0,
+      "request_count": 0,
+      "other_sysex_count": 0,
+      "checksum_valid_count": 0,
+      "checksum_nonzero_count": 0,
+      "voices": [],
+      "unique_voice_names": 0,
+      "unique_voice_payloads": 0,
+      "element_count_distribution": {}
+    },
+    {
       "archive": "qs_c-k_1-4.zip",
+      "entries": [
+        {
+          "name": "qs_c-k1.mid",
+          "size_bytes": 13120
+        },
+        {
+          "name": "qs_c-k4.mid",
+          "size_bytes": 13118
+        },
+        {
+          "name": "qs_c-k3.mid",
+          "size_bytes": 13117
+        },
+        {
+          "name": "qs_c-k2.mid",
+          "size_bytes": 13118
+        },
+        {
+          "name": "ReadME.txt",
+          "size_bytes": 675
+        }
+      ],
+      "extension_counts": {
+        ".mid": 4,
+        ".txt": 1
+      },
       "midi_files": [
         {
           "file": "qs_c-k1.mid",
@@ -20698,6 +21101,7 @@
           "sysex_count": 33
         }
       ],
+      "syx_files": [],
       "voice_count": 128,
       "request_count": 0,
       "other_sysex_count": 4,
@@ -30756,6 +31160,7 @@
         }
       ],
       "unique_voice_names": 127,
+      "unique_voice_payloads": 128,
       "element_count_distribution": {
         "3": 27,
         "2": 49,
@@ -30765,6 +31170,32 @@
     },
     {
       "archive": "qs_dance_1-4.zip",
+      "entries": [
+        {
+          "name": "qs_danc1.mid",
+          "size_bytes": 13172
+        },
+        {
+          "name": "qs_danc4.mid",
+          "size_bytes": 13178
+        },
+        {
+          "name": "qs_danc3.mid",
+          "size_bytes": 13186
+        },
+        {
+          "name": "qs_danc2.mid",
+          "size_bytes": 13167
+        },
+        {
+          "name": "ReadME.txt",
+          "size_bytes": 677
+        }
+      ],
+      "extension_counts": {
+        ".mid": 4,
+        ".txt": 1
+      },
       "midi_files": [
         {
           "file": "qs_danc1.mid",
@@ -30803,6 +31234,7 @@
           "sysex_count": 32
         }
       ],
+      "syx_files": [],
       "voice_count": 128,
       "request_count": 0,
       "other_sysex_count": 0,
@@ -40010,6 +40442,7 @@
         }
       ],
       "unique_voice_names": 128,
+      "unique_voice_payloads": 128,
       "element_count_distribution": {
         "4": 7,
         "2": 48,
@@ -40019,6 +40452,32 @@
     },
     {
       "archive": "qs_factory_1-4.zip",
+      "entries": [
+        {
+          "name": "qsfacty1.mid",
+          "size_bytes": 13111
+        },
+        {
+          "name": "qsfacty4.mid",
+          "size_bytes": 13121
+        },
+        {
+          "name": "qsfacty3.mid",
+          "size_bytes": 432
+        },
+        {
+          "name": "qsfacty2.mid",
+          "size_bytes": 13119
+        },
+        {
+          "name": "ReadME.txt",
+          "size_bytes": 679
+        }
+      ],
+      "extension_counts": {
+        ".mid": 4,
+        ".txt": 1
+      },
       "midi_files": [
         {
           "file": "qsfacty1.mid",
@@ -40039,6 +40498,7 @@
           "sysex_count": 33
         }
       ],
+      "syx_files": [],
       "voice_count": 64,
       "request_count": 0,
       "other_sysex_count": 2,
@@ -45416,6 +45876,7 @@
       ],
       "error": "not a Standard MIDI File",
       "unique_voice_names": 64,
+      "unique_voice_payloads": 64,
       "element_count_distribution": {
         "3": 22,
         "2": 27,
@@ -45425,6 +45886,36 @@
     },
     {
       "archive": "qs_others.zip",
+      "entries": [
+        {
+          "name": "qs_dbbk.mid",
+          "size_bytes": 13069
+        },
+        {
+          "name": "qs_syhv.mid",
+          "size_bytes": 50754
+        },
+        {
+          "name": "qs_xty.mid",
+          "size_bytes": 50754
+        },
+        {
+          "name": "qs300req.mid",
+          "size_bytes": 52957
+        },
+        {
+          "name": "qs-ov.mid",
+          "size_bytes": 50753
+        },
+        {
+          "name": "ReadME.txt",
+          "size_bytes": 620
+        }
+      ],
+      "extension_counts": {
+        ".mid": 5,
+        ".txt": 1
+      },
       "midi_files": [
         {
           "file": "qs_dbbk.mid",
@@ -45473,6 +45964,7 @@
           "sysex_count": 128
         }
       ],
+      "syx_files": [],
       "voice_count": 544,
       "request_count": 128,
       "other_sysex_count": 1,
@@ -87515,6 +88007,7 @@
         }
       ],
       "unique_voice_names": 424,
+      "unique_voice_payloads": 428,
       "element_count_distribution": {
         "4": 56,
         "2": 202,
@@ -87524,6 +88017,32 @@
     },
     {
       "archive": "qs_syhv_1-4.zip",
+      "entries": [
+        {
+          "name": "qs_syhv4.mid",
+          "size_bytes": 13120
+        },
+        {
+          "name": "qs_syhv3.mid",
+          "size_bytes": 13119
+        },
+        {
+          "name": "qs_syhv2.mid",
+          "size_bytes": 13118
+        },
+        {
+          "name": "qs_syhv1.mid",
+          "size_bytes": 13117
+        },
+        {
+          "name": "ReadME.txt",
+          "size_bytes": 620
+        }
+      ],
+      "extension_counts": {
+        ".mid": 4,
+        ".txt": 1
+      },
       "midi_files": [
         {
           "file": "qs_syhv4.mid",
@@ -87562,6 +88081,7 @@
           "sysex_count": 33
         }
       ],
+      "syx_files": [],
       "voice_count": 128,
       "request_count": 0,
       "other_sysex_count": 4,
@@ -97528,6 +98048,7 @@
         }
       ],
       "unique_voice_names": 128,
+      "unique_voice_payloads": 128,
       "element_count_distribution": {
         "1": 38,
         "2": 60,
@@ -97537,6 +98058,28 @@
     },
     {
       "archive": "qs_vintage2VC_6-8.zip",
+      "entries": [
+        {
+          "name": "qs_vint6.mid",
+          "size_bytes": 13113
+        },
+        {
+          "name": "qs_vint8.mid",
+          "size_bytes": 13114
+        },
+        {
+          "name": "qs_vint7.mid",
+          "size_bytes": 13092
+        },
+        {
+          "name": "ReadME.txt",
+          "size_bytes": 620
+        }
+      ],
+      "extension_counts": {
+        ".mid": 3,
+        ".txt": 1
+      },
       "midi_files": [
         {
           "file": "qs_vint6.mid",
@@ -97566,6 +98109,7 @@
           "sysex_count": 32
         }
       ],
+      "syx_files": [],
       "voice_count": 96,
       "request_count": 0,
       "other_sysex_count": 2,
@@ -105100,6 +105644,7 @@
         }
       ],
       "unique_voice_names": 96,
+      "unique_voice_payloads": 96,
       "element_count_distribution": {
         "1": 28,
         "2": 45,
@@ -105109,6 +105654,32 @@
     },
     {
       "archive": "qs_xstasy_1-4.zip",
+      "entries": [
+        {
+          "name": "qs_xty1.mid",
+          "size_bytes": 13097
+        },
+        {
+          "name": "qs_xty4.mid",
+          "size_bytes": 13120
+        },
+        {
+          "name": "qs_xty3.mid",
+          "size_bytes": 13097
+        },
+        {
+          "name": "qs_xty2.mid",
+          "size_bytes": 13119
+        },
+        {
+          "name": "ReadME.txt",
+          "size_bytes": 620
+        }
+      ],
+      "extension_counts": {
+        ".mid": 4,
+        ".txt": 1
+      },
       "midi_files": [
         {
           "file": "qs_xty1.mid",
@@ -105147,6 +105718,7 @@
           "sysex_count": 33
         }
       ],
+      "syx_files": [],
       "voice_count": 128,
       "request_count": 0,
       "other_sysex_count": 2,
@@ -115412,6 +115984,7 @@
         }
       ],
       "unique_voice_names": 116,
+      "unique_voice_payloads": 116,
       "element_count_distribution": {
         "3": 37,
         "2": 35,
