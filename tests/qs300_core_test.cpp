@@ -239,6 +239,30 @@ int main() {
         if(!result||!result.stream_ended) return EXIT_FAILURE;
     }
     {
+        const std::vector<std::uint8_t> rom(16U,0x40U);
+        qs300::Swp00StreamConfig stream;
+        stream.loop_anchor_address = 0x1000U; // deliberately invalid Wave ROM address
+        stream.format = 0x80U;
+        std::array<std::uint8_t, 16> regs{};
+        regs[6] = 0xFFU; // normal attack mode
+        qs300::Swp00VoiceRuntime voice;
+        voice.configure(stream, regs);
+        voice.key_on();
+        const auto first = voice.next(rom.data(), rom.size(), 0U);
+        if (first || first.fault != qs300::Swp00StreamFault::AddressOutOfRange ||
+            !voice.active())
+            return EXIT_FAILURE;
+
+        for (std::uint32_t i = 1U; i < 10000U && voice.active(); ++i)
+            (void)voice.next(rom.data(), rom.size(), i);
+        if (voice.active())
+            return EXIT_FAILURE;
+
+        voice.clear();
+        if (voice.active())
+            return EXIT_FAILURE;
+    }
+    {
         const std::vector<std::uint8_t> rom(64U,0x40U);
         qs300::Swp00StreamConfig stream; stream.loop_anchor_address=0; stream.loop_samples=8;
         stream.pitch=0x0800; stream.format=0x80;
