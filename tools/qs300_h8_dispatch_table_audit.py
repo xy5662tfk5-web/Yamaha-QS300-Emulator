@@ -21,8 +21,13 @@ ROM_SIZE = 0x80000
 ROM_CRC32 = "ff0ed0f9"
 ROM_SHA1 = "be80b5e7c701db708e435c2c825d562cf20a284e"
 
-# Small, precisely identified windows. Do not infer the start/end of a larger
-# dispatch structure from these fragments alone.
+# Candidate 256-entry block. Its reader is not yet traced; the range is based
+# on the aligned run of in-ROM 32-bit destinations and the adjacent data change.
+TABLE_CANDIDATE_BASE = 0x2F444
+TABLE_CANDIDATE_COUNT = 256
+TABLE_CANDIDATE_END = TABLE_CANDIDATE_BASE + TABLE_CANDIDATE_COUNT * 4
+
+# Small windows are included so the known diagnostic slots remain easy to inspect.
 POINTER_WINDOWS = {
     "candidate_fragment_A": (0x2F618, 6),
     "candidate_fragment_B": (0x2F824, 8),
@@ -111,8 +116,38 @@ def audit(raw: bytes) -> dict:
                 "errors": ["SubCPU ROM fingerprint does not match the audited QS300 image"]}
 
     rom = normalize_h8_words(raw)
+    table_values = [
+        int.from_bytes(rom[address:address + 4], "big")
+        for address in range(TABLE_CANDIDATE_BASE, TABLE_CANDIDATE_END, 4)
+    ]
+    table_counts: dict[int, int] = {}
+    for value in table_values:
+        table_counts[value] = table_counts.get(value, 0) + 1
+    all_table_targets_in_rom = all(0 <= value < len(rom) for value in table_values)
+    if not all_table_targets_in_rom:
+        errors = ["Candidate 256-entry table contains a destination outside the SubCPU ROM"]
+    else:
+        errors = []
+    table_summary = {
+        "candidate_base": f"0x{TABLE_CANDIDATE_BASE:05X}",
+        "entry_count": len(table_values),
+        "entry_width_bytes": 4,
+        "byte_length": TABLE_CANDIDATE_END - TABLE_CANDIDATE_BASE,
+        "end_exclusive": f"0x{TABLE_CANDIDATE_END:05X}",
+        "preceding_32bit_value": f"0x{int.from_bytes(rom[TABLE_CANDIDATE_BASE - 4:TABLE_CANDIDATE_BASE], 'big'):08X}",
+        "all_destinations_inside_subcpu_rom": all_table_targets_in_rom,
+        "distinct_destinations": len(table_counts),
+        "most_frequent_destinations": [
+            {"target": f"0x{value:08X}", "occurrences": count}
+            for value, count in sorted(table_counts.items(), key=lambda item: (-item[1], item[0]))[:10]
+        ],
+        "diagnostic_wrapper_slots_zero_based": {
+            f"0x{target:05X}": [index for index, value in enumerate(table_values) if value == target]
+            for target in (0x1551A, 0x15538)
+        },
+        "following_bytes_after_candidate_span": rom[TABLE_CANDIDATE_END:TABLE_CANDIDATE_END + 16].hex(" "),
+    }
     fragments: dict[str, list[dict[str, object]]] = {}
-    errors: list[str] = []
     for name, (start, count) in POINTER_WINDOWS.items():
         entries = []
         for index in range(count):
@@ -151,6 +186,7 @@ def audit(raw: bytes) -> dict:
         "ok": not errors,
         "rom": fingerprint,
         "normalization": "MAME ROM_LOAD16_WORD_SWAP, independently on the SubCPU chip",
+        "candidate_256_entry_routine_pointer_table": table_summary,
         "candidate_pointer_fragments": fragments,
         "known_diagnostic_wrappers_present_in_pointer_fragments": wrapper_addresses_in_table,
         "direct_call_encoding_scan": {
@@ -159,10 +195,12 @@ def audit(raw: bytes) -> dict:
             "warning": "Raw encoding scan only; not a control-flow graph and not proof of call semantics.",
         },
         "interpretation_boundary": (
-            "The two diagnostic wrapper addresses occur as aligned 32-bit values in candidate "
-            "routine-pointer fragments and their entry signatures match. This supports an "
-            "indirect-dispatch/function-table hypothesis. The table reader, full table bounds, "
-            "index source and dispatch semantics are not established by this audit."
+            "A 256-slot aligned block of 32-bit values at 0x2F444 has all destinations inside "
+            "the SubCPU ROM; the preceding word is 0x000000FF and the bytes after 0x2F844 switch "
+            "to packed non-pointer data. The diagnostic wrappers occupy zero-based slots 118 "
+            "and 119 and their entry signatures match. This strongly supports a routine-pointer "
+            "table hypothesis, but its reader, selector source and dispatch semantics are not "
+            "established by this audit."
         ),
         "errors": errors,
     }
