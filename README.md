@@ -12,7 +12,7 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 - Offline qs300_render_probe utility that writes a deterministic 44.1 kHz stereo WAV for one bank/program/key/velocity selection.
 - A shared SWP00 output-scale helper maps the pre-MEG AWM2 dry accumulator through MAME's `>> 6` and 18-bit DAC scale consistently in both JUCE and the offline WAV probe.
 - JUCE editor embeds the 3D SVG front panel as a vector resource and exposes MIDI Bank Select, Program Change, Cutoff, Resonance, Attack, Release and two assignable host parameters.
-- The plug-in can load the private RuntimeBundle from its editor context menu and route sample-accurate MIDI events through the 32-slot dry renderer.
+- The plug-in can load the private RuntimeBundle from its editor context menu and route sample-accurate MIDI events through the 32-slot dry renderer. Sustain CC64 is tracked per MIDI channel; CC123 releases notes respecting the pedal, while CC120 immediately clears that channel's voices.
 - A separate local ROM loader verifies each original QS300 Main CPU, SubCPU, Wave and optional LCD chip by CRC32 and verifies the assembled H8/Wave region fingerprints.
 - MEG byte register-file model for 64 offset words, 192 constant words and the control byte.
 
