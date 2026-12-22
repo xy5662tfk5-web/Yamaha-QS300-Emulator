@@ -458,6 +458,11 @@ void ReferenceVoiceRenderer::set_program(std::uint8_t bank_msb,
     m_program = static_cast<std::uint8_t>(std::clamp<unsigned>(program, 1U, 128U));
 }
 
+bool ReferenceVoiceRenderer::load_meg_registers(
+    const Swp00MegRegisterFile& registers) noexcept {
+    return m_meg.load_registers(registers);
+}
+
 std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
     const std::array<std::uint8_t, 16>& base,
     std::uint8_t cutoff, std::uint8_t resonance,
@@ -684,8 +689,13 @@ ReferenceRenderFrame ReferenceVoiceRenderer::render_sample() noexcept {
     if (!m_bank.ready())
         return frame;
 
-    std::int64_t left = 0;
-    std::int64_t right = 0;
+    std::int64_t dry_left = 0;
+    std::int64_t dry_right = 0;
+    std::int64_t reverb = 0;
+    std::int64_t chorus_left = 0;
+    std::int64_t chorus_right = 0;
+    std::int64_t variation_left = 0;
+    std::int64_t variation_right = 0;
     const auto& wave = m_bank.wave_rom();
 
     for (std::size_t i = 0; i < m_slots.size(); ++i) {
@@ -701,12 +711,27 @@ ReferenceRenderFrame ReferenceVoiceRenderer::render_sample() noexcept {
         }
         if (result.active)
             frame.active_channels |= (std::uint32_t{1} << static_cast<unsigned>(i));
-        left += result.buses.dry_left;
-        right += result.buses.dry_right;
+        dry_left += result.buses.dry_left;
+        dry_right += result.buses.dry_right;
+        reverb += result.buses.reverb;
+        chorus_left += result.buses.chorus_left;
+        chorus_right += result.buses.chorus_right;
+        variation_left += result.buses.variation_left;
+        variation_right += result.buses.variation_right;
     }
 
-    frame.dry_left = saturate_i32(left);
-    frame.dry_right = saturate_i32(right);
+    Swp00ChannelBus mixed{};
+    mixed.dry_left = saturate_i32(dry_left);
+    mixed.dry_right = saturate_i32(dry_right);
+    mixed.reverb = saturate_i32(reverb);
+    mixed.chorus_left = saturate_i32(chorus_left);
+    mixed.chorus_right = saturate_i32(chorus_right);
+    mixed.variation_left = saturate_i32(variation_left);
+    mixed.variation_right = saturate_i32(variation_right);
+
+    const auto output = m_meg.process(mixed);
+    frame.dry_left = output.left;
+    frame.dry_right = output.right;
     ++m_sample_counter;
     return frame;
 }
@@ -716,6 +741,7 @@ void ReferenceVoiceRenderer::reset() noexcept {
         slot.runtime.trigger_release();
     m_slots = {};
     m_sustain.fill(false);
+    m_meg.reset();
     m_sample_counter = 0;
     m_age_counter = 0;
 }
