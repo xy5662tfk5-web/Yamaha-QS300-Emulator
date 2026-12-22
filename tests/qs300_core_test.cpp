@@ -15,6 +15,7 @@
 #include <string>
 #include <array>
 #include <filesystem>
+#include <cmath>
 
 int main() {
     {
