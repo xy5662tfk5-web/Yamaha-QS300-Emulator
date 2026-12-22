@@ -478,8 +478,9 @@ std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
     registers[0] = static_cast<std::uint8_t>(filter_info >> 8U);
     registers[1] = static_cast<std::uint8_t>(filter_info & 0xFFU);
 
-    // SWP00's attack/release fields are speed controls (larger = faster),
-    // while the editor presents time controls (larger = slower).
+    // 0x26/0x27 are attack speed and starting attenuation. A larger editor
+    // Attack value makes the ramp longer by slowing it and raising its start.
+    // Release is a separate key-off write to 0x28/0x29, not part of this profile.
     registers[6] = static_cast<std::uint8_t>(0x80U | (127U - attack));
     registers[7] = static_cast<std::uint8_t>(
         (static_cast<std::uint32_t>(attack) * 255U + 63U) / 127U);
