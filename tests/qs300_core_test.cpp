@@ -119,7 +119,7 @@ int main() {
         processor.reset();
         qs300::Swp00ChannelBus input{};
         input.dry_left = 123456;
-        input.dry_right = -65432;
+        input.dry_right = -65472;
         input.reverb = 1000;
         input.chorus_left = 2000;
         input.variation_right = 3000;
@@ -137,6 +137,18 @@ int main() {
             return EXIT_FAILURE;
         output = processor.process(input);
         if (output.left != 0 || output.right != 0)
+            return EXIT_FAILURE;
+
+        // With unity dry coefficients and zero effect coefficients, the
+        // firmware register path must preserve the dry accumulator exactly.
+        if (!registers.write_byte(0x37CU, 0x00U) ||
+            !registers.write_byte(0x37DU, 0x80U) ||
+            !registers.write_byte(0x202U, 0x00U) ||
+            !registers.write_byte(0x203U, 0x80U) ||
+            !processor.load_registers(registers))
+            return EXIT_FAILURE;
+        output = processor.process(input);
+        if (output.left != input.dry_left || output.right != input.dry_right)
             return EXIT_FAILURE;
 
         processor.reset();
