@@ -71,8 +71,8 @@ The MEG unit test selects all four Variation branches using dry-unity and zero-w
 ## Remaining work, in priority order
 
 1. Trace the producer-side mailbox interrupt path (`0x40` → `0x14F0` → `0x16F4`) back to its hardware source and decode the queued byte protocol; identify any alternate/indirect writer that can set `0x611F03` to `1` and activate Bank 1.
-2. Resolve the `0x0A4000` PCM16-versus-compressed8 overlap and recover a normal descriptor-to-SWP00 setup path from the SubCPU firmware.
-3. Trace the QS300 Voice/Element/Key/Velocity dispatch and replace provisional community AWM2 profiles with exact firmware-derived register writes. Complete pitch/tuning and velocity-layer interpretation.
+2. Trace the general QS300 Voice/Element/Key/Velocity dispatch and identify the firmware writer path that configures SWP00 slots; replace provisional community AWM2 profiles with firmware-derived register writes.
+3. Complete pitch/tuning normalization, velocity layers and key-range mapping from firmware evidence.
 4. Execute or faithfully reproduce the QS300 Main/Sub H8/3002 control logic, including RAM, inter-CPU latches, interrupts and timers.
 5. Recover a complete runtime MEG image (64 offset words, 192 constant words and control) from firmware data flow/live-state reconstruction; validate actual Reverb, Chorus and all Variation modes against MAME and hardware.
 6. Complete the full 16-sequencer-part + 8-pattern-part model, controller/SysEx behavior, exact voice allocation and factory bank/program mapping.
