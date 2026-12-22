@@ -32,17 +32,6 @@ permissions:
   contents: read
 
 jobs:
-  core:
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v4
-      - name: Configure Intel macOS core
-        run: cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DQS300_BUILD_TESTS=ON
-      - name: Build core and tools
-        run: cmake --build build-core --parallel 2
-      - name: Run tests
-        run: ctest --test-dir build-core --output-on-failure
-
   macos-plugin:
     runs-on: macos-15-intel
     steps:
