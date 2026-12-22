@@ -42,6 +42,16 @@ bool parse_u64(std::string text, std::uint64_t& value) {
     const auto result = std::from_chars(begin, end, value, base);
     return result.ec == std::errc{} && result.ptr == end;
 }
+bool parse_i64(std::string text, std::int64_t& value) {
+    text = trim(std::move(text));
+    if (text.empty()) return false;
+    if (text.front() == '+') text.erase(0, 1);
+    if (text.empty()) return false;
+    const auto* begin = text.data();
+    const auto* end = begin + text.size();
+    const auto result = std::from_chars(begin, end, value, 10);
+    return result.ec == std::errc{} && result.ptr == end;
+}
 std::string ini_value(const std::filesystem::path& path, const std::string& key) {
     std::ifstream in(path);
     std::string line;
@@ -106,10 +116,12 @@ bool parse_voices(const std::filesystem::path& path,
             bank_msb>127 || bank_lsb>127 || program<1 || program>128 || element>3) {
             error = "invalid voice selector/element at voices.psv line " + std::to_string(line_no); return false;
         }
-        std::uint64_t kl=0,kh=0,vl=0,vh=0,rk=0,ft=0,rp=0;
+        std::uint64_t kl=0,kh=0,vl=0,vh=0,rk=0,rp=0;
+        std::int64_t ft=0;
         if (!parse_u64(f[4],kl) || !parse_u64(f[5],kh) || !parse_u64(f[6],vl) ||
-            !parse_u64(f[7],vh) || !parse_u64(f[8],rk) || !parse_u64(f[9],ft) ||
-            !parse_u64(f[10],rp) || kl>kh || kh>127 || vl>vh || vh>127 || rk>127) {
+            !parse_u64(f[7],vh) || !parse_u64(f[8],rk) || !parse_i64(f[9],ft) ||
+            !parse_u64(f[10],rp) || kl>kh || kh>127 || vl>vh || vh>127 ||
+            rk>127 || ft < -32768 || ft > 32767 || rp > 0xFFFFU) {
             error = "invalid key/velocity/root zone at voices.psv line " + std::to_string(line_no); return false;
         }
         const auto sample_it = samples.find(f[11]);
