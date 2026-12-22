@@ -2,6 +2,7 @@
 #include <QS300PanelBinaryData.h>
 
 #include "qs300/firmware_rom_set.hpp"
+#include "qs300/reference_voice_bank.hpp"
 
 #include <array>
 #include <atomic>
@@ -29,7 +30,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameterLayout()
             juce::ParameterID{id, 1}, name, minimum, maximum, initial));
     };
 
-    addInt("bank_msb", "Bank MSB", 0, 127, 0);
+    addInt("bank_msb", "Bank MSB", 0, 127, 127);
     addInt("bank_lsb", "Bank LSB", 0, 127, 0);
     addInt("program", "Program", 0, 127, 0);
     addInt("cutoff", "Cutoff", 0, 127, 64);
@@ -56,8 +57,15 @@ public:
 
     const juce::String getName() const override { return "Yamaha QS300"; }
 
-    void prepareToPlay(double, int) override {}
-    void releaseResources() override {}
+    void prepareToPlay(double sampleRate, int) override
+    {
+        m_sampleRate.store(sampleRate, std::memory_order_relaxed);
+    }
+    void releaseResources() override
+    {
+        if (auto* renderer = m_activeRenderer.load(std::memory_order_acquire))
+            renderer->all_notes_off();
+    }
 
     bool isBusesLayoutSupported(const BusesLayout& layouts) const override
     {
@@ -67,39 +75,69 @@ public:
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) override
     {
         juce::ScopedNoDenormals noDenormals;
+        buffer.clear();
 
-        for (const auto metadata : midi)
+        const int hostBankMsb = integerParameter("bank_msb");
+        const int hostBankLsb = integerParameter("bank_lsb");
+        const int hostProgram = integerParameter("program");
+        if (hostBankMsb != m_lastHostBankMsb.exchange(hostBankMsb, std::memory_order_relaxed))
+            m_selectedBankMsb.store(hostBankMsb, std::memory_order_relaxed);
+        if (hostBankLsb != m_lastHostBankLsb.exchange(hostBankLsb, std::memory_order_relaxed))
+            m_selectedBankLsb.store(hostBankLsb, std::memory_order_relaxed);
+        if (hostProgram != m_lastHostProgram.exchange(hostProgram, std::memory_order_relaxed))
+            m_selectedProgram.store(hostProgram + 1, std::memory_order_relaxed);
+
+        auto* renderer = m_activeRenderer.load(std::memory_order_acquire);
+        if (renderer != nullptr)
         {
-            const auto message = metadata.getMessage();
-            if (message.isNoteOn())
+            updateRendererProgram(*renderer);
+
+            const int sampleCount = buffer.getNumSamples();
+            const auto channels = buffer.getNumChannels();
+            auto* left = channels > 0 ? buffer.getWritePointer(0) : nullptr;
+            auto* right = channels > 1 ? buffer.getWritePointer(1) : nullptr;
+            int rendered = 0;
+
+            const auto renderUntil = [&](int endSample) {
+                if (left == nullptr)
+                {
+                    rendered = endSample;
+                    return;
+                }
+                const auto safeEnd = juce::jlimit(rendered, sampleCount, endSample);
+                for (; rendered < safeEnd; ++rendered)
+                {
+                    const auto frame = renderer->render_sample();
+                    const auto l = juce::jlimit(-1.0f, 1.0f,
+                        static_cast<float>(frame.dry_left) / 32768.0f);
+                    const auto r = juce::jlimit(-1.0f, 1.0f,
+                        static_cast<float>(frame.dry_right) / 32768.0f);
+                    left[rendered] = l;
+                    if (right != nullptr)
+                        right[rendered] = r;
+                }
+            };
+
+            juce::MidiBuffer::Iterator iterator(midi);
+            const juce::uint8* messageData = nullptr;
+            int messageSize = 0;
+            int eventSample = 0;
+            while (iterator.getNextEvent(messageData, messageSize, eventSample))
             {
-                m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
-                m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
-                m_midiEvents.fetch_add(1, std::memory_order_relaxed);
+                const auto position = juce::jlimit(rendered, sampleCount, eventSample);
+                renderUntil(position);
+                const juce::MidiMessage message(messageData, messageSize);
+                handleMidiMessage(message, *renderer);
             }
-            else if (message.isNoteOff())
-            {
-                m_lastMidiNote.store(-1, std::memory_order_relaxed);
-                m_midiEvents.fetch_add(1, std::memory_order_relaxed);
-            }
-            else if (message.isController())
-            {
-                if (message.getControllerNumber() == 0)
-                    setIntegerParameter("bank_msb", message.getControllerValue());
-                else if (message.getControllerNumber() == 32)
-                    setIntegerParameter("bank_lsb", message.getControllerValue());
-            }
-            else if (message.isProgramChange())
-            {
-                setIntegerParameter("program", message.getProgramChangeNumber());
-            }
+            renderUntil(sampleCount);
+        }
+        else
+        {
+            for (const auto metadata : midi)
+                trackMidiWithoutRenderer(metadata.getMessage());
         }
 
-        // The verified ROM set is retained in the processor and its 4-MiB
-        // Wave ROM is ready for the QS300 voice translator. The full H8
-        // command/Voice->SWP00 register path is not yet implemented, so we
-        // deliberately do not synthesize a substitute tone here.
-        buffer.clear();
+        midi.clear();
     }
 
     juce::AudioProcessorEditor* createEditor() override;
@@ -108,7 +146,13 @@ public:
     double getTailLengthSeconds() const override { return 0.0; }
     int getNumPrograms() override { return 128; }
     int getCurrentProgram() override { return integerParameter("program"); }
-    void setCurrentProgram(int index) override { setIntegerParameter("program", juce::jlimit(0, 127, index)); }
+    void setCurrentProgram(int index) override
+    {
+        const auto value = juce::jlimit(0, 127, index);
+        setIntegerParameter("program", value);
+        m_lastHostProgram.store(value, std::memory_order_relaxed);
+        m_selectedProgram.store(value + 1, std::memory_order_relaxed);
+    }
     const juce::String getProgramName(int index) override
     {
         return "Program " + juce::String(juce::jlimit(0, 127, index) + 1).paddedLeft('0', 3);
@@ -124,6 +168,8 @@ public:
         auto tree = parameters.copyState();
         if (m_romPath.isNotEmpty())
             tree.setProperty("qs300RomFolder", m_romPath, nullptr);
+        if (m_runtimeBundlePath.isNotEmpty())
+            tree.setProperty("qs300RuntimeBundleFolder", m_runtimeBundlePath, nullptr);
         if (auto xml = tree.createXml())
             copyXmlToBinary(*xml, destination);
     }
@@ -136,7 +182,9 @@ public:
             if (tree.isValid() && tree.hasType(parameters.state.getType()))
             {
                 m_romPath = tree.getProperty("qs300RomFolder").toString();
+                m_runtimeBundlePath = tree.getProperty("qs300RuntimeBundleFolder").toString();
                 tree.removeProperty("qs300RomFolder", nullptr);
+                tree.removeProperty("qs300RuntimeBundleFolder", nullptr);
                 parameters.replaceState(tree);
             }
         }
@@ -184,6 +232,110 @@ public:
         return ok;
     }
 
+    bool loadReferenceBundle(const juce::File& directory)
+    {
+        auto candidate = std::make_unique<qs300::ReferenceVoiceRenderer>();
+        std::string error;
+        const bool ok = candidate->load_bundle(
+            std::filesystem::path(directory.getFullPathName().toStdString()), error);
+        if (!ok)
+        {
+            m_bundleMessage = juce::String(error);
+            m_bundleState.store(-1, std::memory_order_release);
+            return false;
+        }
+
+        auto* raw = candidate.get();
+        m_rendererHistory.push_back(std::move(candidate));
+        m_activeRenderer.store(raw, std::memory_order_release);
+        m_runtimeBundlePath = directory.getFullPathName();
+        m_bundleMessage = "QS300 community/reference voices loaded. Dry AWM2 only; controls are provisional.";
+        m_bundleState.store(1, std::memory_order_release);
+        return true;
+    }
+
+    void updateRendererProgram(qs300::ReferenceVoiceRenderer& renderer) noexcept
+    {
+        renderer.set_program(
+            static_cast<std::uint8_t>(m_selectedBankMsb.load(std::memory_order_relaxed)),
+            static_cast<std::uint8_t>(m_selectedBankLsb.load(std::memory_order_relaxed)),
+            static_cast<std::uint8_t>(m_selectedProgram.load(std::memory_order_relaxed)));
+    }
+
+    void handleMidiMessage(const juce::MidiMessage& message,
+                           qs300::ReferenceVoiceRenderer& renderer) noexcept
+    {
+        if (message.isNoteOn())
+        {
+            m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
+            m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
+            (void)renderer.note_on(
+                static_cast<std::uint8_t>(message.getChannel() - 1),
+                static_cast<std::uint8_t>(message.getNoteNumber()),
+                static_cast<std::uint8_t>(message.getVelocity()),
+                m_sampleRate.load(std::memory_order_relaxed));
+            m_midiEvents.fetch_add(1, std::memory_order_relaxed);
+        }
+        else if (message.isNoteOff())
+        {
+            renderer.note_off(static_cast<std::uint8_t>(message.getChannel() - 1),
+                              static_cast<std::uint8_t>(message.getNoteNumber()));
+            m_lastMidiNote.store(-1, std::memory_order_relaxed);
+            m_midiEvents.fetch_add(1, std::memory_order_relaxed);
+        }
+        else if (message.isController())
+        {
+            if (message.getControllerNumber() == 0)
+                m_selectedBankMsb.store(message.getControllerValue(), std::memory_order_relaxed);
+            else if (message.getControllerNumber() == 32)
+                m_selectedBankLsb.store(message.getControllerValue(), std::memory_order_relaxed);
+            updateRendererProgram(renderer);
+        }
+        else if (message.isProgramChange())
+        {
+            const auto program = juce::jlimit(1, 128,
+                message.getProgramChangeNumber() + 1);
+            m_selectedProgram.store(program, std::memory_order_relaxed);
+            updateRendererProgram(renderer);
+        }
+        else if (message.isAllNotesOff() || message.isAllSoundOff())
+        {
+            renderer.all_notes_off(static_cast<int>(message.getChannel() - 1));
+        }
+    }
+
+    void trackMidiWithoutRenderer(const juce::MidiMessage& message) noexcept
+    {
+        if (message.isNoteOn())
+        {
+            m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
+            m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
+            m_midiEvents.fetch_add(1, std::memory_order_relaxed);
+        }
+        else if (message.isNoteOff())
+        {
+            m_lastMidiNote.store(-1, std::memory_order_relaxed);
+            m_midiEvents.fetch_add(1, std::memory_order_relaxed);
+        }
+        else if (message.isController())
+        {
+            if (message.getControllerNumber() == 0)
+                m_selectedBankMsb.store(message.getControllerValue(), std::memory_order_relaxed);
+            else if (message.getControllerNumber() == 32)
+                m_selectedBankLsb.store(message.getControllerValue(), std::memory_order_relaxed);
+        }
+        else if (message.isProgramChange())
+        {
+            m_selectedProgram.store(message.getProgramChangeNumber() + 1,
+                                    std::memory_order_relaxed);
+        }
+    }
+
+    int bundleState() const noexcept { return m_bundleState.load(std::memory_order_acquire); }
+    juce::String bundleMessage() const { return m_bundleMessage; }
+    juce::String runtimeBundleFolder() const { return m_runtimeBundlePath; }
+    int selectedProgram() const noexcept { return m_selectedProgram.load(std::memory_order_relaxed); }
+
     int romState() const noexcept { return m_romState.load(std::memory_order_acquire); }
     juce::String romMessage() const { return m_romMessage; }
     juce::String romFolder() const { return m_romPath; }
@@ -193,12 +345,24 @@ public:
 
 private:
     qs300::FirmwareRomSet m_roms;
-    std::atomic<int> m_romState{0}; // 0 = not loaded, 1 = verified, -1 = validation error
+    std::vector<std::unique_ptr<qs300::ReferenceVoiceRenderer>> m_rendererHistory;
+    std::atomic<qs300::ReferenceVoiceRenderer*> m_activeRenderer{nullptr};
+    std::atomic<double> m_sampleRate{44100.0};
+    std::atomic<int> m_bundleState{0};
+    std::atomic<int> m_selectedBankMsb{127};
+    std::atomic<int> m_selectedBankLsb{0};
+    std::atomic<int> m_selectedProgram{1};
+    std::atomic<int> m_lastHostBankMsb{127};
+    std::atomic<int> m_lastHostBankLsb{0};
+    std::atomic<int> m_lastHostProgram{0};
+    std::atomic<int> m_romState{0};
     std::atomic<int> m_lastMidiNote{-1};
     std::atomic<int> m_lastVelocity{0};
     std::atomic<std::uint32_t> m_midiEvents{0};
     juce::String m_romMessage{"ROM SET NOT LOADED"};
+    juce::String m_bundleMessage{"REFERENCE VOICE BUNDLE NOT LOADED"};
     juce::String m_romPath;
+    juce::String m_runtimeBundlePath;
 };
 
 class QS300Editor final : public juce::AudioProcessorEditor
@@ -350,16 +514,20 @@ private:
                    juce::Justification::left, false);
 
         juce::String line;
-        if (processor.romState() == 1)
-            line = "ROM LOADED - CHECKSUMS PENDING";
+        if (processor.bundleState() == 1)
+            line = "REFERENCE VOICES READY - DRY AWM2";
+        else if (processor.bundleState() < 0)
+            line = "BUNDLE ERROR - CHECK FOLDER";
+        else if (processor.romState() == 1)
+            line = "QS300 ROM CHIPS HASH VERIFIED";
         else if (processor.romState() < 0)
             line = "ROM ERROR - CHECK FOLDER";
         else
-            line = "LOAD ORIGINAL QS300 ROM SET";
+            line = "LOAD QS300 RUNTIME BUNDLE";
 
         if (processor.lastMidiNote() >= 0)
             line = "MIDI NOTE " + juce::String(processor.lastMidiNote())
-                + "  PROG " + juce::String(processor.integerParameter("program") + 1).paddedLeft('0', 3);
+                + "  PROG " + juce::String(processor.selectedProgram()).paddedLeft('0', 3);
 
         g.setFont(juce::Font(juce::FontOptions(2.25f * sy)));
         g.drawFittedText(line, mapRect(270.0f, 59.0f, 57.5f, 6.0f),
@@ -369,10 +537,13 @@ private:
     void showPanelMenu()
     {
         juce::PopupMenu menu;
-        menu.addItem(1, "Load QS300 firmware ROM folder...");
-        menu.addItem(2, "Show ROM validation status");
+        menu.addItem(1, "Load experimental QS300 RuntimeBundle...");
+        menu.addItem(2, "Show RuntimeBundle status");
         menu.addSeparator();
-        menu.addItem(3, "Reset program to 001");
+        menu.addItem(3, "Load QS300 firmware ROM folder...");
+        menu.addItem(4, "Show ROM validation status");
+        menu.addSeparator();
+        menu.addItem(5, "Reset program to 001");
 
         juce::Component::SafePointer<QS300Editor> safeThis(this);
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this),
@@ -380,13 +551,46 @@ private:
                 if (safeThis == nullptr)
                     return;
                 if (result == 1)
-                    safeThis->chooseFirmwareFolder();
+                    safeThis->chooseRuntimeBundleFolder();
                 else if (result == 2)
-                    safeThis->showRomStatus();
+                    safeThis->showBundleStatus();
                 else if (result == 3)
-                    safeThis->processor.setIntegerParameter("program", 0);
+                    safeThis->chooseFirmwareFolder();
+                else if (result == 4)
+                    safeThis->showRomStatus();
+                else if (result == 5)
+                    safeThis->processor.setCurrentProgram(0);
                 safeThis->repaint();
             });
+    }
+
+    void chooseRuntimeBundleFolder()
+    {
+        chooser = std::make_unique<juce::FileChooser>(
+            "Select the extracted QS300 RuntimeBundle folder (runtime.ini, wave1.bin, samples.psv, voices.psv)",
+            processor.runtimeBundleFolder().isNotEmpty()
+                ? juce::File(processor.runtimeBundleFolder())
+                : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
+            "*");
+        juce::Component::SafePointer<QS300Editor> safeThis(this);
+        chooser->launchAsync(
+            juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+            [safeThis](const juce::FileChooser& fileChooser) {
+                if (safeThis == nullptr)
+                    return;
+                const auto folder = fileChooser.getResult();
+                if (folder.isDirectory() && !safeThis->processor.loadReferenceBundle(folder))
+                    safeThis->showBundleStatus();
+                safeThis->repaint();
+            });
+    }
+
+    void showBundleStatus()
+    {
+        juce::AlertWindow::showMessageBoxAsync(
+            processor.bundleState() == 1 ? juce::MessageBoxIconType::InfoIcon
+                                         : juce::MessageBoxIconType::WarningIcon,
+            "QS300 RuntimeBundle status", processor.bundleMessage());
     }
 
     void chooseFirmwareFolder()
