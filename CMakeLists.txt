@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(YamahaQS300Emulator VERSION 0.2.0 LANGUAGES CXX)
+project(YamahaQS300Emulator VERSION 0.2.0 LANGUAGES C CXX)
 
 option(QS300_BUILD_TESTS "Build QS300 core tests" ON)
 option(QS300_BUILD_JUCE_PLUGIN "Build AU/VST3/Standalone front panel (requires network for JUCE)" OFF)
