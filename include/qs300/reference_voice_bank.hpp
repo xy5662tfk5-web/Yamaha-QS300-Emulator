@@ -164,6 +164,8 @@ private:
     std::uint8_t m_attack{0};
     std::uint8_t m_release{64};
     std::array<bool, 16> m_sustain{};
+    std::array<std::uint16_t, 1201> m_firmware_pitch_curve{};
+    bool m_firmware_pitch_curve_ready{};
     std::uint32_t m_sample_counter{};
     std::uint32_t m_age_counter{};
 };
