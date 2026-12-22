@@ -75,10 +75,8 @@ Swp00MegProcessor::s32 Swp00MegProcessor::arithmetic_shift_right(
 }
 
 Swp00MegProcessor::s32 Swp00MegProcessor::rext(int reg) const noexcept {
-    s32 value = static_cast<s32>(m_const[static_cast<std::size_t>(reg)] & 0x03FFU);
-    if (value > 0x0200)
-        value = static_cast<s32>(static_cast<std::uint32_t>(value) | 0xFFFFFC00U);
-    return value;
+    const s32 value = static_cast<s32>(m_const[static_cast<std::size_t>(reg)] & 0x03FFU);
+    return value > 0x0200 ? value - 0x0400 : value;
 }
 
 Swp00MegProcessor::s32 Swp00MegProcessor::m7v(s32 value, s32 mult) noexcept {
