@@ -66,43 +66,47 @@ This second block:
 
 This establishes that the firmware contains table-driven SWP00 setup. It does **not** yet prove the final Voice/Element/Key/Velocity-to-register mapping or identify a factory voice. Keep those interpretations provisional until the calling path and table structures are traced.
 
-## Reused channel-0 SWP00 sample routine at 0x015556
+## Reused channel-0 SWP00 diagnostic tone routine at 0x015556
 
-A second, more specific register sequence was found in the SubCPU ROM. Two nearby wrapper routines set the channel-0 pan register to opposite extremes and branch to the same sample setup routine:
+A channel-0 diagnostic sample path is reached through two indirect-dispatch entries. Its left/right wrappers set the pan register to opposite extremes and call the same setup routine:
 
-- At `0x01551A`, the wrapper writes `0x0F` to SWP00 pan register `0x2005C1`, then executes `BSR` at `0x01552A` to `0x015556`.
-- At `0x015538`, the wrapper writes `0xF0` to `0x2005C1`, then executes `BSR` at `0x015548` to `0x015556`.
+- At `0x01551A`, the wrapper writes `0x0F` to channel-0 pan register `0x5C1`, then branches to `0x015556`.
+- At `0x015538`, the wrapper writes `0xF0` to channel-0 pan register `0x5C1`, then branches to `0x015556`.
+- The normalized H8 code window `0x1551A–0x15556` has SHA-1 `0b088c4e709b474b765c1f87a306893abc873c33`; the shared setup window `0x15556–0x1563A` has SHA-1 `e7c63bee23fee44bb01ec6aa07a2cfa23b7ae589`.
 
-The common routine at `0x015556` calls two firmware helpers (`0x02A3EC` and `0x00508C`), loads the SWP00 base `0x00200000`, and programs channel 0 as follows. Addresses below are SubCPU addresses; the offsets in the middle column are relative to SWP00 base.
+The common routine writes the stream registers and copies eight parameter bytes from the ROM table beginning at `0x03F74C`. The individual H8 `MOV.B` load/store instruction pairs were checked at their exact program counters by `tools/qs300_h8_sample_test_audit.py`:
 
-| SWP00 offset | MAME register group | Value / source |
-|---:|---|---|
-| `0x481`, `0x480`, `0x441` | LFO FMod, LFO speed, LFO LAMod | `0x00` |
-| `0x400`, `0x401` | LPF info bytes | `0x27`, `0xFF` |
-| `0x440` | LPF speed | `0x7F` |
-| `0x4C0`, `0x4C1` | Attack speed / level | `0xFF`, `0x00` |
-| `0x500`, `0x501` | Decay speed / level | `0x00`, `0x00` |
-| `0x540`, `0x541` | Reverb / dry send | `0xFF`, `0x00` |
-| `0x580`, `0x581` | Chorus / variation send | `0xFF`, `0xFF` |
-| `0x5C0` | Global level | `0x00` |
-| `0x680`, `0x681` | Pitch word | `0x08`, `0x00` (`0x0800`) |
-| `0x100`, `0x101` | Initial phase | `0x80`, `0x00` (`0x8000`) |
-| `0x140`, `0x141` | Start samples before loop | table bytes `0x03F74C`, `0x03F74D` = `0x0001` |
-| `0x6C0`, `0x6C1` | Loop sample count | table bytes `0x03F74F`, `0x03F750` = `0x07ED` |
-| `0x600` | Sample format/control | table byte `0x03F754` = `0x00` |
-| `0x601`, `0x640`, `0x641` | Sample address, high to low | table bytes `0x03F751`, `0x03F752`, `0x03F753` = `0x0A4000` |
+| Table byte | Value | SWP00 channel-0 register | Meaning |
+|---:|---:|---:|---|
+| `0x03F74C` | `0x00` | `0x140` | Start samples before loop, high byte |
+| `0x03F74D` | `0x00` | `0x141` | Start samples before loop, low byte |
+| `0x03F74F` | `0x01` | `0x6C0` | Loop sample count, high byte |
+| `0x03F750` | `0xB9` | `0x6C1` | Loop sample count, low byte |
+| `0x03F754` | `0x40` | `0x600` | Stream format: packed PCM12 |
+| `0x03F751` | `0x07` | `0x601` | Sample address, high byte |
+| `0x03F752` | `0xED` | `0x640` | Sample address, middle byte |
+| `0x03F753` | `0x0A` | `0x641` | Sample address, low byte |
 
-The routine then clears key-on group registers `0x08`, `0x09`, and `0x0A`, writes `0x01` to `0x0B`, and calls the SWP00 synchronization/helper routine at `0x02A3CA`. In the MAME SWP00 map, that final write keys on channel 0. The two wrappers therefore set left- or right-extreme pan before invoking the same single-channel sample path. They conditionally call a later helper at `0x01563A`; that helper writes `0xFE` to channel-0 decay speed, `0xFF` to decay level, and `0xFF` to global level.
+The SWP00 register map in MAME confirms the byte ordering: `0x601`, `0x640`, and `0x641` update the 24-bit sample address from high to low; format mode is `format >> 6`, where `1` is packed PCM12. Thus the actual diagnostic setup is:
 
-### What this does and does not establish
+- Wave ROM address: `0x07ED0A`
+- Format control: `0x40` (packed PCM12)
+- Samples before loop: `0x0000`
+- Loop length: `0x01B9` = 441 samples
+- Pitch word: `0x0800`
+- Initial phase: `0x8000`
 
-This is strong evidence for a **single-channel AWM2 sample / pan test path** in the firmware. It is not evidence of a factory musical voice or of the general Voice/Element/Key/Velocity translator. Direct callsites to the two pan wrappers themselves have not yet been located; their outer dispatch may be indirect or the routines may be reserved for a diagnostic path.
+The eight table transfers and the complete 228-byte setup routine were verified against the supplied SubCPU ROM. The two Wave ROM chips also match MAME individually and assemble to the expected 4-MiB region. Decoding the 441 samples at `0x07ED0A` with MAME's packed-PCM12 algorithm gives peak magnitude 32768, RMS 23170.537, and a dominant DFT component at 1 kHz when rendered at 44.1 kHz with pitch `0x0800`. This identifies the routine as a left/right-pan diagnostic 1-kHz tone test.
 
-There is also an important data-model conflict to preserve rather than hide: under the MAME register model, format byte `0x00` selects PCM16 and sample address `0x0A4000` is used directly. However, the private descriptor-derived `samples.psv` catalog records a compressed8 descriptor (`qs300-sample-0183-ao0000`) spanning `0x09F9C9–0x0A92CD`, which contains address `0x0A4000`. Thus this test reads a raw 16-bit interpretation from inside an address range catalogued as compressed8. It may be a deliberate diagnostic raw-ROM read; it must not be converted into a normal AWM2 sample descriptor without further proof.
+**Correction to the earlier analysis:** the previous claim that this routine read PCM16 at `0x0A4000` with a `0x07ED` loop was incorrect. Those values do not match the verified H8 load/store instructions and table bytes. The verified diagnostic sample is at `0x07ED0A`, in packed PCM12 mode, with a 441-sample loop. Therefore the claimed overlap with community descriptor `0183` (compressed8 span beginning at `0x09F9C9`) is not established and must be removed from sound-engine decisions. Do not reinterpret descriptor `0183` based on this diagnostic routine: it is a separate test path, not the general factory Voice/Element/Key/Velocity translator.
 
-A separate raw-data probe of the 2,030 PCM16 words beginning at `0x0A3FFE` (one pre-loop sample plus the `0x07ED` loop) has a broad dominant spectral peak near 1.52 kHz. This is consistent with a short test sound, but it is not a captured output from a QS300 and does not prove the audible hardware signal. With the MAME pitch formula, pitch word `0x0800` advances by one sample per 44.1-kHz output frame; the loop interval is about 46 ms.
+The later helper at `0x01563A` modifies channel-0 decay/global-level registers for its release behavior. This routine is useful as a verified SWP00 register-programming example, but it does not by itself reveal the factory musical voice mapping.
 
-A different code block at `0x009518` still has no direct absolute `JSR/JMP` or relative `BSR8/BSR16` reference found in the scanned SubCPU ROM. Its inverse-copy and 32-slot writes remain a separate candidate initialization/test block; indirect dispatch has not been excluded. Do not conflate it with the directly linked `0x015556` channel-0 sample routine.
+Reproduce the check locally:
+
+```sh
+python3 tools/qs300_h8_sample_test_audit.py /path/to/qs300.zip
+```
 
 ## Two 128-entry indirect-dispatch tables
 
