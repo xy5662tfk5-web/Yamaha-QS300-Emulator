@@ -122,7 +122,7 @@ The SubCPU startup code also polls its H8 status register at `0xfffff6` and read
 
 ## MEG implication
 
-MAME's `src/devices/sound/swp00.cpp` contains an implementation of the SWP00 AWM2 path **and** the MEG effects processing. Its source comments describe the MEG as an internal fixed program with 192 steps and four selectable variation variants; MAME documents that internal program as not directly dumpable and implements a re-creation. The current QS300 project has only the MEG register-file mirror, not this audio-processing code. Therefore, a full MEG reference implementation is available to port, but it is not yet part of this repository's renderer. Preserve the MAME BSD-3-Clause license if code is adapted.
+MAME's `src/devices/sound/swp00.cpp` contains the SWP00 AWM2 path and a re-creation of the internal MEG effects program. Its comments describe 192 steps and four selectable Variation variants. The project has now ported this MEG post-AWM2 path (Variation, Chorus, Reverb, delay memories and fixed-point LFO processing) under the MAME BSD-3-Clause license. The port is connected to the reference renderer, but stays bypassed until the exact runtime 64 offset words, 192 constant words and control byte are recovered and loaded. This is a DSP implementation milestone, not a recovered factory effects preset.
 
 ## Next reverse-engineering steps
 
@@ -130,5 +130,5 @@ MAME's `src/devices/sound/swp00.cpp` contains an implementation of the SWP00 AWM
 - Classify the SubCPU ROM tables referenced during SWP00 setup and separate defaults from per-voice data.
 - Resolve the SWP00 register fields for sample format/address/start/loop/pitch, envelopes, filter, LFO and routing.
 - Trace the H8 pitch/tuning accumulator and the conversion into the SWP00 pitch word.
-- Port the complete SWP00 path, including MEG, behind a QS300-specific adapter; then validate one dry voice before enabling effects.
+- Recover the complete MEG runtime register image from SubCPU/RAM traces, validate the candidate ROM-record word ordering, and enable the already-ported DSP only with verified coefficients.
 - Keep all ROM images and private extracted tables outside Git.
