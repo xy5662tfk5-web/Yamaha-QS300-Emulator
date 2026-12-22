@@ -30,7 +30,7 @@ public:
 
     void clear() noexcept;
     void key_on() noexcept;
-    void trigger_release() noexcept;
+    void trigger_release(std::uint8_t release_speed = 0xE0U) noexcept;
     bool active() const noexcept;
 
     // SWP00 AWM2 channel registers 0x20..0x2f.
