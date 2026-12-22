@@ -62,3 +62,11 @@ It deliberately does not assign pool Elements to Voices. The next reverse-engine
 - `tools/qs300_native_disk_file_audit.py`
 - `reports/qs300_native_disk_file_inventory.json`
 - C++ reader: `include/qs300/q3v_bank_image.hpp`, `src/q3v_bank_image.cpp`
+
+## Improved SysEx-assisted cross-check (2026-12-23)
+
+The reverse audit now deduplicates MIDI dumps by their 381-byte Voice payload hash and evaluates every unique payload variant sharing a Q3V Common block. For each Q3V slot it reports the variant with the largest number of active 80-byte Element records found exactly on 80-byte boundaries in the 280-record pool. The report keeps the candidate pool slot list for every exact byte match, including duplicates.
+
+This corrects a limitation of the first probe: it iterated over every MIDI dump, including repeated payloads and alternate payload variants with the same Common block, and it reported a miss for an early variant even when a later variant for that same Common block matched the pool. On the locally available User Voice MIDI corpus, the EIGVOICE bank has an exact Common match for all 128 slots and the best-matching payload variant accounts for all 270 active Elements (270/270). The repository-wide audit will refresh this metric against the complete ZIP corpus.
+
+This remains a **content match**, not a recovery of the Q3V's physical pointer encoding. Where an identical 80-byte Element occurs in multiple pool slots, the exact sample/parameter content is known but the original slot identity remains ambiguous. The 16-byte extension and 3-byte trailer are retained in the per-slot report but remain semantically undecoded.
