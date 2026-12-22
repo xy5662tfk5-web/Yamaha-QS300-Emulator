@@ -145,7 +145,7 @@ public:
 
     double getTailLengthSeconds() const override { return 0.0; }
     int getNumPrograms() override { return 128; }
-    int getCurrentProgram() override { return integerParameter("program"); }
+    int getCurrentProgram() override { return m_selectedProgram.load(std::memory_order_relaxed) - 1; }
     void setCurrentProgram(int index) override
     {
         const auto value = juce::jlimit(0, 127, index);
