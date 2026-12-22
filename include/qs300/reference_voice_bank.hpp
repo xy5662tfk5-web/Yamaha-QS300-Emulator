@@ -138,9 +138,9 @@ private:
     std::uint8_t m_bank_lsb{};
     std::uint8_t m_program{1};
     std::uint8_t m_cutoff{127};
-    std::uint8_t m_resonance{16};
-    std::uint8_t m_attack{127};
-    std::uint8_t m_release{3};
+    std::uint8_t m_resonance{111};
+    std::uint8_t m_attack{0};
+    std::uint8_t m_release{124};
     std::uint32_t m_sample_counter{};
     std::uint32_t m_age_counter{};
 };
