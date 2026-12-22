@@ -121,6 +121,14 @@ public:
     void all_notes_off(int midi_channel = -1) noexcept;
     void all_sound_off(int midi_channel = -1) noexcept;
 
+    // Load the 1,201-word pitch mantissa curve from the normalized SubCPU ROM
+    // returned by a successfully verified FirmwareRomSet.
+    bool load_firmware_pitch_curve(const std::vector<std::uint8_t>& normalized_sub_cpu,
+                                  std::string& error);
+    bool firmware_pitch_curve_ready() const noexcept { return m_firmware_pitch_curve_ready; }
+    std::uint16_t transpose_pitch_word_from_firmware(std::uint16_t root_pitch_word,
+                                                      double cents) const noexcept;
+
     ReferenceRenderFrame render_sample() noexcept;
     void reset() noexcept;
 
