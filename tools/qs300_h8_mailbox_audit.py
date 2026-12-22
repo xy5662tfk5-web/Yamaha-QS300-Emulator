@@ -29,6 +29,35 @@ MAIN_WRITER_SITES = {
     0x00FA5C: bytes.fromhex("6a ac 00 42 00 00"),
 }
 
+# Two independent byte-send loops. Each polls the H8 status byte at 0xFFFFD3
+# (bit 6) before moving the next byte to the MainCPU->SubCPU latch.
+MAIN_SENDER_WINDOWS = {
+    "buffer_sender_er5": (
+        0x00F61C,
+        bytes.fromhex(
+            "5e 0f af 1a 0f 85 0d 16 79 00 00 05 5e 00 1b 78 "
+            "40 16 6a 2c 00 ff ff d3 73 6c 46 f6 68 5c 6a ac "
+            "00 42 00 00 1b 56 0b 75 0d 66 46 e6"
+        ),
+    ),
+    "buffer_sender_er6": (
+        0x00FA46,
+        bytes.fromhex(
+            "7a 06 00 60 37 d0 40 22 6a 2c 00 ff ff d3 73 6c "
+            "46 f6 68 6c 6a ac 00 42 00 00 6b 24 00 60 39 dc "
+            "1b 54 6b a4 00 60 39 dc 0b 76"
+        ),
+    ),
+}
+
+# Three verified MainCPU call sites prepare a 4-byte buffer at 0x6042C0
+# and pass its address and length to the sender routine at 0x00F61C.
+MAIN_PACKET_CALLERS = {
+    0x003BD8: bytes.fromhex("79 01 00 04 7a 00 00 60 42 c0 5e 00 f6 1c"),
+    0x003C06: bytes.fromhex("79 01 00 04 7a 00 00 60 42 c0 5e 00 f6 1c"),
+    0x003C34: bytes.fromhex("79 01 00 04 7a 00 00 60 42 c0 5e 00 f6 1c"),
+}
+
 SUBCPU_SITES = {
     "mailbox_vector": (0x00040, bytes.fromhex("00 00 14 f0")),
     "mailbox_latch_read": (0x0150C, bytes.fromhex("6a 28 00 40 00 00")),
@@ -120,6 +149,38 @@ def audit(source: Path) -> dict:
             "instruction": "MOV.B from an H8 byte register to absolute MainCPU address 0x420000",
         })
 
+    sender_windows = {}
+    for name, (pc, expected) in MAIN_SENDER_WINDOWS.items():
+        actual = main[pc:pc + len(expected)]
+        ok = actual == expected
+        if not ok:
+            errors.append(f"MainCPU {name} byte-send window mismatch at 0x{pc:06X}")
+        sender_windows[name] = {
+            "pc": f"0x{pc:06X}",
+            "length_bytes": len(expected),
+            "sha1": hashlib.sha1(actual).hexdigest(),
+            "matches_expected": ok,
+            "behavior": (
+                "polls H8 status address 0xFFFFD3 bit 6, reads the next buffer byte, "
+                "writes it to mailbox 0x420000 and updates the transfer pointer/counter"
+            ),
+        }
+
+    packet_callers = []
+    for pc, expected in MAIN_PACKET_CALLERS.items():
+        actual = main[pc:pc + len(expected)]
+        ok = actual == expected
+        if not ok:
+            errors.append(f"MainCPU packet-buffer sender call mismatch at 0x{pc:06X}")
+        packet_callers.append({
+            "pc": f"0x{pc:06X}",
+            "bytes": actual.hex(" "),
+            "matches_expected": ok,
+            "buffer_address": "0x006042C0",
+            "length_argument": 4,
+            "sender_target": "0x00F61C",
+        })
+
     all_main_writes = scan_movb_abs32_writes(main, MAINCPU_MAILBOX)
     sub_flag_writes = scan_movb_abs32_writes(sub, BANK_FLAG)
     if not sub_flag_writes or sub_flag_writes[0]["pc"] != "0x00024A6" or len(sub_flag_writes) != 1:
@@ -150,6 +211,14 @@ def audit(source: Path) -> dict:
         "maincpu_to_subcpu_latch": {
             "maincpu_address": "0x420000",
             "verified_byte_store_sites": main_sites,
+            "verified_buffer_sender_loops": sender_windows,
+            "verified_packet_buffer_callers": packet_callers,
+            "transfer_protocol": (
+                "The two verified send loops wait for the mailbox-ready status bit before each byte. "
+                "They load a byte from a RAM buffer and write it to 0x420000. Three verified callers "
+                "pass the 4-byte buffer at 0x6042C0 to sender 0xF61C. The command meaning of the "
+                "payload bytes is not decoded by this audit."
+            ),
             "aligned_absolute_MOVB_store_scan_count": len(all_main_writes),
             "scan_examples": all_main_writes[:16],
             "subcpu_latch_address": "0x400000",
