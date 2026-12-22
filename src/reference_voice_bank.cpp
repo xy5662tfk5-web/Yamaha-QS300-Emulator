@@ -580,6 +580,8 @@ std::uint16_t ReferenceVoiceRenderer::transpose_pitch_word(
     return static_cast<std::uint16_t>((exponent_bits << 12U) | normalized_mantissa);
 }
 
+// QS300 firmware stores one mantissa coefficient per cent across a 1-octave curve.
+// Keep the extracted ROM words in the renderer instead of substituting a generic table.
 bool ReferenceVoiceRenderer::load_firmware_pitch_curve(
     const std::vector<std::uint8_t>& normalized_sub_cpu, std::string& error) {
     constexpr std::size_t table_address = 0x2D99AU;
