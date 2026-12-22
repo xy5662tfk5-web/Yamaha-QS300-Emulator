@@ -23,6 +23,9 @@ NORMALIZED_SHA256 = "3db13b212eb1dc412343ed350a4fdec7af0c5661b7ef000bddff6c3feb7
 TABLE_ADDRESS = 0x2D99A
 TABLE_ENTRIES = 1201
 TABLE_SHA256 = "827a7952c5ae7f22cdcd0c6e2c8ee6be13ad1ca68014796f257d8d1a4a60cac8"
+PITCH_ROUTINE_RANGE = (0x09B14, 0x09B88)
+PITCH_ROUTINE_SHA1 = "deb7ce68510bf61433c1f915c0a43b7007cbcb95"
+PITCH_RESULT_STORE = bytes.fromhex("6b a0 00 61 1f c0")
 CALL_SITES = [
     {"pc": 0x0996A, "bytes": bytes.fromhex("5c 00 01 a6"), "kind": "BSR rel16", "target": 0x09B14},
     {"pc": 0x0B388, "bytes": bytes.fromhex("5e 00 9b 14"), "kind": "JSR abs24", "target": 0x09B14},
@@ -96,6 +99,16 @@ def audit(source: Path) -> dict:
     if not curve_ok:
         errors.append("Pitch table values do not match the verified 0..1200-cent curve")
 
+    routine_start, routine_end = PITCH_ROUTINE_RANGE
+    pitch_routine = normalized[routine_start:routine_end]
+    pitch_routine_sha1 = hashlib.sha1(pitch_routine).hexdigest()
+    pitch_routine_ok = (
+        len(pitch_routine) == routine_end - routine_start
+        and pitch_routine_sha1 == PITCH_ROUTINE_SHA1
+    )
+    if not pitch_routine_ok:
+        errors.append("Pitch routine code-window SHA-1/length mismatch")
+
     call_results = []
     for item in CALL_SITES:
         pc = item["pc"]
@@ -107,12 +120,21 @@ def audit(source: Path) -> dict:
         elif item["kind"] == "JSR abs24" and len(actual) == 4:
             decoded_target = int.from_bytes(actual[1:4], "big")
         ok = actual == item["bytes"] and decoded_target == item["target"]
+        store_pc = pc + 4
+        store_actual = normalized[store_pc:store_pc + len(PITCH_RESULT_STORE)]
+        store_ok = store_actual == PITCH_RESULT_STORE
         if not ok:
             errors.append(f"Pitch routine call-site mismatch at 0x{pc:05X}")
+        if not store_ok:
+            errors.append(f"Pitch result store to 0x611FC0 mismatch after call at 0x{pc:05X}")
         call_results.append({
             "pc": f"0x{pc:05X}", "kind": item["kind"], "bytes": actual.hex(" "),
             "target": f"0x{decoded_target:05X}" if decoded_target is not None else None,
             "expected_target": f"0x{item['target']:05X}", "matches": ok,
+            "result_store_pc": f"0x{store_pc:05X}",
+            "result_store_bytes": store_actual.hex(" "),
+            "result_stored_to_ram": "0x00611FC0 (16-bit pitch shadow)",
+            "result_store_matches": store_ok,
         })
 
     read_pc = TABLE_READ["pc"]
@@ -139,16 +161,30 @@ def audit(source: Path) -> dict:
             "all_values_match_curve": curve_ok, "examples": examples, "mismatches": mismatches,
         },
         "firmware_references": {
-            "routine_entry": "0x09B14", "call_sites": call_results,
+            "routine_entry": "0x09B14",
+            "routine_code_window": {
+                "range": f"0x{routine_start:05X}..0x{routine_end:05X}",
+                "length_bytes": len(pitch_routine),
+                "sha1": pitch_routine_sha1,
+                "matches": pitch_routine_ok,
+            },
+            "call_sites": call_results,
+            "pitch_to_swp00_shadow_chain": (
+                "Both verified callers store the pitch routine's R0 result as a 16-bit word "
+                "at RAM 0x611FC0; the verified parameter-writer block later copies "
+                "0x611FC0/0x611FC1 to SWP00 pitch registers 0x680/0x681."
+            ),
             "indexed_table_read": {
                 "pc": f"0x{read_pc:05X}", "bytes": actual_read.hex(" "),
                 "decoded": TABLE_READ["description"], "matches": read_ok,
             },
         },
         "scope_note": (
-            "The pitch mantissa lookup bytes and their call/read signatures are verified. "
-            "This audit does not claim that every branch and register transformation in "
-            "the H8 pitch routine has been fully reconstructed."
+            "The 1,201 pitch mantissa entries, pitch routine code window, two call sites, "
+            "indexed table read, and two result stores to RAM 0x611FC0 are verified. "
+            "The downstream RAM-shadow-to-SWP00 pitch-register copy is separately verified. "
+            "This still does not claim that every branch/register transformation in the H8 "
+            "pitch routine or the upstream pitch-input semantics have been fully reconstructed."
         ),
         "errors": errors,
     }
