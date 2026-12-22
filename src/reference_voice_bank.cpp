@@ -240,6 +240,7 @@ bool load_samples(const std::filesystem::path& path,
 bool load_zones(const std::filesystem::path& path,
                 const std::unordered_map<std::string, std::size_t>& sample_indexes,
                 std::unordered_map<std::uint32_t, std::vector<ReferenceVoiceZone>>& zones,
+                std::unordered_map<std::uint32_t, std::string>& voice_names,
                 std::size_t& zone_count,
                 std::string& error) {
     std::ifstream input(path);
@@ -323,6 +324,15 @@ bool load_zones(const std::filesystem::path& path,
         const auto key = (static_cast<std::uint32_t>(zone.bank_msb) << 16U) |
                          (static_cast<std::uint32_t>(zone.bank_lsb) << 8U) |
                          static_cast<std::uint32_t>(zone.program);
+        constexpr const char* voicePrefix = "QS300 community voice ";
+        const auto source = trim(fields[13]);
+        if (source.rfind(voicePrefix, 0U) == 0U) {
+            const auto nameStart = std::string(voicePrefix).size();
+            const auto nameEnd = source.find(';', nameStart);
+            const auto name = trim(source.substr(nameStart, nameEnd - nameStart));
+            if (!name.empty())
+                voice_names.emplace(key, name);
+        }
         zones[key].push_back(std::move(zone));
         ++zone_count;
     }
@@ -355,6 +365,7 @@ void ReferenceVoiceBank::clear() noexcept {
     m_wave_rom.clear();
     m_samples.clear();
     m_zones.clear();
+    m_voice_names.clear();
 }
 
 std::uint32_t ReferenceVoiceBank::selector_key(std::uint8_t bank_msb,
@@ -392,14 +403,16 @@ bool ReferenceVoiceBank::load_directory(const std::filesystem::path& directory,
         return false;
 
     std::unordered_map<std::uint32_t, std::vector<ReferenceVoiceZone>> zones;
+    std::unordered_map<std::uint32_t, std::string> voice_names;
     std::size_t zone_count = 0;
     if (!load_zones(directory / "voices.psv", sample_indexes, zones,
-                    zone_count, error))
+                    voice_names, zone_count, error))
         return false;
 
     m_wave_rom = std::move(wave);
     m_samples = std::move(samples);
     m_zones = std::move(zones);
+    m_voice_names = std::move(voice_names);
     m_summary.wave_rom_bytes = m_wave_rom.size();
     m_summary.wave_rom_crc32 = wave_crc;
     m_summary.sample_records = m_samples.size();
@@ -411,6 +424,13 @@ bool ReferenceVoiceBank::load_directory(const std::filesystem::path& directory,
 
 const ReferenceSample* ReferenceVoiceBank::sample(std::size_t index) const noexcept {
     return index < m_samples.size() ? &m_samples[index] : nullptr;
+}
+
+std::string ReferenceVoiceBank::program_name(std::uint8_t bank_msb,
+                                             std::uint8_t bank_lsb,
+                                             std::uint8_t program) const {
+    const auto it = m_voice_names.find(selector_key(bank_msb, bank_lsb, program));
+    return it != m_voice_names.end() ? it->second : std::string{};
 }
 
 std::size_t ReferenceVoiceBank::find_zones(
@@ -448,6 +468,12 @@ bool ReferenceVoiceRenderer::load_bundle(const std::filesystem::path& directory,
     reset();
     m_bank = std::move(candidate);
     return true;
+}
+
+std::string ReferenceVoiceRenderer::program_name(std::uint8_t bank_msb,
+                                                 std::uint8_t bank_lsb,
+                                                 std::uint8_t program) const {
+    return m_bank.program_name(bank_msb, bank_lsb, program);
 }
 
 void ReferenceVoiceRenderer::set_program(std::uint8_t bank_msb,

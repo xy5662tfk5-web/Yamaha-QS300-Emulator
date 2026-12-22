@@ -68,6 +68,8 @@ public:
 
     bool ready() const noexcept { return m_ready; }
     const ReferenceVoiceBankSummary& summary() const noexcept { return m_summary; }
+    std::string program_name(std::uint8_t bank_msb, std::uint8_t bank_lsb,
+                             std::uint8_t program) const;
     const std::vector<std::uint8_t>& wave_rom() const noexcept { return m_wave_rom; }
     const ReferenceSample* sample(std::size_t index) const noexcept;
 
@@ -88,6 +90,7 @@ private:
     std::vector<std::uint8_t> m_wave_rom;
     std::vector<ReferenceSample> m_samples;
     std::unordered_map<std::uint32_t, std::vector<ReferenceVoiceZone>> m_zones;
+    std::unordered_map<std::uint32_t, std::string> m_voice_names;
 };
 
 struct ReferenceRenderFrame {
@@ -102,6 +105,8 @@ public:
     bool load_bundle(const std::filesystem::path& directory, std::string& error);
     bool bundle_ready() const noexcept { return m_bank.ready(); }
     const ReferenceVoiceBankSummary& summary() const noexcept { return m_bank.summary(); }
+    std::string program_name(std::uint8_t bank_msb, std::uint8_t bank_lsb,
+                             std::uint8_t program) const;
 
     void set_program(std::uint8_t bank_msb, std::uint8_t bank_lsb,
                      std::uint8_t program) noexcept;

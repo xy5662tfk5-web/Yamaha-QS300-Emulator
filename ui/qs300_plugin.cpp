@@ -56,6 +56,10 @@ public:
               "Output", juce::AudioChannelSet::stereo(), true)),
           parameters(*this, nullptr, "QS300_STATE", makeParameterLayout())
     {
+        for (auto& channel : m_activeKeys)
+            for (auto& key : channel)
+                key.store(0U, std::memory_order_relaxed);
+        m_keyboardMidiCollector.reset(44100.0);
     }
 
     const juce::String getName() const override { return "Yamaha QS300"; }
@@ -63,6 +67,7 @@ public:
     void prepareToPlay(double sampleRate, int) override
     {
         m_sampleRate.store(sampleRate, std::memory_order_relaxed);
+        m_keyboardMidiCollector.reset(sampleRate);
     }
     void releaseResources() override
     {
@@ -80,13 +85,28 @@ public:
         juce::ScopedNoDenormals noDenormals;
         buffer.clear();
 
+        juce::MidiBuffer panelMidi;
+        m_keyboardMidiCollector.removeNextBlockOfMessages(panelMidi, buffer.getNumSamples());
+        midi.addEvents(panelMidi, 0, buffer.getNumSamples(), 0);
+
         const int hostBankMsb = integerParameter("bank_msb");
         const int hostBankLsb = integerParameter("bank_lsb");
         const int hostProgram = integerParameter("program");
         if (hostBankMsb != m_lastHostBankMsb.exchange(hostBankMsb, std::memory_order_relaxed))
-            m_selectedBankMsb.store(hostBankMsb, std::memory_order_relaxed);
+        {
+            // The private RuntimeBundle selector always uses MSB 127.
+            // Values 0..8 on the legacy "Bank MSB" parameter are accepted as
+            // a convenient bank-index alias, not as native Yamaha MSB values.
+            if (hostBankMsb == 127)
+                m_selectedBankMsb.store(127, std::memory_order_relaxed);
+            else if (hostBankMsb >= 0 && hostBankMsb <= 8)
+            {
+                m_selectedBankMsb.store(127, std::memory_order_relaxed);
+                m_selectedBankLsb.store(hostBankMsb, std::memory_order_relaxed);
+            }
+        }
         if (hostBankLsb != m_lastHostBankLsb.exchange(hostBankLsb, std::memory_order_relaxed))
-            m_selectedBankLsb.store(hostBankLsb, std::memory_order_relaxed);
+            m_selectedBankLsb.store(juce::jlimit(0, 8, hostBankLsb), std::memory_order_relaxed);
         if (hostProgram != m_lastHostProgram.exchange(hostProgram, std::memory_order_relaxed))
             m_selectedProgram.store(hostProgram + 1, std::memory_order_relaxed);
 
@@ -160,6 +180,22 @@ public:
     }
     void changeProgramName(int, const juce::String&) override {}
 
+    void setRuntimeBank(int bank)
+    {
+        const auto value = juce::jlimit(0, 8, bank);
+        m_selectedBankMsb.store(127, std::memory_order_relaxed);
+        m_selectedBankLsb.store(value, std::memory_order_relaxed);
+        setIntegerParameter("bank_msb", 127);
+        setIntegerParameter("bank_lsb", value);
+        m_lastHostBankMsb.store(127, std::memory_order_relaxed);
+        m_lastHostBankLsb.store(value, std::memory_order_relaxed);
+    }
+
+    int selectedBank() const noexcept
+    {
+        return m_selectedBankLsb.load(std::memory_order_relaxed);
+    }
+
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
@@ -230,6 +266,42 @@ public:
         return 0.0f;
     }
 
+    void queueKeyboardNoteOn(int note, int velocity = 100)
+    {
+        if (note < 24 || note > 84)
+            return;
+        m_keyboardMidiCollector.addMessageToQueue(
+            juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(juce::jlimit(1, 127, velocity))));
+    }
+
+    void queueKeyboardNoteOff(int note)
+    {
+        if (note < 24 || note > 84)
+            return;
+        m_keyboardMidiCollector.addMessageToQueue(juce::MidiMessage::noteOff(1, note));
+    }
+
+    bool midiNoteActive(int note) const noexcept
+    {
+        if (note < 0 || note > 127)
+            return false;
+        for (const auto& channel : m_activeKeys)
+            if (channel[static_cast<std::size_t>(note)].load(std::memory_order_relaxed) != 0U)
+                return true;
+        return false;
+    }
+
+    std::string selectedVoiceName() const
+    {
+        auto* renderer = m_activeRenderer.load(std::memory_order_acquire);
+        if (renderer == nullptr)
+            return {};
+        return renderer->program_name(
+            static_cast<std::uint8_t>(m_selectedBankMsb.load(std::memory_order_relaxed)),
+            static_cast<std::uint8_t>(m_selectedBankLsb.load(std::memory_order_relaxed)),
+            static_cast<std::uint8_t>(m_selectedProgram.load(std::memory_order_relaxed)));
+    }
+
     bool loadFirmwareDirectory(const juce::File& directory)
     {
         std::string error;
@@ -285,11 +357,50 @@ public:
             static_cast<std::uint8_t>(integerParameter("release")));
     }
 
+    void markKeyOn(int channel, int note) noexcept
+    {
+        if (channel < 0 || channel >= 16 || note < 0 || note > 127)
+            return;
+        m_activeKeys[static_cast<std::size_t>(channel)][static_cast<std::size_t>(note)]
+            .fetch_add(1U, std::memory_order_relaxed);
+    }
+
+    void markKeyOff(int channel, int note) noexcept
+    {
+        if (channel < 0 || channel >= 16 || note < 0 || note > 127)
+            return;
+        auto& count = m_activeKeys[static_cast<std::size_t>(channel)][static_cast<std::size_t>(note)];
+        auto current = count.load(std::memory_order_relaxed);
+        while (current != 0U &&
+               !count.compare_exchange_weak(current, current - 1U,
+                                            std::memory_order_relaxed,
+                                            std::memory_order_relaxed))
+        {
+        }
+    }
+
+    void clearChannelKeys(int channel) noexcept
+    {
+        if (channel < 0 || channel >= 16)
+            return;
+        for (auto& key : m_activeKeys[static_cast<std::size_t>(channel)])
+            key.store(0U, std::memory_order_relaxed);
+    }
+
+    void selectRuntimeBankFromMidi(int bank) noexcept
+    {
+        if (bank < 0 || bank > 8)
+            return;
+        m_selectedBankMsb.store(127, std::memory_order_relaxed);
+        m_selectedBankLsb.store(bank, std::memory_order_relaxed);
+    }
+
     void handleMidiMessage(const juce::MidiMessage& message,
                            qs300::ReferenceVoiceRenderer& renderer) noexcept
     {
         if (message.isNoteOn())
         {
+            markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
             (void)renderer.note_on(
@@ -301,6 +412,7 @@ public:
         }
         else if (message.isNoteOff())
         {
+            markKeyOff(message.getChannel() - 1, message.getNoteNumber());
             renderer.note_off(static_cast<std::uint8_t>(message.getChannel() - 1),
                               static_cast<std::uint8_t>(message.getNoteNumber()));
             m_lastMidiNote.store(-1, std::memory_order_relaxed);
@@ -308,19 +420,19 @@ public:
         }
         else if (message.isAllSoundOff())
         {
+            clearChannelKeys(message.getChannel() - 1);
             renderer.all_sound_off(static_cast<int>(message.getChannel() - 1));
         }
         else if (message.isAllNotesOff())
         {
+            clearChannelKeys(message.getChannel() - 1);
             renderer.all_notes_off(static_cast<int>(message.getChannel() - 1));
         }
         else if (message.isController())
         {
             const auto channel = static_cast<std::uint8_t>(message.getChannel() - 1);
             if (message.getControllerNumber() == 0)
-                m_selectedBankMsb.store(message.getControllerValue(), std::memory_order_relaxed);
-            else if (message.getControllerNumber() == 32)
-                m_selectedBankLsb.store(message.getControllerValue(), std::memory_order_relaxed);
+                selectRuntimeBankFromMidi(message.getControllerValue());
             else if (message.getControllerNumber() == 64)
                 renderer.set_sustain(channel, message.getControllerValue() >= 64);
             updateRendererProgram(renderer);
@@ -338,21 +450,25 @@ public:
     {
         if (message.isNoteOn())
         {
+            markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
             m_midiEvents.fetch_add(1, std::memory_order_relaxed);
         }
         else if (message.isNoteOff())
         {
+            markKeyOff(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(-1, std::memory_order_relaxed);
             m_midiEvents.fetch_add(1, std::memory_order_relaxed);
+        }
+        else if (message.isAllSoundOff() || message.isAllNotesOff())
+        {
+            clearChannelKeys(message.getChannel() - 1);
         }
         else if (message.isController())
         {
             if (message.getControllerNumber() == 0)
-                m_selectedBankMsb.store(message.getControllerValue(), std::memory_order_relaxed);
-            else if (message.getControllerNumber() == 32)
-                m_selectedBankLsb.store(message.getControllerValue(), std::memory_order_relaxed);
+                selectRuntimeBankFromMidi(message.getControllerValue());
         }
         else if (message.isProgramChange())
         {
@@ -375,6 +491,8 @@ public:
 
 private:
     qs300::FirmwareRomSet m_roms;
+    juce::MidiMessageCollector m_keyboardMidiCollector;
+    std::array<std::array<std::atomic<unsigned int>, 128>, 16> m_activeKeys{};
     std::vector<std::unique_ptr<qs300::ReferenceVoiceRenderer>> m_rendererHistory;
     std::atomic<qs300::ReferenceVoiceRenderer*> m_activeRenderer{nullptr};
     std::atomic<double> m_sampleRate{44100.0};
@@ -395,7 +513,7 @@ private:
     juce::String m_runtimeBundlePath;
 };
 
-class QS300Editor final : public juce::AudioProcessorEditor
+class QS300Editor final : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     explicit QS300Editor(QS300Processor& owner)
@@ -413,6 +531,7 @@ public:
             panel = juce::Drawable::createFromSVG(*xml);
 
         setWantsKeyboardFocus(true);
+        startTimerHz(30);
     }
 
     void paint(juce::Graphics& g) override
@@ -423,6 +542,7 @@ public:
             panel->drawWithin(g, getLocalBounds().toFloat(),
                               juce::RectanglePlacement::stretchToFit, 1.0f);
             drawLcdOverlay(g);
+            drawKeyboardOverlay(g);
         }
         else
         {
@@ -441,16 +561,32 @@ public:
         }
 
         const auto p = toSvg(event.position);
-        // The eight function keys select the corresponding editor control;
-        // F1-F6 map to the six on-panel sound controls.
+
+        if (isKeyboardPoint(p))
+        {
+            setMouseKeyboardNote(noteAtKeyboardPoint(p));
+            return;
+        }
+
+        if (handleProgramKeypad(p))
+        {
+            repaint();
+            return;
+        }
+
+        // F1-F6 select the six sound controls. F7/F8 step through
+        // the nine RuntimeBundle banks.
         if (p.y >= 79.5f && p.y <= 85.8f && p.x >= 256.0f && p.x <= 342.0f)
         {
             const auto slot = juce::jlimit(0, 7,
                 static_cast<int>((p.x - 256.0f) / (86.0f / 8.0f)));
-            selectedControl = slot < 6 ? slot : selectedControl;
+            if (slot < 6)
+                selectedControl = slot;
+            else
+                changeBank(slot == 6 ? -1 : 1);
         }
 
-        // The large encoder is the value control for the selected F-key.
+        // The large encoder steps through programs.
         if (distance(p, {413.4f, 72.3f}) < 11.0f)
         {
             draggingEncoder = true;
@@ -461,6 +597,12 @@ public:
 
     void mouseDrag(const juce::MouseEvent& event) override
     {
+        if (mouseKeyboardNote >= 0)
+        {
+            setMouseKeyboardNote(noteAtKeyboardPoint(toSvg(event.position)));
+            return;
+        }
+
         if (!draggingEncoder)
             return;
 
@@ -481,7 +623,10 @@ public:
 
     void mouseUp(const juce::MouseEvent&) override
     {
+        if (mouseKeyboardNote >= 0)
+            setMouseKeyboardNote(-1);
         draggingEncoder = false;
+        repaint();
     }
 
     void mouseWheelMove(const juce::MouseEvent& event,
@@ -491,8 +636,8 @@ public:
         if (distance(p, {413.4f, 72.3f}) < 12.0f)
         {
             const int delta = wheel.deltaY > 0.0f ? 1 : -1;
-            processor.setIntegerParameter(
-                "program", juce::jlimit(0, 127, processor.integerParameter("program") + delta));
+            processor.setCurrentProgram(
+                juce::jlimit(0, 127, processor.selectedProgram() - 1 + delta));
         }
         else if (selectedControl < 6)
         {
@@ -511,6 +656,8 @@ private:
     int selectedControl{};
     bool draggingEncoder{};
     float lastDragY{};
+    int mouseKeyboardNote{-1};
+    juce::String programEntry;
 
     static constexpr std::array<const char*, 6> controlIds{
         "cutoff", "resonance", "attack", "release", "assign1", "assign2"
@@ -528,6 +675,175 @@ private:
         return a.getDistanceFrom(b);
     }
 
+    static constexpr std::array<float, 12> keyboardSemitoneOffsets{
+        0.0f, 4.04f, 10.81f, 17.53f, 21.57f, 32.39f,
+        36.43f, 43.22f, 48.71f, 54.11f, 60.82f, 64.86f
+    };
+
+    static bool isBlackKey(int note)
+    {
+        const auto pitchClass = note % 12;
+        return pitchClass == 1 || pitchClass == 3 || pitchClass == 6 ||
+               pitchClass == 8 || pitchClass == 10;
+    }
+
+    static float keyboardKeyCenter(int note)
+    {
+        const int relative = note - 24; // C1 = MIDI 24
+        const int octave = relative / 12;
+        const int semitone = relative % 12;
+        return 140.86f + static_cast<float>(octave) * 75.66f +
+               keyboardSemitoneOffsets[static_cast<std::size_t>(semitone)];
+    }
+
+    static bool isKeyboardPoint(juce::Point<float> p)
+    {
+        return p.x >= 135.5f && p.x <= 523.8f &&
+               p.y >= 123.5f && p.y <= 189.4f;
+    }
+
+    static int noteAtKeyboardPoint(juce::Point<float> p)
+    {
+        if (!isKeyboardPoint(p))
+            return -1;
+
+        // Black keys sit above the white keys and must win hit-testing.
+        if (p.y <= 166.2f)
+        {
+            for (int note = 24; note <= 84; ++note)
+                if (isBlackKey(note) &&
+                    std::abs(p.x - keyboardKeyCenter(note)) <= 2.65f)
+                    return note;
+        }
+
+        for (int note = 24; note <= 84; ++note)
+            if (!isBlackKey(note) &&
+                std::abs(p.x - keyboardKeyCenter(note)) <= 5.0f)
+                return note;
+        return -1;
+    }
+
+    void setMouseKeyboardNote(int note)
+    {
+        if (note == mouseKeyboardNote)
+            return;
+        if (mouseKeyboardNote >= 0)
+            processor.queueKeyboardNoteOff(mouseKeyboardNote);
+        mouseKeyboardNote = note;
+        if (mouseKeyboardNote >= 0)
+            processor.queueKeyboardNoteOn(mouseKeyboardNote, 100);
+        repaint();
+    }
+
+    void changeProgram(int delta)
+    {
+        processor.setCurrentProgram(
+            juce::jlimit(0, 127, processor.selectedProgram() - 1 + delta));
+        programEntry.clear();
+    }
+
+    void changeBank(int delta)
+    {
+        processor.setRuntimeBank(
+            juce::jlimit(0, 8, processor.selectedBank() + delta));
+        programEntry.clear();
+    }
+
+    void appendProgramDigit(int digit)
+    {
+        if (programEntry.length() >= 3)
+            programEntry.clear();
+        programEntry += juce::String(digit);
+    }
+
+    void commitProgramEntry()
+    {
+        if (programEntry.isEmpty())
+            return;
+        const auto parsed = programEntry.getIntValue();
+        if (parsed >= 1 && parsed <= 128)
+            processor.setCurrentProgram(parsed - 1);
+        programEntry.clear();
+    }
+
+    bool handleProgramKeypad(juce::Point<float> p)
+    {
+        if (p.x >= 359.0f && p.x <= 396.0f && p.y >= 54.0f && p.y <= 92.5f)
+        {
+            const int column = juce::jlimit(0, 2,
+                static_cast<int>((p.x - 359.0f) / (37.0f / 3.0f)));
+            const int row = juce::jlimit(0, 3,
+                static_cast<int>((p.y - 54.0f) / (38.5f / 4.0f)));
+            if (row < 3)
+                appendProgramDigit(7 - row * 3 + column);
+            else if (column == 0)
+                appendProgramDigit(0);
+            else if (column == 2)
+                commitProgramEntry();
+            else
+                programEntry.clear();
+            return true;
+        }
+
+        if (p.x >= 359.0f && p.x <= 396.0f && p.y >= 92.5f && p.y <= 106.0f)
+        {
+            const int column = p.x < 378.0f ? 0 : 2;
+            if (p.y < 98.5f)
+            {
+                if (column == 0)
+                    programEntry.clear(); // NO
+                else
+                    commitProgramEntry(); // YES
+            }
+            else
+            {
+                changeProgram(column == 0 ? -1 : 1); // DEC / INC
+            }
+            return true;
+        }
+        return false;
+    }
+
+    void timerCallback() override
+    {
+        repaint();
+    }
+
+    void drawKeyboardOverlay(juce::Graphics& g)
+    {
+        const auto sx = static_cast<float>(getWidth()) / kViewW;
+        const auto sy = static_cast<float>(getHeight()) / kViewH;
+        auto mapRect = [sx, sy](float x, float y, float w, float h) {
+            return juce::Rectangle<float>((x - kViewX) * sx,
+                                          (y - kViewY) * sy,
+                                          w * sx, h * sy);
+        };
+        // The SVG keyboard is shown with an amber press highlight.
+        for (int note = 24; note <= 84; ++note)
+        {
+            if (!processor.midiNoteActive(note) || isBlackKey(note))
+                continue;
+            const auto center = keyboardKeyCenter(note);
+            const auto area = mapRect(center - 4.8f, 124.5f, 9.6f, 63.8f);
+            g.setColour(juce::Colour(0xffffc85c).withAlpha(0.50f));
+            g.fillRoundedRectangle(area, 1.1f * sy);
+            g.setColour(juce::Colour(0xffffe2a0).withAlpha(0.92f));
+            g.drawRoundedRectangle(area, 1.1f * sy, 0.65f * sy);
+        }
+
+        for (int note = 24; note <= 84; ++note)
+        {
+            if (!processor.midiNoteActive(note) || !isBlackKey(note))
+                continue;
+            const auto center = keyboardKeyCenter(note);
+            const auto area = mapRect(center - 2.5f, 124.5f, 5.0f, 41.4f);
+            g.setColour(juce::Colour(0xffffb83d).withAlpha(0.78f));
+            g.fillRoundedRectangle(area, 0.8f * sy);
+            g.setColour(juce::Colour(0xffffe4ad).withAlpha(0.96f));
+            g.drawRoundedRectangle(area, 0.8f * sy, 0.55f * sy);
+        }
+    }
+
     void drawLcdOverlay(juce::Graphics& g)
     {
         const auto sx = static_cast<float>(getWidth()) / kViewW;
@@ -539,13 +855,25 @@ private:
         };
 
         g.setColour(juce::Colour(0xff20351d));
-        g.setFont(juce::Font(juce::FontOptions(3.2f * sy, juce::Font::bold)));
+        g.setFont(juce::Font(juce::FontOptions(2.8f * sy, juce::Font::bold)));
         g.drawText("QS300   VOICE", mapRect(270.0f, 52.2f, 57.5f, 5.5f),
                    juce::Justification::left, false);
 
         juce::String line;
         if (processor.bundleState() == 1)
-            line = "REFERENCE VOICES READY - DRY AWM2";
+        {
+            line = "B" + juce::String(processor.selectedBank() + 1).paddedLeft('0', 2)
+                 + " P" + juce::String(processor.selectedProgram()).paddedLeft('0', 3);
+            auto voiceName = juce::String(processor.selectedVoiceName());
+            if (voiceName.isEmpty())
+                voiceName = "UNMAPPED";
+            if (!programEntry.isEmpty())
+                line += "  ENTRY " + programEntry;
+            else
+                line += "  " + voiceName;
+            if (processor.lastMidiNote() >= 0)
+                line += "  N" + juce::String(processor.lastMidiNote());
+        }
         else if (processor.bundleState() < 0)
             line = "BUNDLE ERROR - CHECK FOLDER";
         else if (processor.romState() == 1)
@@ -555,13 +883,9 @@ private:
         else
             line = "LOAD QS300 RUNTIME BUNDLE";
 
-        if (processor.lastMidiNote() >= 0)
-            line = "MIDI NOTE " + juce::String(processor.lastMidiNote())
-                + "  PROG " + juce::String(processor.selectedProgram()).paddedLeft('0', 3);
-
-        g.setFont(juce::Font(juce::FontOptions(2.25f * sy)));
+        g.setFont(juce::Font(juce::FontOptions(2.05f * sy)));
         g.drawFittedText(line, mapRect(270.0f, 59.0f, 57.5f, 6.0f).toNearestInt(),
-                         juce::Justification::left, 1, 0.86f);
+                         juce::Justification::left, 1, 0.82f);
     }
 
     void showPanelMenu()
