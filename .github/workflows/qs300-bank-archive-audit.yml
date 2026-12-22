@@ -6,6 +6,7 @@ on:
     paths:
       - "*.zip"
       - "tools/qs300_sysex_bank_audit.py"
+      - "tools/qs300_native_disk_file_audit.py"
       - ".github/workflows/qs300-bank-archive-audit.yml"
 
 permissions:
@@ -24,13 +25,17 @@ jobs:
         run: |
           python3 -m py_compile tools/qs300_sysex_bank_audit.py
           python3 tools/qs300_sysex_bank_audit.py --root . --output reports/qs300_sysex_bank_inventory.json
+      - name: Inspect native QS300 disk files
+        run: |
+          python3 -m py_compile tools/qs300_native_disk_file_audit.py
+          python3 tools/qs300_native_disk_file_audit.py --root . --output reports/qs300_native_disk_file_inventory.json
       - name: Commit generated inventory
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/qs300_sysex_bank_inventory.json
+          git add reports/qs300_sysex_bank_inventory.json reports/qs300_native_disk_file_inventory.json
           if ! git diff --cached --quiet; then
-            git commit -m "reports: refresh QS300 SysEx bank inventory"
+            git commit -m "reports: refresh QS300 archive inventories"
             git push
           else
             echo "SysEx bank inventory is unchanged"
