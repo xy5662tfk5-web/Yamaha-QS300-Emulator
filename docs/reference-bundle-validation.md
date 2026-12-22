@@ -1,31 +1,41 @@
-# Reference bundle validation report
+# Reference RuntimeBundle validation report
 
-Input: the user's previously supplied `Yamaha-QS300-MAME-SWP00-Reference-ROMs-Audited-MultiNote.zip`, extracted locally for inspection. ROM binaries and the private reference bundle are not included in this source project.
+Date: 2026-12-22
 
-Command:
+## Input and inventory
+
+The private RuntimeBundle was supplied separately from the public source repository. Its files are intentionally not committed to Git.
+
+The bundle's `runtime.ini` identifies the schema as `CS1X_RUNTIME_BUNDLE_V3` and names `wave1.bin`, `samples.psv` and `voices.psv`. The Wave image is 4,194,304 bytes, CRC32 `0x4261C0BC`, SHA-1 `5286b933976f9e3a9ca82523b8d591b616cf9479`. This exactly matches the assembled 4-MiB QS300 Wave ROM from the audited `qs300.zip`.
+
+Inventory of the supplied catalog:
+- 1,481 sample records: 619 PCM12, 571 compressed8 and 291 PCM8.
+- 12,167 voice key/velocity zones.
+- 2,213 active elements and 1,088 selectors.
+- Selector namespace is experimental: bank MSB 127; bank LSB is a zero-based RuntimeBundle bank index. It is not a Yamaha factory MIDI bank map.
+
+## Validation boundary
+
+The ROM file identity and RuntimeBundle inventory have been checked. The C++ loader validates the fixed 4-MiB Wave ROM size/CRC, sample record address/format rules, and voice-zone references/register bytes when it loads the directory.
+
+The catalog is community/reference-derived. It must not be described as a factory QS300 preset bank. The schema name in `runtime.ini` is a CS1x RuntimeBundle version, so compatibility of the file layout does not make its bank/program selector namespace native QS300 firmware data.
+
+No non-zero WAV render from this exact private bundle has yet been confirmed in the target Intel Mac session. That end-to-end render remains the next acceptance test.
+
+## Intel Mac render check
+
+The latest Intel artifact includes `qs300_render_probe`. After extracting the supplied RuntimeBundle on the Mac, run:
 
 ```sh
-./build/qs300_inspect "/path/to/Yamaha-QS300-MAME-SWP00-Reference"
+./qs300_render_probe "/path/to/QS300 Experimental RuntimeBundle" 127 0 1 60 100 /tmp/qs300-program-001-c4.wav
 ```
 
-Observed output:
+This selector has two matching zones in the supplied catalog for key 60 / velocity 100. Program 2 has three matching zones for the same key/velocity and can be tested with the program argument changed to `2`.
 
-```text
-QS300 reference bundle: structurally valid
-Wave ROM: 4194304 bytes, CRC32 0x4261C0BC
-Sample records: 1481
-Voice zones: 12167
-Unique voice selectors: 1088
-Active voice elements: 2213
-Referenced samples: 1481
-Note: structural validation only; audio fidelity is not established.
-```
+A passing probe must report:
+- a non-zero number of started AWM2 elements;
+- non-zero peak and RMS;
+- `SWP00 stream fault channels: 0x0`;
+- a valid 44.1 kHz stereo WAV output.
 
-Build verification in the current container:
-
-- CMake configure: passed.
-- C++17 compile: passed.
-- CTest: 1/1 passed.
-- Reference bundle inspection: passed.
-
-This is a Linux bootstrap build, not an Intel macOS or plug-in build. The project still has no audible SWP00 renderer or AU/VST3/Standalone targets at this milestone.
+A passing probe would validate this experimental dry sample path only. Pitch accuracy, factory voice setup, MEG wet effects and hardware equivalence still require separate evidence.
