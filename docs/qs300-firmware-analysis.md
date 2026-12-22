@@ -132,6 +132,8 @@ Three code paths load a byte from **SubCPU RAM address `0x611F03`**, compare the
 
 The address is 32-bit: `0x0061` is its high word and `0x1F03` its low word, giving `0x00611F03`. MAME's H8H opcode table decodes the `0x6A2x` form here as `MOV.B abs32, Rn`, using both following words as the absolute address ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)). The address `0x611F03` falls within the SubCPU RAM map `0x600000–0x61FFFF`, not the ROM image.
 
+A ROM-wide aligned opcode scan found **13 direct absolute `MOV.B abs32,Rn` reads** of `0x611F03`, not just these three table selectors. The other ten read sites are `0x030DA`, `0x030E4`, `0x0319C`, `0x031A6`, `0x03298`, `0x04BB8`, `0x04DC8`, `0x0632E`, `0x08E50`, and `0x08F9A`. At `0x030DA/0x030E4` and `0x0319C/0x031A6`, the following instructions compare the loaded byte with `2` and `3`; at `0x03298` they compare with `1` and `3`. The remaining sites feed the value into subsequent logic. This is evidence that `0x611F03` is a shared mode/state byte used by several firmware paths; it should not be modelled as only a bank toggle. Exact high-level meanings of those consumers remain open. The expanded read-site inventory is emitted by `tools/qs300_h8_dispatch_table_audit.py`.
+
 Thus the bank selection is **runtime-dependent**: the observed non-equal branch selects Bank 0 at `0x2F444`; a value of 1 selects Bank 1 at `0x2F644`. The third path performs a decimal-adjust instruction before comparing, so its exact treatment of non-binary values also needs to be preserved when reconstructing behavior. The static ROM dump cannot tell us the value stored at `0x611F03` during operation. The direct writer at `0x024A6` stores a value produced by the code described below; the semantics of the input stream and the reason this value is compared with 1 are still not known.
 
 A direct absolute byte-store to this flag was also found at SubCPU PC `0x024A6`:
@@ -141,7 +143,7 @@ A direct absolute byte-store to this flag was also found at SubCPU PC `0x024A6`:
 - The intervening routine performs additional arithmetic, memory accesses and conditional paths before the write, so the loaded byte cannot yet be assumed to pass through unchanged. The direct writer path also uses a separate byte-stream/counter path described below; the initial R4L read from `0x611666` gates/conditions the routine, but its exact semantic purpose remains open.
 - A linear scan found this one direct absolute byte-store encoding to `0x611F03`. This does not exclude writes through indexed pointers, shared-memory copy routines or other indirect stores.
 
-The checker `tools/qs300_h8_dispatch_table_audit.py` validates the byte-store signature at `0x024A6` in addition to the three reads/comparisons. This establishes one concrete writer and narrows the next task to tracing the code that computes R4L.
+The checker `tools/qs300_h8_dispatch_table_audit.py` validates the byte-store signature at `0x024A6`, the three bank-table selector paths, and the complete 13-site direct absolute read inventory of `0x611F03`. This establishes one concrete writer and narrows the next task to tracing the code that computes R4L.
 
 ### Input-buffer lookup that produces the bank flag
 
