@@ -194,8 +194,8 @@ bool load_zones(const std::filesystem::path& path,
             return false;
         }
 
-        std::uint64_t values[9]{};
-        for (std::size_t i = 0; i < 9U; ++i) {
+        std::uint64_t values[8]{};
+        for (std::size_t i = 0; i < 8U; ++i) {
             if (!parse_unsigned(fields[i + 1U], values[i])) {
                 error = "Invalid selector/key/velocity field at voices.psv line " +
                         std::to_string(line_number);
