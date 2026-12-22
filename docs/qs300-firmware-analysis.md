@@ -125,6 +125,19 @@ The target code bytes at `0x1551A` and `0x15538` match the previously identified
 
 A raw aligned opcode scan for direct `BSR rel8`, `BSR rel16` and `JSR abs24` encodings found no direct-call candidates to the two wrappers. The same scan found the expected direct branches to the common routine `0x15556` at `0x1552A` and `0x15548`, and to release helper `0x1563A` at `0x1552E` and `0x1554C`. This is a byte-encoding scan, not a control-flow graph: it cannot prove that a matching byte sequence is executed code, and it does not identify register-indirect calls.
 
+The table reader is now located in the SubCPU code. Six instruction sequences reference the two 128-entry halves:
+
+| Code address | Table half | Register base | Following operation |
+|---:|---:|---|---|
+| `0x0234E` | `0x2F644` (slots 128–255) | ER4 | `JSR @ER4` at `0x02356` |
+| `0x02376` | `0x2F444` (slots 0–127) | ER4 | `JSR @ER4` at `0x0237E` |
+| `0x0239A` | `0x2F644` | ER4 | Conditional branch after lookup |
+| `0x023A8` | `0x2F444` | ER4 | `JSR @ER4` at `0x023B0` |
+| `0x03042` | `0x2F644` | ER3 | Conditional branch after lookup |
+| `0x0305E` | `0x2F444` | ER3 | `JSR @ER4` at `0x03066` |
+
+The base `0x2F644` is exactly `0x200` bytes after `0x2F444`, i.e. 128 × 4 bytes, so the code references the two halves of the same candidate block. These instruction patterns match MAME's H8/300H opcode descriptions: `0x78xx 0x6Bxx` is a `MOV.W` using a 32-bit base register plus a 32-bit displacement, and `0x5D40` is `JSR @ER4` ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)). This is direct evidence that the block is read as a dispatch table and that at least some of the lookups lead to indirect subroutine calls. The exact arithmetic that prepares ER3/ER4, the index value and the behavior of the conditional branches still need to be traced.
+
 The read-only checker `tools/qs300_h8_dispatch_table_audit.py` verifies the SubCPU ROM size, CRC32 and SHA-1 before reporting the 256-slot candidate, destination counts, known wrapper signatures and direct-call candidates:
 
 ```sh
