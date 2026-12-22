@@ -50,6 +50,12 @@ INDEX_SCALE_SITE = (
     "MOV.B R6L,R3L; EXTU.W R3; EXTU.L ER3; SHLL.L ER3 twice (index × 4)"
 )
 
+INDEX_INPUT_SITE = (
+    0x03000,
+    bytes.fromhex("0c 8c 0c 0e"),
+    "MOV.B R0H,R4L; MOV.B R0H,R6L (R0H supplies the selector byte)"
+)
+
 ROUTINE_LABELS = {
     0x0001551A: "left-pan SWP00 sample-test wrapper",
     0x00015538: "right-pan SWP00 sample-test wrapper",
@@ -221,6 +227,12 @@ def audit(raw: bytes) -> dict:
     if not scale_matches:
         errors.append(f"Dispatch index-scaling signature mismatch at 0x{scale_pc:05X}")
 
+    input_pc, input_expected, input_description = INDEX_INPUT_SITE
+    input_actual = rom[input_pc:input_pc + len(input_expected)]
+    input_matches = input_actual == input_expected
+    if not input_matches:
+        errors.append(f"Dispatch selector-input signature mismatch at 0x{input_pc:05X}")
+
     table_reader_sites = []
     for pc, expected, description in TABLE_READER_SITES:
         actual = rom[pc:pc + len(expected)]
@@ -285,6 +297,12 @@ def audit(raw: bytes) -> dict:
             "bytes": scale_actual.hex(" "),
             "expected_bytes_match": scale_matches,
             "decoded_pattern_summary": scale_description,
+        },
+        "dispatch_selector_input": {
+            "pc": f"0x{input_pc:05X}",
+            "bytes": input_actual.hex(" "),
+            "expected_bytes_match": input_matches,
+            "decoded_pattern_summary": input_description,
         },
         "table_reader_code_sites": table_reader_sites,
         "candidate_pointer_fragments": fragments,
