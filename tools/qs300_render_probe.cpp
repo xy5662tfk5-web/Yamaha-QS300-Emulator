@@ -1,4 +1,5 @@
 #include "qs300/reference_voice_bank.hpp"
+#include "qs300/swp00_output_scale.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -125,10 +126,8 @@ int main(int argc, char** argv) {
 
         const auto frame = renderer.render_sample();
         fault_channels |= frame.fault_channels;
-        const auto left = static_cast<std::int16_t>(
-            std::clamp(frame.dry_left, -32768, 32767));
-        const auto right = static_cast<std::int16_t>(
-            std::clamp(frame.dry_right, -32768, 32767));
+        const auto left = qs300::swp00_to_pcm16(frame.dry_left);
+        const auto right = qs300::swp00_to_pcm16(frame.dry_right);
         pcm.push_back(left);
         pcm.push_back(right);
         const auto magnitude_l = static_cast<std::uint32_t>(
