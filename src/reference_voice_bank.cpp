@@ -373,6 +373,7 @@ bool ReferenceVoiceRenderer::load_bundle(const std::filesystem::path& directory,
     ReferenceVoiceBank candidate;
     if (!candidate.load_directory(directory, error)) {
         reset();
+        m_bank.clear();
         return false;
     }
     reset();
