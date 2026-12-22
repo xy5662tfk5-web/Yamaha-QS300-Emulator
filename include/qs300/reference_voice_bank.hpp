@@ -1,0 +1,127 @@
+#pragma once
+
+#include "qs300/swp00_voice_runtime.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace qs300 {
+
+struct ReferenceSample {
+    std::string id;
+    std::uint32_t data_address{};
+    std::uint32_t encoded_bytes{};
+    std::uint32_t loop_anchor_address{};
+    std::uint16_t samples_before_loop{};
+    std::uint16_t loop_samples{};
+    std::uint8_t format_control{};
+};
+
+struct ReferenceVoiceZone {
+    std::string id;
+    std::uint8_t bank_msb{};
+    std::uint8_t bank_lsb{};
+    std::uint8_t program{}; // 1..128 in the RuntimeBundle selector namespace
+    std::uint8_t key_low{};
+    std::uint8_t key_high{};
+    std::uint8_t velocity_low{};
+    std::uint8_t velocity_high{};
+    std::uint8_t root_key{};
+    std::int16_t fine_tune_cents{};
+    std::uint16_t root_pitch_word{0x0800};
+    std::uint8_t element{};
+    std::size_t sample_index{};
+    std::array<std::uint8_t, 16> awm2_registers{};
+};
+
+struct ReferenceVoiceBankSummary {
+    std::size_t wave_rom_bytes{};
+    std::uint32_t wave_rom_crc32{};
+    std::size_t sample_records{};
+    std::size_t voice_zones{};
+    std::size_t selectors{};
+};
+
+// Loads the private RuntimeBundle format used for QS300 community/reference
+// voice audition. It is not a Yamaha factory voice bank. Each zone carries
+// its source/evidence and the 16-byte AWM2 control profile in voices.psv.
+class ReferenceVoiceBank final {
+public:
+    bool load_directory(const std::filesystem::path& directory, std::string& error);
+    void clear() noexcept;
+
+    bool ready() const noexcept { return m_ready; }
+    const ReferenceVoiceBankSummary& summary() const noexcept { return m_summary; }
+    const std::vector<std::uint8_t>& wave_rom() const noexcept { return m_wave_rom; }
+    const ReferenceSample* sample(std::size_t index) const noexcept;
+
+    std::size_t find_zones(std::uint8_t bank_msb,
+                           std::uint8_t bank_lsb,
+                           std::uint8_t program,
+                           std::uint8_t key,
+                           std::uint8_t velocity,
+                           std::array<const ReferenceVoiceZone*, 4>& matches) const noexcept;
+
+private:
+    static std::uint32_t selector_key(std::uint8_t bank_msb,
+                                      std::uint8_t bank_lsb,
+                                      std::uint8_t program) noexcept;
+
+    bool m_ready{};
+    ReferenceVoiceBankSummary m_summary{};
+    std::vector<std::uint8_t> m_wave_rom;
+    std::vector<ReferenceSample> m_samples;
+    std::unordered_map<std::uint32_t, std::vector<ReferenceVoiceZone>> m_zones;
+};
+
+struct ReferenceRenderFrame {
+    std::int32_t dry_left{};
+    std::int32_t dry_right{};
+    std::uint32_t active_channels{};
+    std::uint32_t fault_channels{};
+};
+
+class ReferenceVoiceRenderer final {
+public:
+    bool load_bundle(const std::filesystem::path& directory, std::string& error);
+    bool bundle_ready() const noexcept { return m_bank.ready(); }
+    const ReferenceVoiceBankSummary& summary() const noexcept { return m_bank.summary(); }
+
+    void set_program(std::uint8_t bank_msb, std::uint8_t bank_lsb,
+                     std::uint8_t program) noexcept;
+    std::size_t note_on(std::uint8_t midi_channel, std::uint8_t key,
+                        std::uint8_t velocity, double sample_rate) noexcept;
+    void note_off(std::uint8_t midi_channel, std::uint8_t key) noexcept;
+    void all_notes_off(int midi_channel = -1) noexcept;
+
+    ReferenceRenderFrame render_sample() noexcept;
+    void reset() noexcept;
+
+    static std::uint16_t transpose_pitch_word(std::uint16_t root_pitch_word,
+                                               double cents) noexcept;
+
+private:
+    struct VoiceSlot {
+        Swp00VoiceRuntime runtime;
+        std::uint32_t age{};
+        std::uint8_t midi_channel{};
+        std::uint8_t midi_note{};
+    };
+
+    VoiceSlot& allocate_slot() noexcept;
+
+    ReferenceVoiceBank m_bank;
+    std::array<VoiceSlot, 32> m_slots{};
+    std::uint8_t m_bank_msb{127};
+    std::uint8_t m_bank_lsb{};
+    std::uint8_t m_program{1};
+    std::uint32_t m_sample_counter{};
+    std::uint32_t m_age_counter{};
+};
+
+} // namespace qs300
