@@ -127,16 +127,44 @@ Three code paths load a byte from **SubCPU RAM address `0x611F03`**, compare the
 
 The address is 32-bit: `0x0061` is its high word and `0x1F03` its low word, giving `0x00611F03`. MAME's H8H opcode table decodes the `0x6A2x` form here as `MOV.B abs32, Rn`, using both following words as the absolute address ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)). The address `0x611F03` falls within the SubCPU RAM map `0x600000–0x61FFFF`, not the ROM image.
 
-Thus the bank selection is **runtime-dependent**: the observed non-equal branch selects Bank 0 at `0x2F444`; a value of 1 selects Bank 1 at `0x2F644`. The third path performs a decimal-adjust instruction before comparing, so its exact treatment of non-binary values also needs to be preserved when reconstructing behavior. The static ROM dump cannot tell us the value stored at `0x611F03` during operation. A direct writer at `0x024A6` has since been found; the computation of R4L before this store is the next tracing target.
+Thus the bank selection is **runtime-dependent**: the observed non-equal branch selects Bank 0 at `0x2F444`; a value of 1 selects Bank 1 at `0x2F644`. The third path performs a decimal-adjust instruction before comparing, so its exact treatment of non-binary values also needs to be preserved when reconstructing behavior. The static ROM dump cannot tell us the value stored at `0x611F03` during operation. The direct writer at `0x024A6` stores a value produced by the code described below; the semantics of the input stream and the reason this value is compared with 1 are still not known.
 
 A direct absolute byte-store to this flag was also found at SubCPU PC `0x024A6`:
 
 - `6AAC 0061 1F03` decodes as `MOV.B R4L,@0x00611F03`, i.e. it writes the low byte of R4 to RAM `0x611F03`.
 - In the same routine, at PC `0x023FE`, `6A2C 0061 1666` loads a byte from RAM `0x611666` into R4L.
-- The intervening routine performs additional arithmetic, memory accesses and conditional paths before the write, so the loaded byte cannot yet be assumed to pass through unchanged. The exact R4L dataflow and the semantics of RAM `0x611666` remain open.
+- The intervening routine performs additional arithmetic, memory accesses and conditional paths before the write, so the loaded byte cannot yet be assumed to pass through unchanged. The direct writer path also uses a separate byte-stream/counter path described below; the initial R4L read from `0x611666` gates/conditions the routine, but its exact semantic purpose remains open.
 - A linear scan found this one direct absolute byte-store encoding to `0x611F03`. This does not exclude writes through indexed pointers, shared-memory copy routines or other indirect stores.
 
 The checker `tools/qs300_h8_dispatch_table_audit.py` validates the byte-store signature at `0x024A6` in addition to the three reads/comparisons. This establishes one concrete writer and narrows the next task to tracing the code that computes R4L.
+
+### Input-buffer lookup that produces the bank flag
+
+The code immediately preceding the store gives a partial, concrete path for the written value:
+
+1. At `0x02408`, the firmware reads the 16-bit counter from SubCPU RAM `0x61112C`, increments it, masks it with `0x03FF`, and writes it back. This is consistent with a 1,024-byte wrapping input-buffer index.
+2. At `0x0241C`, the instruction `78 40 6A 28 00 61 11 32` loads a byte from `0x611132 + ER4` into `R0L`. The base address is in the SubCPU RAM region; the counter supplies the offset.
+3. At `0x02450`, `R0L` is copied to `R4L`, zero-extended, shifted right four times and masked with `7`. The resulting index is `(R0L >> 4) & 7`.
+4. At `0x02462`, a byte is loaded from ROM lookup table `0x2F844 + ER4` into `R4L`.
+5. At `0x024A6`, that value in `R4L` is written to RAM `0x611F03`.
+
+The eight ROM lookup bytes at `0x2F844` are:
+
+| Index | Value |
+|---:|---:|
+| 0 | 3 |
+| 1 | 3 |
+| 2 | 3 |
+| 3 | 3 |
+| 4 | 2 |
+| 5 | 2 |
+| 6 | 3 |
+| 7 | 0 |
+
+So this writer maps the bits 4–6 of the byte read from the RAM input buffer to one of `{0, 2, 3}`; this particular path does **not** produce `1`. That matters because the bank-selection branches select Bank 1 only when the effective RAM flag equals `1`. It suggests that another path or a different writer is needed to activate Bank 1, but that is not yet proven; the scan only covered direct absolute byte-store encodings and cannot rule out indirect writes.
+
+The checker `tools/qs300_h8_dispatch_table_audit.py` validates the 10-bit counter update, the RAM input-byte read, the `(R0L >> 4) & 7` index-building sequence, the ROM map bytes and the direct write into `0x611F03`.
+
 
 
 ### How the handler index is formed
@@ -150,7 +178,7 @@ At `0x03030`, the code sequence is:
 - `1773`: `EXTU.L ER3`
 - `1033`, `1033`: `SHLL.L ER3` twice
 
-This converts the byte selector in R6L into a 32-bit byte offset of `selector × 4`, matching the four-byte pointer width. The code then loads from the selected table base plus ER3 into ER4. The same lookup block calls the resulting handler with `JSR @ER4`. MAME's H8H opcode definitions confirm `0x0100 0x78xx 0x6Bxx` as `MOV.L`, `0x5D40` as `JSR @ER4`, and the extension/shift encodings above ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)).
+This converts the handler-index byte in R6L into a 32-bit byte offset of `index × 4`, matching the four-byte pointer width. The code then loads from the selected table base plus ER3 into ER4. The same lookup block calls the resulting handler with `JSR @ER4`. MAME's H8H opcode definitions confirm `0x0100 0x78xx 0x6Bxx` as `MOV.L`, `0x5D40` as `JSR @ER4`, and the extension/shift encodings above ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)).
 
 ### What the two sample-test pointers tell us
 
