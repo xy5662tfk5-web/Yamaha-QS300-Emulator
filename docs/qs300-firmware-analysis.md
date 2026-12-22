@@ -104,47 +104,60 @@ A separate raw-data probe of the 2,030 PCM16 words beginning at `0x0A3FFE` (one 
 
 A different code block at `0x009518` still has no direct absolute `JSR/JMP` or relative `BSR8/BSR16` reference found in the scanned SubCPU ROM. Its inverse-copy and 32-slot writes remain a separate candidate initialization/test block; indirect dispatch has not been excluded. Do not conflate it with the directly linked `0x015556` channel-0 sample routine.
 
-## Candidate 32-bit routine-pointer table
+## Two 128-entry indirect-dispatch tables
 
-A read-only audit found a strong candidate for a 256-entry routine-pointer table in the normalized SubCPU ROM. The candidate block begins at `0x2F444`, contains 256 consecutive 32-bit values (1,024 bytes), and ends at `0x2F844`. The 32-bit value immediately before it is `0x000000FF`; immediately after the candidate block the ROM data changes to packed small values rather than in-ROM routine addresses.
+The normalized SubCPU ROM contains a 1,024-byte block at `0x2F444–0x2F843`. It is more accurately described as **two adjacent 128-entry dispatch banks**, each holding 32-bit routine pointers:
 
-All 256 candidate destinations fall inside the 512-KiB SubCPU ROM. They resolve to 84 distinct addresses. The most frequent destination is `0x0000306E`, appearing 135 times; this is a repeated default/fallback routine candidate, not a proven semantic label. The next most frequent is `0x000044F0`, appearing six times. The dispatch reader is now located, although the exact index source and command semantics remain to be traced.
+| Bank | Base | Entries | Distinct destinations | `0x306E` fallback occurrences |
+|---|---:|---:|---:|---:|
+| Bank 0 | `0x2F444` | 128 | 84 | 42 |
+| Bank 1 | `0x2F644` | 128 | 34 | 93 |
 
-Two neighboring slots are especially significant:
+All 256 pointers resolve inside the 512-KiB SubCPU ROM. The most frequent destination in the combined block is `0x0000306E`, a repeated default/fallback handler candidate. This is a pointer table, not a 256-command index space.
 
-| ROM address | Zero-based slot | 32-bit value | Interpretation |
-|---:|---:|---:|---|
-| `0x2F618` | 117 | `0x00015774` | Candidate routine entry |
-| `0x2F61C` | 118 | `0x0001551A` | Left-pan sample-test wrapper |
-| `0x2F620` | 119 | `0x00015538` | Right-pan sample-test wrapper |
-| `0x2F624` | 120 | `0x00004510` | Candidate routine entry |
-| `0x2F628` | 121 | `0x0000465E` | Candidate routine entry |
-| `0x2F62C` | 122 | `0x0000306E` | Repeated default/fallback routine candidate |
+### How the bank is selected
 
-The target code bytes at `0x1551A` and `0x15538` match the previously identified left- and right-pan wrapper signatures exactly. Another fragment at `0x2F824` contains `0x4510`, `0x465E`, `0x306E`, three consecutive `0x44F0` entries, then `0x455E` and `0x4592`.
+Three code paths read the byte at absolute ROM address `0x0061`, compare it with `1`, and branch to the Bank 0 path when the comparison is not equal:
 
-A raw aligned opcode scan for direct `BSR rel8`, `BSR rel16` and `JSR abs24` encodings found no direct-call candidates to the two wrappers. The same scan found direct branches to the common routine `0x15556` at `0x1552A` and `0x15548`, and to release helper `0x1563A` at `0x1552E` and `0x1554C`. This raw scan complements, but does not replace, control-flow analysis.
+| Code address | Verified instruction bytes | Branch target / effect |
+|---:|---|---|
+| `0x02324` | `6A21 0061 1F03 A101 462E` | `BNE` to `0x235C`, Bank 0 lookup |
+| `0x0238E` | `6A21 0061 1F03 A101 460E` | `BNE` to `0x23A6`, Bank 0 lookup |
+| `0x03026` | `6A2B 0061 1F03 AB01 461C` | `BNE` to `0x304C`, Bank 0 lookup |
 
-Six instruction sequences access the two 128-entry halves of the candidate block:
+The `0x0100 0x78xx 0x6Bxx` instruction sequence loads a full 32-bit pointer into ER4 from the selected table. The code using Bank 1 reads from `0x2F644`; the alternative code path reads from `0x2F444`. The byte at `0x0061` in the supplied normalized SubCPU ROM is `0x00`, so the verified comparison paths select Bank 0 for this ROM image. This establishes the branch input and selected bank, but not the intended product-level meaning of that byte.
 
-| Code address | Table half | Index/base register | Result |
-|---:|---:|---|---|
-| `0x0234C` | `0x2F644` (slots 128–255) | ER4 | Full pointer loaded into ER4; `JSR @ER4` at `0x02356` |
-| `0x02374` | `0x2F444` (slots 0–127) | ER4 | Full pointer loaded into ER4; `JSR @ER4` at `0x0237E` |
-| `0x02398` | `0x2F644` | ER4 | Full pointer load followed by `BT rel16` |
-| `0x023A6` | `0x2F444` | ER4 | Full pointer loaded into ER4; `JSR @ER4` at `0x023B0` |
-| `0x03040` | `0x2F644` | ER3 | Full pointer load followed by `BT rel8` |
-| `0x0305C` | `0x2F444` | ER3 | Full pointer loaded into ER4; `JSR @ER4` at `0x03066` |
+### How the handler index is formed
 
-The base `0x2F644` is exactly `0x200` bytes after `0x2F444`, i.e. 128 × 4 bytes, so the code accesses the two halves of the same block. The crucial instruction encoding includes a `0x0100` prefix: MAME's H8H opcode table decodes the full `0x0100 0x78xx 0x6Bxx` sequence as `MOV.L` using a 32-bit base register plus a 32-bit displacement, writing the full 32-bit routine pointer into ER4. The following `0x5D40` is `JSR @ER4` ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)). Four of the six sites therefore load a complete routine address and immediately call it indirectly. The exact arithmetic that prepares ER3/ER4, the index value and the meaning of the conditional branches still need to be traced.
+At `0x03030`, the code sequence is:
 
-The read-only checker `tools/qs300_h8_dispatch_table_audit.py` verifies the SubCPU ROM size, CRC32 and SHA-1 before reporting the 256-slot candidate, destination counts, known wrapper signatures, all six reader instruction signatures and direct-call candidates:
+- `0CEB`: `MOV.B R6L,R3L`
+- `1753`: `EXTU.W R3`
+- `1773`: `EXTU.L ER3`
+- `1033`, `1033`: `SHLL.L ER3` twice
+
+This converts the byte selector in R6L into a 32-bit byte offset of `selector × 4`, matching the four-byte pointer width. The code then loads from the selected table base plus ER3 into ER4. The same lookup block calls the resulting handler with `JSR @ER4`. MAME's H8H opcode definitions confirm `0x0100 0x78xx 0x6Bxx` as `MOV.L`, `0x5D40` as `JSR @ER4`, and the extension/shift encodings above ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)).
+
+### What the two sample-test pointers tell us
+
+Bank 0 contains two adjacent special entries:
+
+| Bank 0 slot | Pointer | Target |
+|---:|---:|---|
+| 118 (`0x76`) | `0x0001551A` | Left-pan SWP00 sample-test wrapper |
+| 119 (`0x77`) | `0x00015538` | Right-pan SWP00 sample-test wrapper |
+
+The target bytes at these addresses match the exact left/right wrapper signatures previously traced. Both wrappers set opposite channel-0 pan values, then call the common channel-0 sample setup routine at `0x15556`. In Bank 1, the corresponding slots 118 and 119 both point to `0x0000306E`, the default/fallback candidate.
+
+A raw aligned scan found no direct `BSR rel8`, `BSR rel16` or `JSR abs24` references to the two wrappers; the code-table lookups explain why direct-call xrefs were absent. The same scan confirms direct calls to the common setup routine at `0x1552A` and `0x15548`, and to the release helper `0x1563A` at `0x1552E` and `0x1554C`. This is a raw byte-pattern scan, not a full control-flow graph.
+
+The read-only checker `tools/qs300_h8_dispatch_table_audit.py` now verifies the ROM fingerprint, both 128-entry banks, the `0x0061` selector sequences, the `R6L × 4` index formation, six table-access instruction windows and the known handler signatures:
 
 ```sh
 python3 tools/qs300_h8_dispatch_table_audit.py /path/to/qs300.zip
 ```
 
-**Evidence boundary:** the 256 aligned values, their in-ROM destinations, the wrapper slots, instruction signatures and indirect-call sequences are verified against the supplied SubCPU image. The value used to index this table and the meaning of each slot remain unknown. Do not interpret this as the factory voice/program table without tracing the selector source.
+**Evidence boundary:** the two banks, their pointer values, the selector byte and branch encodings, the index-scaling instructions, and the handler signatures are verified in the supplied ROM. The meaning and origin of the selector byte, the full caller protocol that supplies R6L, and the product-level meanings of the other handler slots still need to be traced. This is a firmware routine-dispatch table, not a proven QS300 voice/program map.
 
 ## MEG profile and parameter maps
 
