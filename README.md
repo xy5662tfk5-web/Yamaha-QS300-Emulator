@@ -6,6 +6,7 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 
 - CMake/C++17 core, firmware ROM audit and private RuntimeBundle validation.
 - C++ `FactoryVoiceBank` parser for the 128 compact factory Normal Voice records from the verified Main/SubCPU ROM regions; preserves all raw Common/Element bytes and exposes decoded Wave Number, key/velocity limits, pitch shift/detune, filter, level, pan and AEG fields.
+- C++ `Q3VBankImage` structural reader for the 32-KiB `YQ3VIC V1.00` full User Voice bank: extracts 128 Common records, 280 raw 80-byte Element-pool records, and preserves the 16-byte per-slot extension and 3-byte trailer without guessing their meaning.
 - SWP00 streaming block for PCM16, packed PCM12, PCM8 and compressed8 DPCM.
 - Sample and community/reference voice-zone parser for the private QS300 Wave ROM catalog.
 - Per-channel AWM2 blocks: envelope, low-pass filter, LFO, gain/pan and dry/effect sends (registers 0x20–0x2f).
@@ -87,11 +88,11 @@ The private reference bundle contains a 4 MiB QS300 SWP00 Wave ROM with CRC32 42
 
 ## Next milestones
 
-1. Reverse-engineer the native Q3V container and recover its 128 User Voice records; cross-check one record against the same voice's 381-byte Yamaha SysEx dump.
+1. Finish decoding the Q3V slot-to-Element-pool mapping. The structural reader now extracts the 128 Common records and 280 raw Element records; the 16-byte per-slot extension and 3-byte trailer are preserved as opaque data until their mapping semantics are proven. Cross-check the completed importer against matching 381-byte Yamaha SysEx dumps.
 2. Trace how factory Wave Numbers 215 and 227 select AWM2 descriptors and note/root-key zones; do not reuse community key-zone assignments as factory truth.
 3. Connect the recovered factory Voice records to the existing 32-slot AWM2 renderer and replace the provisional 16-byte control profile with firmware-derived SWP00 register writes.
 4. Trace the normal Note On/Program Change path through H8/3002 and the RAM shadow, including exact channel allocation and voice stealing.
 5. Recover the complete runtime MEG offset/constant words and effect initialization from SubCPU/RAM traces, then validate wet output against MAME and hardware.
 6. Reconstruct the 24-part sequencer/pattern behavior, controller map and SysEx.
 
-See docs/qs300-sound-engine-gap-analysis.md, docs/qs300-firmware-analysis.md, docs/qs300-factory-voice-rom-layout.md, docs/qs300-crystalake-awm2-descriptor-inventory.md, docs/qs300-native-disk-file-findings.md, docs/swp00-sample-stream.md, docs/swp00-voice-blocks.md and docs/swp00-device-core.md.
+See docs/qs300-sound-engine-gap-analysis.md, docs/qs300-firmware-analysis.md, docs/qs300-factory-voice-rom-layout.md, docs/qs300-crystalake-awm2-descriptor-inventory.md, docs/qs300-native-disk-file-findings.md, docs/qs300-q3v-bank-layout.md, docs/swp00-sample-stream.md, docs/swp00-voice-blocks.md and docs/swp00-device-core.md.
