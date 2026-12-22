@@ -5,6 +5,7 @@
 #include "qs300/swp00_voice_runtime.hpp"
 #include "qs300/swp00_device_core.hpp"
 #include "qs300/swp00_meg_register_file.hpp"
+#include "qs300/swp00_meg_processor.hpp"
 #include "qs300/reference_voice_bank.hpp"
 #include "qs300/swp00_output_scale.hpp"
 
@@ -111,6 +112,39 @@ int main() {
         meg.reset();
         if(!meg.read_offset_word(0,word)||word!=0||
            !meg.read_constant_word(0,word)||word!=0||meg.meg_control()!=0)return EXIT_FAILURE;
+    }
+
+    {
+        static qs300::Swp00MegProcessor processor;
+        processor.reset();
+        qs300::Swp00ChannelBus input{};
+        input.dry_left = 123456;
+        input.dry_right = -65432;
+        input.reverb = 1000;
+        input.chorus_left = 2000;
+        input.variation_right = 3000;
+
+        // Until firmware-derived MEG registers are loaded, the processor is a
+        // deliberate dry bypass so the experimental AWM2 path stays audible.
+        auto output = processor.process(input);
+        if (processor.configured() || output.left != input.dry_left ||
+            output.right != input.dry_right)
+            return EXIT_FAILURE;
+
+        qs300::Swp00MegRegisterFile registers;
+        if (!processor.load_registers(registers) || !processor.configured() ||
+            processor.control() != registers.meg_control())
+            return EXIT_FAILURE;
+        output = processor.process(input);
+        if (output.left != 0 || output.right != 0)
+            return EXIT_FAILURE;
+
+        processor.reset();
+        if (processor.configured())
+            return EXIT_FAILURE;
+        output = processor.process(input);
+        if (output.left != input.dry_left || output.right != input.dry_right)
+            return EXIT_FAILURE;
     }
 
     {
