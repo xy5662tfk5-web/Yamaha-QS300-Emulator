@@ -230,6 +230,15 @@ def process_sysex_message(message: bytes, archive_name: str, source_file: str,
             result["checksum_nonzero_count"] += 1
     elif (len(message) == 7 and message[:4] == bytes((0x43, 0x20, 0x4B, 0x11))
           and message[-1] == 0xF7):
+        address = ((message[4] & 0x7F) << 7) | (message[5] & 0x7F)
+        result["requests"].append({
+            "archive": archive_name,
+            "source_file": source_file,
+            "requested_address_14bit": address,
+            "requested_bank_slot_candidate": address // 0x80,
+            "address_remainder": address % 0x80,
+            "raw_hex": message.hex(),
+        })
         result["request_count"] += 1
     else:
         result["other_sysex_count"] += 1
@@ -245,6 +254,7 @@ def scan_zip(path: Path) -> dict[str, Any]:
         "voice_count": 0,
         "request_count": 0,
         "other_sysex_count": 0,
+        "requests": [],
         "checksum_valid_count": 0,
         "checksum_nonzero_count": 0,
         "voices": [],
@@ -314,7 +324,9 @@ def main() -> int:
         "archives_with_raw_syx": sum(bool(r["syx_files"]) for r in results),
         "total_voice_messages": sum(r["voice_count"] for r in results),
         "total_unique_voice_payloads_within_archives": sum(r["unique_voice_payloads"] for r in results),
+        "total_unique_voice_payloads_global": len({v["payload_sha256"] for r in results for v in r["voices"]}),
         "total_request_messages": sum(r["request_count"] for r in results),
+        "request_address_inventory": [request for r in results for request in r["requests"]],
         "total_checksum_valid": sum(r["checksum_valid_count"] for r in results),
         "total_checksum_nonzero": sum(r["checksum_nonzero_count"] for r in results),
         "archives": results,
