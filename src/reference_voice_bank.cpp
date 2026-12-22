@@ -580,6 +580,94 @@ std::uint16_t ReferenceVoiceRenderer::transpose_pitch_word(
     return static_cast<std::uint16_t>((exponent_bits << 12U) | normalized_mantissa);
 }
 
+bool ReferenceVoiceRenderer::load_firmware_pitch_curve(
+    const std::vector<std::uint8_t>& normalized_sub_cpu, std::string& error) {
+    constexpr std::size_t table_address = 0x2D99AU;
+    constexpr std::size_t entry_count = 1201U;
+    constexpr std::size_t table_bytes = entry_count * 2U;
+    constexpr std::size_t expected_rom_size = 0x80000U;
+
+    m_firmware_pitch_curve_ready = false;
+    m_firmware_pitch_curve.fill(0U);
+    error.clear();
+    if (normalized_sub_cpu.size() != expected_rom_size) {
+        error = "QS300 normalized SubCPU ROM must be exactly 512 KiB";
+        return false;
+    }
+    if (table_address + table_bytes > normalized_sub_cpu.size()) {
+        error = "QS300 pitch curve is outside the normalized SubCPU ROM";
+        return false;
+    }
+
+    std::array<std::uint16_t, entry_count> candidate{};
+    for (std::size_t i = 0; i < entry_count; ++i) {
+        const auto offset = table_address + i * 2U;
+        const auto value = static_cast<std::uint16_t>(
+            (static_cast<std::uint16_t>(normalized_sub_cpu[offset]) << 8U) |
+            static_cast<std::uint16_t>(normalized_sub_cpu[offset + 1U]));
+        const auto expected = static_cast<std::uint16_t>(std::llround(
+            2048.0 * std::exp2(-static_cast<double>(i) / 1200.0)));
+        if (value != expected || value < 0x0400U || value > 0x0800U ||
+            (i != 0U && value > candidate[i - 1U])) {
+            error = "QS300 pitch curve failed validation at entry " + std::to_string(i);
+            return false;
+        }
+        candidate[i] = value;
+    }
+    if (candidate.front() != 0x0800U || candidate.back() != 0x0400U) {
+        error = "QS300 pitch curve endpoint validation failed";
+        return false;
+    }
+
+    m_firmware_pitch_curve = candidate;
+    m_firmware_pitch_curve_ready = true;
+    return true;
+}
+
+std::uint16_t ReferenceVoiceRenderer::transpose_pitch_word_from_firmware(
+    std::uint16_t root_pitch_word, double cents) const noexcept {
+    if (!m_firmware_pitch_curve_ready)
+        return transpose_pitch_word(root_pitch_word, cents);
+    if (!std::isfinite(cents))
+        return root_pitch_word;
+
+    const auto bounded_cents = std::clamp(cents, -9600.0, 9600.0);
+    const auto octave_shift = static_cast<int>(std::ceil(bounded_cents / 1200.0));
+    const auto curve_cents = std::clamp(
+        static_cast<double>(octave_shift) * 1200.0 - bounded_cents, 0.0, 1200.0);
+    const auto lower_index = static_cast<std::size_t>(std::floor(curve_cents));
+    const auto fraction = curve_cents - static_cast<double>(lower_index);
+    const auto upper_index = std::min<std::size_t>(lower_index + 1U, 1200U);
+    const auto lower = static_cast<double>(m_firmware_pitch_curve[lower_index]);
+    const auto upper = static_cast<double>(m_firmware_pitch_curve[upper_index]);
+    const auto curve_value = lower + (upper - lower) * fraction;
+
+    auto exponent = static_cast<int>((root_pitch_word >> 12U) & 0x0FU);
+    if ((exponent & 0x08) != 0)
+        exponent -= 16;
+    auto mantissa = static_cast<double>(root_pitch_word & 0x0FFFU);
+    if (mantissa < 1.0)
+        mantissa = 2048.0;
+
+    auto scaled = mantissa * curve_value / 2048.0;
+    exponent += octave_shift;
+    while (scaled > 2048.0 && exponent < 7) {
+        scaled *= 0.5;
+        ++exponent;
+    }
+    while (scaled <= 1024.0 && exponent > -8) {
+        scaled *= 2.0;
+        --exponent;
+    }
+
+    exponent = std::clamp(exponent, -8, 7);
+    const auto normalized_mantissa = static_cast<std::uint16_t>(
+        std::clamp<long long>(std::llround(scaled), 0x0400LL, 0x0800LL));
+    const auto exponent_bits = static_cast<std::uint16_t>(
+        static_cast<unsigned>(exponent) & 0x0FU);
+    return static_cast<std::uint16_t>((exponent_bits << 12U) | normalized_mantissa);
+}
+
 ReferenceVoiceRenderer::VoiceSlot& ReferenceVoiceRenderer::allocate_slot() noexcept {
     for (auto& slot : m_slots) {
         if (!slot.runtime.active())
