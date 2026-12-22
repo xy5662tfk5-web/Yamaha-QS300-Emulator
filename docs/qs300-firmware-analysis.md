@@ -102,6 +102,34 @@ Reproduce the checks:
 python3 tools/qs300_h8_awm2_parameter_writer_audit.py /path/to/qs300.zip
 ```
 
+## Verified pitch lookup output into the SWP00 parameter shadow
+
+The 1,201-entry pitch mantissa curve at `0x2D99A` is now connected to its downstream RAM-shadow field by verified caller instructions:
+
+- At `0x0996A`, a `BSR rel16` calls the conversion routine at `0x09B14`; the following instruction at `0x0996E` (`6B A0 00 61 1F C0`) stores the 16-bit result register to SubCPU RAM `0x611FC0`.
+- At `0x0B388`, a `JSR abs24` calls the same routine; at `0x0B38C`, the result is again stored to `0x611FC0`.
+- The code window `0x09B14–0x09B88` has SHA-1 `deb7ce68510bf61433c1f915c0a43b7007cbcb95`.
+- The separate RAM-shadow-to-SWP00 writer at `0x097B8` copies `0x611FC0/0x611FC1` into SWP00 pitch registers `0x0680/0x0681`.
+
+This establishes the data path **pitch conversion routine → 16-bit RAM pitch shadow → SWP00 pitch word**. It does not yet fully identify the caller-side pitch units, octave/exponent normalization or all boundary/branch behavior in the H8 conversion routine. The expanded checker `tools/qs300_h8_pitch_audit.py` verifies both call sites, the result stores, the indexed table read and the routine code-window hash.
+
+## Candidate population of the SWP00 RAM parameter shadow
+
+A ROM-wide audit of aligned direct absolute H8 `MOV.B`/`MOV.W` accesses into RAM `0x611FA8–0x611FC3` finds 146 instructions: 81 stores and 65 loads (74 byte stores, 7 word stores, 59 byte loads and 6 word loads). The complete instruction inventory has canonical SHA-256 `9686aeb0119de18e64b38f26609e1ad8d3388c36b87c66ba8835354449a47b91`. This shows the shadow is read and written by multiple parts of the SubCPU firmware, not only by the previously identified transfer block.
+
+Two short regions are especially relevant:
+
+- Candidate A, `0x0B220–0x0B26C` (76 bytes), SHA-1 `c4f8a2c4ce3fa24df27202a08b6dab477c9abe99`. It reads byte fields at offsets `0x13` and `0x14` through `ER6`, and 16-bit fields at offsets `0x16`, `0x18`, and `0x1A` through `ER7`, then writes their pieces to shadow fields `0x611FA8/FA9`, `0x611FC2/FC3`, `0x611FBC/BD`, `0x611FBE` and `0x611FBB`.
+- Candidate B, `0x0B8E8–0x0B940` (88 bytes), SHA-1 `7abd84823d2849587180f8aab49b83acedb706c4`. It writes `R6L/R6H` into `0x611FA8/FA9`, then copies bytes read through `ER6` offsets `0x07`, `0x08`, `0x0C`, `0x09`, `0x0A` and `0x0B` into `0x611FC2`, `0x611FC3`, `0x611FBB`, `0x611FBC`, `0x611FBD` and `0x611FBE`.
+
+The ROM-wide aligned scan found no direct `BSR rel8`, `BSR rel16`, `JSR abs24` or aligned 32-bit pointer whose target equals either candidate window start. That is a negative result for *direct references only*: a containing routine, indirect dispatch, computed address or entry at another address is still possible. The source structures addressed through `ER6/ER7` have not been identified as factory voice or sample descriptors. These are candidate RAM-shadow population paths, not confirmed normal-playback call paths.
+
+Reproduce the inventory with:
+
+```sh
+python3 tools/qs300_h8_parameter_shadow_audit.py /path/to/qs300.zip
+```
+
 ## Reused channel-0 SWP00 diagnostic tone routine at 0x015556
 
 A channel-0 diagnostic sample path is reached through two indirect-dispatch entries. Its left/right wrappers set the pan register to opposite extremes and call the same setup routine:
