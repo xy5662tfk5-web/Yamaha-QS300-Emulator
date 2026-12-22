@@ -121,13 +121,13 @@ Three code paths load a byte from **SubCPU RAM address `0x611F03`**, compare the
 
 | Code address | Instruction bytes | Operation |
 |---:|---|---|
-| `0x02324` | `6A21 0061 1F03 A101 462E` | `MOV.B @0x00611F03,R1L`; compare with 1; `BNE` to Bank 0 path |
+| `0x02324` | `6A21 0061 1F03 A101 462E` | `MOV.B @0x00611F03,R1H`; compare with 1; `BNE` to Bank 0 path |
 | `0x0238E` | `6A21 0061 1F03 A101 460E` | Same RAM read/compare; `BNE` to Bank 0 path |
 | `0x03026` | `6A2B 0061 1F03 AB01 461C` | Read the same RAM address; apply `DAS`; compare with 1; `BNE` to Bank 0 path |
 
 The address is 32-bit: `0x0061` is its high word and `0x1F03` its low word, giving `0x00611F03`. MAME's H8H opcode table decodes the `0x6A2x` form here as `MOV.B abs32, Rn`, using both following words as the absolute address ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)). The address `0x611F03` falls within the SubCPU RAM map `0x600000–0x61FFFF`, not the ROM image.
 
-Thus the bank selection is **runtime-dependent**: the observed non-equal branch selects Bank 0 at `0x2F444`; a value of 1 selects Bank 1 at `0x2F644`. The third path performs a decimal-adjust instruction before comparing, so its exact treatment of non-binary values also needs to be preserved when reconstructing behavior. The static ROM dump cannot tell us the value stored at `0x611F03` during operation. The firmware initialization and write sites for this RAM byte are the next tracing target.
+Thus the bank selection is **runtime-dependent**: the observed non-equal branch selects Bank 0 at `0x2F444`; a value of 1 selects Bank 1 at `0x2F644`. The third path performs a decimal-adjust instruction before comparing, so its exact treatment of non-binary values also needs to be preserved when reconstructing behavior. The static ROM dump cannot tell us the value stored at `0x611F03` during operation. A direct writer at `0x024A6` has since been found; the computation of R4L before this store is the next tracing target.
 
 A direct absolute byte-store to this flag was also found at SubCPU PC `0x024A6`:
 
@@ -141,7 +141,7 @@ The checker `tools/qs300_h8_dispatch_table_audit.py` validates the byte-store si
 
 ### How the handler index is formed
 
-The surrounding block starts at `0x03000` with `0C8C 0C0E`: `MOV.B R0H,R4L` followed by `MOV.B R0H,R6L`. Thus the selector byte is passed into this block in `R0H`, copied into `R6L`, and then scaled at `0x03030`. The upstream caller that populates `R0H` has not yet been identified.
+The surrounding block starts at `0x03000` with `0C8C 0C0E`: `MOV.B R0L,R4L` followed by `MOV.B R0H,R6L`. Thus the handler-index byte is passed into this block in `R0H`, copied into `R6L`, and then scaled at `0x03030`. The upstream caller that populates `R0H` has not yet been identified.
 
 At `0x03030`, the code sequence is:
 
@@ -171,7 +171,7 @@ The read-only checker `tools/qs300_h8_dispatch_table_audit.py` now verifies the 
 python3 tools/qs300_h8_dispatch_table_audit.py /path/to/qs300.zip
 ```
 
-**Evidence boundary:** the two banks, their pointer values, the absolute-RAM operand and its comparison/branch instruction sequences, the handler-index scaling/input instructions, and the known handler signatures are verified in the supplied ROM. The runtime value and initialization/write sites of RAM `0x611F03`, the upstream caller that supplies the handler index in `R0H`, and the product-level meanings of the other handler slots still need to be traced. This is a firmware routine-dispatch table, not a proven QS300 voice/program map.
+**Evidence boundary:** the two banks, their pointer values, the absolute-RAM operand and its comparison/branch instruction sequences, the handler-index scaling/input instructions, and the known handler signatures are verified in the supplied ROM. The R4L calculation before the direct write at `0x024A6`, the code that initializes RAM `0x611666`, any indirect writers to `0x611F03`, the upstream caller that supplies the handler index in `R0H`, and the product-level meanings of other handler slots still need to be traced. This is a firmware routine-dispatch table, not a proven QS300 voice/program map.
 
 ## MEG profile and parameter maps
 
