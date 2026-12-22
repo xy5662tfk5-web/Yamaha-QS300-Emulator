@@ -20,9 +20,11 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    std::vector<std::uint8_t> bytes(
-        std::istreambuf_iterator<char>(input),
-        std::istreambuf_iterator<char>());
+    std::vector<std::uint8_t> bytes;
+    for (std::istreambuf_iterator<char> it(input), end; it != end; ++it) {
+        bytes.push_back(static_cast<std::uint8_t>(
+            static_cast<unsigned char>(*it)));
+    }
     qs300::Q3VBankImage image;
     std::string error;
     if (!image.load(bytes, error)) {
