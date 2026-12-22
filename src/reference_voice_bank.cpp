@@ -403,7 +403,7 @@ std::uint16_t ReferenceVoiceRenderer::transpose_pitch_word(
         scaled *= 0.5;
         ++exponent;
     }
-    while (scaled < 1024.0 && exponent > -8) {
+    while (scaled <= 1024.0 && exponent > -8) {
         scaled *= 2.0;
         --exponent;
     }
