@@ -60,6 +60,21 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 - Reproduce with `python3 tools/qs300_factory_voice_rom_audit.py /path/to/qs300.zip`. The parser and layout report are read-only; raw ROMs remain outside Git.
 - This closes factory Voice record extraction, not factory playback. The AWM2 runtime still uses the independent community/reference zone catalog. Wave Number-to-descriptor/key/root selection, firmware conversion into the RAM shadow/SWP00, and audible comparison remain open.
 
+## Q3V full-bank layout and partial C++ reader (2026-12-22)
+
+- Four 32-KiB full-bank Q3V images have been extracted from the repository ZIP archives into a short-lived CI artifact for direct byte analysis.
+- Verified 32-KiB section boundaries:
+  - `0x0000..0x007F`: 128-byte header/reserved area, signature `YQ3VIC     V1.00`.
+  - `0x0080..0x087F`: 128 per-slot 16-byte extension records (still opaque).
+  - `0x0880..0x26FF`: 128 × 61-byte Common records. These are exact matches to the Common portion of Yamaha 381-byte SysEx Normal Voice dumps.
+  - `0x2700..0x7E7F`: 280 × 80-byte candidate Element records. Raw blocks match the documented SysEx Element representation.
+  - `0x7E80..0x7FFF`: 128 per-slot 3-byte trailer records (still opaque).
+- The section arithmetic is exact and contiguous: 0x80 + 128×16 + 128×61 + 280×80 + 128×3 = 0x8000.
+- The Common Element Switch masks report 270 active Elements in EIGVOICE, 279 in Gospel and 269 in BB2000, within Yamaha's documented maximum of 280.
+- The Q3V→Element-pool reference rule is **not yet decoded**. The 16-byte extension does not expose simple pool indices; the 3-byte trailer is not a direct list of the matched pool slots. Some 80-byte raw Element blocks occur at multiple pool positions, so first-match byte search cannot establish the original pointer.
+- Added C++ `Q3VBankImage` structural reader and CTest. It validates the full-bank signature/size, parses 128 Common records, decodes the 280 pool blocks' basic Wave Number/key/velocity fields, and preserves both opaque per-slot sections unchanged. It intentionally does not attach pool Elements to Voices yet.
+- Detail: [docs/qs300-q3v-bank-layout.md](docs/qs300-q3v-bank-layout.md).
+
 ## Native User Voice and SysEx corpus (2026-12-22)
 
 - A read-only inventory of all 18 repository ZIP archives found 19 native QS300/QS-family data files: 11 Q3A, 4 Q3V, 1 Q3S and 3 QVB.
@@ -93,7 +108,7 @@ The MEG unit test selects all four Variation branches using dry-unity and zero-w
 
 ## Remaining work, in priority order
 
-1. Reverse-engineer the Q3V disk container and recover its 128 User Voice records. Cross-check a parsed disk Voice against a matching 381-byte SysEx dump; use the 736 distinct Voice payloads as decoder regression fixtures.
+1. Decode the Q3V slot-to-Element-pool mapping. The 32-KiB structural reader now parses 128 Common records and 280 Element-pool records, but the opaque 16-byte extension and 3-byte trailer mapping is still unresolved. Validate the completed importer against corresponding 381-byte SysEx dumps; use the 736 distinct payloads as regression fixtures.
 2. Trace factory Wave Numbers 215 and 227 through the AWM2 descriptor directory to the exact sample descriptors, note/root-key selection and descriptor address-offset handling; do not import community key-zone assignments as factory truth.
 3. Trace the normal factory Note On/Program Change path from the selected 128-entry voice record through element selection, key/velocity rules, RAM-shadow population and the verified SWP00 parameter writer.
 4. Port the recovered factory Voice/Element conversion into the existing renderer, replacing provisional 16-byte per-zone control profiles; validate one-note CrystaLake first, then all factory presets.
