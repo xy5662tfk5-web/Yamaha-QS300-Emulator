@@ -52,3 +52,22 @@ jobs:
         run: cmake --build build-ui --parallel 2
       - name: Run core tests
         run: ctest --test-dir build-ui --output-on-failure
+
+      - name: Verify AU, VST3 and Standalone outputs
+        shell: bash
+        run: |
+          release_dir="build-ui/QS300Plugin_artefacts/Release"
+          test -d "$release_dir"
+          find "$release_dir" -type d -name "*.component" -print -quit | grep -q .
+          find "$release_dir" -type d -name "*.vst3" -print -quit | grep -q .
+          find "$release_dir" -type d -name "*.app" -print -quit | grep -q .
+
+      - name: Upload Intel macOS plug-in and offline render probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: QS300-Intel-macOS-AU-VST3-Standalone
+          path: |
+            build-ui/QS300Plugin_artefacts/Release/**
+            build-ui/qs300_render_probe
+          if-no-files-found: error
+          compression-level: 6
