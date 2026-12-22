@@ -128,11 +128,14 @@ def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str
     element_pool_start = common_end
     candidate_element_slots = 280
     element_pool_end = element_pool_start + candidate_element_slots * ELEMENT_SIZE
+
     voices = []
+    common_slots_by_raw: dict[bytes, list[int]] = collections.defaultdict(list)
     for slot in range(128):
         offset = common_start + slot * COMMON_SIZE
         common = data[offset:offset + COMMON_SIZE]
         mask = common[0x0B] & 0x0F
+        common_slots_by_raw[common].append(slot)
         voices.append({
             "slot": slot,
             "offset": offset,
@@ -146,12 +149,113 @@ def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str
             "variation_type": [common[0x12], common[0x13]],
         })
 
-    # Resolve known SysEx voices against this exact Common table. The Element
-    # bytes are then searched only in the candidate 80-byte pool and converted
-    # to pool-slot indices. This yields observed pointer targets, not yet the
-    # on-disk encoding of the pointer table.
+    # Index the candidate pool by the complete 80-byte record. Repeated raw
+    # records deliberately retain every matching slot: byte equality proves
+    # the Element content, but not which duplicate slot the file references.
+    pool_slots_by_raw: dict[bytes, list[int]] = collections.defaultdict(list)
+    for pool_slot in range(candidate_element_slots):
+        offset = element_pool_start + pool_slot * ELEMENT_SIZE
+        pool_slots_by_raw[data[offset:offset + ELEMENT_SIZE]].append(pool_slot)
+
+    # Collapse repeated MIDI dumps by payload hash. The same Common block may
+    # have more than one distinct Element payload variant, so retain all unique
+    # candidates and rank them by how many active Element records exactly occur
+    # in this Q3V pool. This avoids treating the first MIDI occurrence as truth.
+    unique_dumps_by_hash: dict[str, dict[str, Any]] = {}
+    for voice in known_dumps:
+        unique_dumps_by_hash.setdefault(voice["payload_sha256"], voice)
+
+    candidates_by_common: dict[bytes, list[dict[str, Any]]] = collections.defaultdict(list)
+    for voice in unique_dumps_by_hash.values():
+        if voice["common"] in common_slots_by_raw:
+            candidates_by_common[voice["common"]].append(voice)
+
+    best_per_common_slot_matches = []
+    best_active_elements_exact_match = 0
+    best_active_elements_without_pool_match = 0
+    ambiguous_element_instances = 0
+    used_pool_slots: set[int] = set()
+
+    for slot, parsed in enumerate(voices):
+        common = data[common_start + slot * COMMON_SIZE:
+                      common_start + (slot + 1) * COMMON_SIZE]
+        candidates = candidates_by_common.get(common, [])
+        if not candidates:
+            continue
+
+        scored_candidates = []
+        for voice in candidates:
+            element_refs = []
+            matched_count = 0
+            for element in voice["elements"]:
+                matching_pool_slots = pool_slots_by_raw.get(element["raw"], [])
+                if matching_pool_slots:
+                    matched_count += 1
+                element_refs.append({
+                    "element": element["number"],
+                    "wave_number": element["wave_number"],
+                    "pool_slots": matching_pool_slots,
+                })
+            scored_candidates.append({
+                "matched_element_count": matched_count,
+                "voice": voice,
+                "elements": element_refs,
+            })
+
+        best_score = max(item["matched_element_count"] for item in scored_candidates)
+        best_candidates = [
+            item for item in scored_candidates
+            if item["matched_element_count"] == best_score
+        ]
+        # Deterministic tie-break only. Every candidate tied at the best score
+        # remains represented by best_variant_tie_count; no pointer is inferred.
+        best_candidates.sort(key=lambda item: item["voice"]["payload_sha256"])
+        best = best_candidates[0]
+        source_voice = best["voice"]
+        active_count = len(source_voice["elements"])
+        missing_count = active_count - best["matched_element_count"]
+        ambiguous_elements = [
+            item for item in best["elements"] if len(item["pool_slots"]) > 1
+        ]
+        slot_pool_hits = {
+            pool_slot
+            for item in best["elements"]
+            for pool_slot in item["pool_slots"]
+        }
+
+        best_active_elements_exact_match += best["matched_element_count"]
+        best_active_elements_without_pool_match += missing_count
+        ambiguous_element_instances += len(ambiguous_elements)
+        used_pool_slots.update(slot_pool_hits)
+
+        extension_offset = 0x80 + slot * 16
+        trailer_offset = element_pool_end + slot * 3
+        best_per_common_slot_matches.append({
+            "voice_slot": slot,
+            "q3v_voice_name": parsed["name"],
+            "element_mask": parsed["element_switch_mask"],
+            "active_element_count": active_count,
+            "unique_sysex_candidate_payloads": len(candidates),
+            "best_variant_match_count": best["matched_element_count"],
+            "best_variant_tie_count": len(best_candidates),
+            "all_active_elements_found_in_pool": missing_count == 0,
+            "best_variant": {
+                "name": source_voice["name"],
+                "sys_ex_source": f'{source_voice["archive"]}:{source_voice["source_file"]}',
+                "sys_ex_address": source_voice["address"],
+                "payload_sha256": source_voice["payload_sha256"],
+            },
+            "elements": best["elements"],
+            "ambiguous_element_matches": ambiguous_elements,
+            "unique_pool_slots_hit_by_voice": sorted(slot_pool_hits),
+            "extension_row_hex": data[extension_offset:extension_offset + 16].hex(),
+            "trailer_row_hex": data[trailer_offset:trailer_offset + 3].hex()
+                if trailer_offset + 3 <= len(data) else None,
+        })
+
+    # Preserve the original raw SysEx-to-pool observations for compatibility
+    # with earlier reports, but add a deduplicated best-variant view above.
     resolved = []
-    unresolved_common = 0
     unresolved_elements = 0
     for voice in known_dumps:
         common_offsets = offsets_of(data[common_start:common_end], voice["common"], 4)
@@ -195,7 +299,9 @@ def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str
                     if trailer_offset + 3 <= len(data) else None,
                 "elements": element_refs,
             })
+
     common_counts = collections.Counter(v["element_count"] for v in voices)
+    active_mask_total = sum(v["element_count"] for v in voices)
     return {
         "candidate_layout": {
             "common_start": common_start,
@@ -212,23 +318,30 @@ def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str
         },
         "validation": {
             "common_records_parsed": len(voices),
-            "active_element_count_from_common_masks": sum(v["element_count"] for v in voices),
+            "active_element_count_from_voice_masks": active_mask_total,
             "element_count_distribution": dict(sorted((str(k), v) for k, v in common_counts.items())),
             "known_sysex_common_records_resolved": len(resolved),
             "known_sysex_active_elements_resolved": sum(len(v["elements"]) for v in resolved),
             "known_sysex_elements_without_aligned_pool_match": unresolved_elements,
             "common_table_exact_size": common_end - common_start == 128 * COMMON_SIZE,
             "candidate_element_pool_fits": element_pool_end <= len(data),
+            "unique_sysex_payload_candidates": len(unique_dumps_by_hash),
+            "unique_common_voice_slots_matched": len(best_per_common_slot_matches),
+            "best_variant_active_elements_exact_match": best_active_elements_exact_match,
+            "best_variant_active_elements_without_pool_match": best_active_elements_without_pool_match,
+            "best_variant_ambiguous_element_instances": ambiguous_element_instances,
+            "distinct_pool_slots_hit_by_best_variants": len(used_pool_slots),
+            "best_variant_matching_is_content_only_not_pointer_recovery": True,
         },
         "common_records": voices,
         "observed_sysex_to_element_pool_refs": resolved,
+        "best_per_common_slot_matches": best_per_common_slot_matches,
         "directory_before_common_hex": data[16:common_start].hex(),
         "first_128_bytes_hex": data[:128].hex(),
         "candidate_element_pool_first_256_hex": data[element_pool_start:element_pool_start + 256].hex(),
         "candidate_element_pool_last_256_hex": data[max(element_pool_start, element_pool_end - 256):element_pool_end].hex(),
         "candidate_trailer_hex": data[element_pool_end:].hex() if element_pool_end <= len(data) else "",
     }
-
 
 def scan_native_archives(zip_paths: list[Path], known_dumps: list[dict[str, Any]]) -> dict[str, Any]:
     files_report: list[dict[str, Any]] = []
