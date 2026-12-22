@@ -54,6 +54,7 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 
 - The Main CPU and SubCPU H8/3002 firmware ROM images are present in the supplied archive; their reset vectors resolve to Main CPU `0x001876` and SubCPU `0x000116` after MAME word-swap normalization.
 - The SubCPU reset path reaches a 32-slot SWP00 channel initialization routine.
+- A read-only ROM audit now verifies two candidate 32-bit routine-pointer fragments. The fragment at `0x2F618` contains `0x0001551A` and `0x00015538`, matching the exact entry signatures of the left/right pan sample-test wrappers. A second fragment at `0x2F824` contains additional valid SubCPU routine addresses and repeated `0x0000306E` fallback candidates. The table consumer, full bounds and dispatch semantics remain unproven; see `tools/qs300_h8_dispatch_table_audit.py` and `docs/qs300-firmware-analysis.md`.
 - A separate channel-0 sample/pan test path was traced at `0x015556`. It is not a verified factory musical voice; its PCM16 address at `0x0A4000` overlaps a catalog descriptor labeled compressed8, so that conflict remains open.
 - Static MEG profile/index tables, parameter lookup paths, two bounded ROM selector maps and 22 coefficient/offset record fingerprints are documented and match the supplied SubCPU ROM.
 - The firmware audits recover static tables and source records, but not the live 16-bit MEG words calculated/copied from SubCPU RAM for each effect/part state.
@@ -69,11 +70,12 @@ The MEG unit test selects all four Variation branches using dry-unity and zero-w
 
 ## Remaining work, in priority order
 
-1. Resolve the `0x0A4000` PCM16-versus-compressed8 overlap and recover a normal descriptor-to-SWP00 setup path from the SubCPU firmware.
-2. Trace the QS300 Voice/Element/Key/Velocity dispatch and replace provisional community AWM2 profiles with exact firmware-derived register writes. Complete pitch/tuning and velocity-layer interpretation.
-3. Execute or faithfully reproduce the QS300 Main/Sub H8/3002 control logic, including RAM, inter-CPU latches, interrupts and timers.
-4. Recover a complete runtime MEG image (64 offset words, 192 constant words and control) from firmware data flow/live-state reconstruction; validate actual Reverb, Chorus and all Variation modes against MAME and hardware.
-5. Complete the full 16-sequencer-part + 8-pattern-part model, controller/SysEx behavior, exact voice allocation and factory bank/program mapping.
-6. Compare deterministic dry/wet renders with a physical QS300 before claiming hardware-equivalent fidelity. Map the two assignable front-panel controls once their QS300 parameter destinations are known.
+1. Trace the reader/consumer of the candidate routine-pointer fragments to establish their index source and dispatch semantics; determine whether these wrappers belong to a diagnostic or another command path.
+2. Resolve the `0x0A4000` PCM16-versus-compressed8 overlap and recover a normal descriptor-to-SWP00 setup path from the SubCPU firmware.
+3. Trace the QS300 Voice/Element/Key/Velocity dispatch and replace provisional community AWM2 profiles with exact firmware-derived register writes. Complete pitch/tuning and velocity-layer interpretation.
+4. Execute or faithfully reproduce the QS300 Main/Sub H8/3002 control logic, including RAM, inter-CPU latches, interrupts and timers.
+5. Recover a complete runtime MEG image (64 offset words, 192 constant words and control) from firmware data flow/live-state reconstruction; validate actual Reverb, Chorus and all Variation modes against MAME and hardware.
+6. Complete the full 16-sequencer-part + 8-pattern-part model, controller/SysEx behavior, exact voice allocation and factory bank/program mapping.
+7. Compare deterministic dry/wet renders with a physical QS300 before claiming hardware-equivalent fidelity. Map the two assignable front-panel controls once their QS300 parameter destinations are known.
 
 Keep ROM dumps and private extracted tables outside the public repository.
