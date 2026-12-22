@@ -19,6 +19,26 @@ int main() {
     if (qs300::hex32(0x4261C0BCU) != "0x4261C0BC") return EXIT_FAILURE;
 
     {
+        constexpr std::size_t waveBytes = 4194304U;
+        // These address triples are copied from the validated private QS300
+        // RuntimeBundle catalog. They cover all three formats and the
+        // compressed8 no-pre-loop seed case.
+        if (!qs300::swp00_sample_address_matches(
+                0x23E7BFU, 0x7EFEU, 0x242786U, 16328U, 0xCEU, waveBytes) ||
+            !qs300::swp00_sample_address_matches(
+                0x35476EU, 0x030EU, 0x35497AU, 349U, 0x48U, waveBytes) ||
+            !qs300::swp00_sample_address_matches(
+                0x37E306U, 0x171BU, 0x37F8E4U, 5598U, 0x80U, waveBytes) ||
+            !qs300::swp00_sample_address_matches(
+                0x1BCCEAU, 0x0A92U, 0x1BCCEAU, 0U, 0xDFU, waveBytes) ||
+            qs300::swp00_sample_address_matches(
+                0x23E7BEU, 0x7EFEU, 0x242786U, 16328U, 0xCEU, waveBytes) ||
+            qs300::swp00_sample_address_matches(
+                0x23E7BFU, 0x7EFEU, 0x242786U, 16328U, 0xCEU, 0x100000U))
+            return EXIT_FAILURE;
+    }
+
+    {
         if (qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 0.0) != 0x0800U ||
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 1200.0) != 0x1800U ||
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, -1200.0) != 0xF800U ||
