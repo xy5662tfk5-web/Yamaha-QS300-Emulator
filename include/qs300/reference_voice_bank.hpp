@@ -104,6 +104,8 @@ public:
 
     void set_program(std::uint8_t bank_msb, std::uint8_t bank_lsb,
                      std::uint8_t program) noexcept;
+    void set_controls(std::uint8_t cutoff, std::uint8_t resonance,
+                      std::uint8_t attack, std::uint8_t release) noexcept;
     std::size_t note_on(std::uint8_t midi_channel, std::uint8_t key,
                         std::uint8_t velocity, double sample_rate) noexcept;
     void note_off(std::uint8_t midi_channel, std::uint8_t key) noexcept;
@@ -130,6 +132,10 @@ private:
     std::uint8_t m_bank_msb{127};
     std::uint8_t m_bank_lsb{};
     std::uint8_t m_program{1};
+    std::uint8_t m_cutoff{127};
+    std::uint8_t m_resonance{16};
+    std::uint8_t m_attack{127};
+    std::uint8_t m_release{3};
     std::uint32_t m_sample_counter{};
     std::uint32_t m_age_counter{};
 };
