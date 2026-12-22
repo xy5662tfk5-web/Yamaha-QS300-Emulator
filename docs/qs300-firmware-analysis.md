@@ -105,7 +105,7 @@ The later helper at `0x01563A` modifies channel-0 decay/global-level registers f
 Reproduce the check locally:
 
 ```sh
-python3 tools/qs300_h8_sample_test_audit.py /path/to/qs300.zip
+python3 tools/qs300_h8_sample_test_audit.py /path/to/qs300.zip\npython3 tools/qs300_h8_mailbox_audit.py /path/to/qs300.zip
 ```
 
 ## Two 128-entry indirect-dispatch tables
@@ -173,7 +173,16 @@ The producer is connected to a SubCPU interrupt/mailbox path:
   - `0x01542: 5C00 01AE` → `0x016F4`
 - The helper uses the incoming byte in `R0L`, advances the write index, writes it into the indexed buffer and saves the index.
 
-This establishes a concrete path from a SubCPU vector handler and the inter-CPU mailbox latch into the ring buffer. It does **not** yet identify the interrupt's hardware source, the exact conditions selecting the two call sites, or the meaning of the queued byte values. The queue should therefore be treated as a firmware mailbox/event byte stream until those semantics are traced.
+This establishes a concrete path from a MainCPU-to-SubCPU mailbox interrupt into the ring buffer. The MAME QS300 driver resolves the previously unknown interrupt source and latch behavior:
+
+- MainCPU address map: `0x420000` is mapped to `mlatch_r` on read and `slatch_w` on write.
+- SubCPU address map: `0x400000` is mapped to `slatch_r` on read and `mlatch_w` on write.
+- `slatch_w(data)` stores the byte, marks the SubCPU latch full and asserts SubCPU input line 4.
+- `slatch_r()` returns the latched byte; a side-effecting read clears the full flag and SubCPU input line 4.
+
+The MainCPU ROM has direct `MOV.B r8l,@abs32` stores to `0x420000`; two code windows at `0x00F63A` and `0x00FA5C` are byte-verified. A full aligned opcode-pattern scan returns additional candidates, but these are treated as byte-pattern matches rather than 66 proven executed call sites. The read-only checker `tools/qs300_h8_mailbox_audit.py` verifies the CPU ROM fingerprints, the two MainCPU store windows, SubCPU vector/read/call sites and the unique direct absolute `MOV.B` store to `0x611F03`.
+
+Thus the **interrupt source is established**: a MainCPU write to its mailbox latch causes the SubCPU interrupt, whose handler reads the byte and forwards it to the queue. What remains unresolved is the MainCPU command construction and the byte protocol's semantic meaning, as well as the exact branches leading to the two enqueue calls. Do not infer a command meaning from a single byte value without tracing its producer and consumer. See the [MAME QS300 driver](https://github.com/mamedev/mame/blob/master/src/mame/yamaha/ymqs300.cpp) for the address-map and latch callback semantics.
 
 
 
@@ -244,7 +253,7 @@ The record widths match the two coefficient/offset register-list shapes (45+27 a
 
 ## Inter-CPU mailbox evidence
 
-The SubCPU startup code also polls its H8 status register at `0xfffff6` and reads the Main/Sub communication latch at `0x400000`. In the observed command loop, it checks for byte value `0xb0`, then reads additional bytes and compares one against `0x31` or `0x30` before dispatching further work. The exact command meanings are not yet established, but this confirms an active byte-oriented mailbox protocol that must be reconstructed for the QS300 host-control layer.
+The startup code also polls its H8 status register at `0xfffff6`. MAME confirms that the SubCPU mailbox read at `0x400000` is the side-effecting read of the MainCPU-to-SubCPU latch: it acknowledges SubCPU input line 4. The handler at `0x14F0` then places the byte into the 1-KiB input queue at `0x611132`. Elsewhere, a command-processing loop checks for byte value `0xB0`, then reads additional bytes and compares one against `0x31` or `0x30` before further dispatch. These constants are now known to be consumed from the same firmware environment, but their command semantics and their relationship to the queue entries are not yet proven.
 
 ## MEG implication
 
