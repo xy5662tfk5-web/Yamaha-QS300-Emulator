@@ -24,13 +24,16 @@ int main() {
             0x03, 0x10, 0xFF, 0x00, 0xFF, 0xFF, 0x00, 0x00
         };
         const auto neutral = qs300::ReferenceVoiceRenderer::apply_control_overrides(
-            baseProfile, 127U, 111U, 0U, 124U);
+            baseProfile, 127U, 111U, 0U);
         if (neutral != baseProfile)
             return EXIT_FAILURE;
         const auto extreme = qs300::ReferenceVoiceRenderer::apply_control_overrides(
-            baseProfile, 0U, 127U, 127U, 127U);
+            baseProfile, 0U, 127U, 127U);
         if (extreme[0] != 0x00U || extreme[1] != 0x00U ||
-            extreme[6] != 0x80U || extreme[8] != 0x00U)
+            extreme[6] != 0x80U || extreme[7] != 0xFFU ||
+            qs300::ReferenceVoiceRenderer::release_speed_register(0U) != 0xFFU ||
+            qs300::ReferenceVoiceRenderer::release_speed_register(64U) != 0xEFU ||
+            qs300::ReferenceVoiceRenderer::release_speed_register(127U) != 0xE0U)
             return EXIT_FAILURE;
     }
 
