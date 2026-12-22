@@ -78,6 +78,37 @@ int main() {
     }
 
     {
+        std::vector<std::uint8_t> normalizedSubCpu(0x80000U, 0U);
+        constexpr std::size_t pitchTableAddress = 0x2D99AU;
+        for (std::size_t i = 0; i < 1201U; ++i) {
+            const auto word = static_cast<std::uint16_t>(std::llround(
+                2048.0 * std::exp2(-static_cast<double>(i) / 1200.0)));
+            normalizedSubCpu[pitchTableAddress + i * 2U] =
+                static_cast<std::uint8_t>(word >> 8U);
+            normalizedSubCpu[pitchTableAddress + i * 2U + 1U] =
+                static_cast<std::uint8_t>(word & 0xFFU);
+        }
+        qs300::ReferenceVoiceRenderer firmwarePitchRenderer;
+        std::string pitchError;
+        if (!firmwarePitchRenderer.load_firmware_pitch_curve(normalizedSubCpu, pitchError) ||
+            !firmwarePitchRenderer.firmware_pitch_curve_ready() ||
+            firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 0.0) != 0x0800U ||
+            firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 100.0) != 0x143DU ||
+            firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, -100.0) != 0x078DU ||
+            firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 700.0) != 0x15FEU ||
+            firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 1200.0) != 0x1800U ||
+            firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, -1200.0) != 0xF800U)
+            return EXIT_FAILURE;
+
+        auto invalidPitchRom = normalizedSubCpu;
+        invalidPitchRom[pitchTableAddress + 200U] ^= 0x01U;
+        qs300::ReferenceVoiceRenderer invalidPitchRenderer;
+        if (invalidPitchRenderer.load_firmware_pitch_curve(invalidPitchRom, pitchError) ||
+            invalidPitchRenderer.firmware_pitch_curve_ready() || pitchError.empty())
+            return EXIT_FAILURE;
+    }
+
+    {
         if (qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 0.0) != 0x0800U ||
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 1200.0) != 0x1800U ||
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, -1200.0) != 0xF800U ||
