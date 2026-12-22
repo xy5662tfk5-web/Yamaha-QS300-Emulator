@@ -64,6 +64,7 @@ The command prints the matched element count, peak/RMS and any SWP00 stream faul
 python3 tools/qs300_firmware_audit.py "/path/to/qs300.zip"
 python3 tools/qs300_meg_profile_audit.py "/path/to/qs300.zip"
 python3 tools/qs300_meg_record_extract.py "/path/to/qs300.zip"
+python3 tools/qs300_h8_dispatch_table_audit.py "/path/to/qs300.zip"
 ~~~
 
 The first tool verifies the five Main CPU/SubCPU/SWP00 ROM chips against MAME CRC32 and SHA-1 fingerprints, optionally checks the LCD CGROM, assembles H8 regions with the correct per-chip word swap, and reports the reset vectors. The second verifies the SubCPU MEG profile/index tables and exact SHA-1 values of three static 16-bit lookup tables. The third verifies the two MEG ROM selector maps and 22 coefficient/offset records. All tools read ROMs only; none saves or includes ROM bytes in the repository.
