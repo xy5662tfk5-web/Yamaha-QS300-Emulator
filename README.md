@@ -14,6 +14,7 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 - JUCE editor embeds the 3D SVG front panel as a vector resource from the canonical `assets/qs300_panel_svg/qs300_front_panel_3d.svg` source; the build no longer depends on reconstructing the old split gzip/Base64 segments. The panel exposes MIDI Bank Select, Program Change, Cutoff, Resonance, Attack, Release and two assignable host parameters.
 - The plug-in can load the private RuntimeBundle from its editor context menu and route sample-accurate MIDI events through the 32-slot dry renderer. Sustain CC64 is tracked per MIDI channel; CC123 releases notes respecting the pedal, while CC120 immediately clears that channel's voices.
 - A separate local ROM loader verifies each original QS300 Main CPU, SubCPU, Wave and optional LCD chip by CRC32 and verifies the assembled H8/Wave region fingerprints.
+- The verified SubCPU 1,201-entry pitch mantissa curve at 0x2D99A can be loaded into the renderer from the checked firmware ROM set. When both firmware and RuntimeBundle are loaded, note-on pitch words use the firmware curve instead of the fallback floating-point approximation.
 - MAME-derived SWP00 MEG post-AWM2 processor: all four Variation modes, Chorus, Reverb, delay memories, fixed-point LFO/interpolation and a loader for 64 offset words, 192 constant words and the control byte. It is wired into the renderer and intentionally stays in dry-bypass until a complete firmware-derived MEG register image is loaded.
 
 ## Important fidelity boundary
