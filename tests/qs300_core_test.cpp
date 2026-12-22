@@ -6,6 +6,7 @@
 #include "qs300/swp00_device_core.hpp"
 #include "qs300/swp00_meg_register_file.hpp"
 #include "qs300/reference_voice_bank.hpp"
+#include "qs300/swp00_output_scale.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -15,6 +16,21 @@
 #include <filesystem>
 
 int main() {
+    {
+        constexpr auto denominator = qs300::kSwp00OutputDenominator;
+        if (denominator != 0x800000 ||
+            qs300::swp00_to_float(0) != 0.0f ||
+            qs300::swp00_to_float(denominator) != 1.0f ||
+            qs300::swp00_to_float(-denominator) != -1.0f ||
+            qs300::swp00_to_float(denominator * 2) != 1.0f ||
+            qs300::swp00_to_float(-denominator * 2) != -1.0f ||
+            qs300::swp00_to_pcm16(0) != 0 ||
+            qs300::swp00_to_pcm16(denominator) != 32767 ||
+            qs300::swp00_to_pcm16(-denominator) != -32768 ||
+            qs300::swp00_to_pcm16(denominator / 2) != 16384 ||
+            qs300::swp00_to_pcm16(-denominator / 2) != -16384)
+            return EXIT_FAILURE;
+    }
     if (qs300::crc32(std::string_view("123456789")) != 0xCBF43926U) return EXIT_FAILURE;
     if (qs300::hex32(0x4261C0BCU) != "0x4261C0BC") return EXIT_FAILURE;
 
