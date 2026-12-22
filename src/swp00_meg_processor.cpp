@@ -648,4 +648,6 @@ Swp00MegOutput Swp00MegProcessor::process(const Swp00ChannelBus& input) noexcept
 		m_buffer_offset--;
 		m_sample_counter++;
 		return {static_cast<s32>(left18 * 64), static_cast<s32>(right18 * 64)};
+    }
+
 } // namespace qs300
