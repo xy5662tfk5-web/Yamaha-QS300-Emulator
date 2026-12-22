@@ -275,11 +275,14 @@ Swp00MegOutput Swp00MegProcessor::process(const Swp00ChannelBus& input) noexcept
 
 			// Rest is like, complex and stuff
 			lfo_step(m_var_lfo_phase, 0x77);
-			s32 var_lfo_phase_2 = m7(m7(m_var_lfo_phase, 0x6d), 0x70) & 0x7fffff;
+			// The LFO accumulator wraps at 23 bits, so this signed view is
+			// always non-negative and safely within int32_t.
+			const s32 variation_phase = static_cast<s32>(m_var_lfo_phase);
+			s32 var_lfo_phase_2 = m7(m7(variation_phase, 0x6d), 0x70) & 0x7fffff;
 
-			filtered_lfo_step(m_var_lfo1a, m_var_lfo_phase, 0x6e, 0x6f, 0x72, 0x71);
-			filtered_lfo_step(m_var_lfo2a, m_var_lfo_phase, 0x79, 0x7a, 0x7c, 0x7b);
-			filtered_lfo_step(m_var_lfo3a, m_var_lfo_phase, 0x88, 0x89, 0x8b, 0x8a);
+			filtered_lfo_step(m_var_lfo1a, variation_phase, 0x6e, 0x6f, 0x72, 0x71);
+			filtered_lfo_step(m_var_lfo2a, variation_phase, 0x79, 0x7a, 0x7c, 0x7b);
+			filtered_lfo_step(m_var_lfo3a, variation_phase, 0x88, 0x89, 0x8b, 0x8a);
 
 			s32 lfo1b = lfo_scale(m_var_lfo1a, 0x73);
 			s32 lfo2b = lfo_scale(m_var_lfo1a, 0x7d);
