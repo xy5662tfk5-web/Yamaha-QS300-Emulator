@@ -410,7 +410,7 @@ public:
             BinaryData::qs300_front_panel_3d_svg,
             BinaryData::qs300_front_panel_3d_svgSize);
         if (auto xml = juce::XmlDocument::parse(svgData))
-            panel.reset(juce::Drawable::createFromSVG(*xml));
+            panel = juce::Drawable::createFromSVG(*xml);
 
         setWantsKeyboardFocus(true);
     }
@@ -560,7 +560,7 @@ private:
                 + "  PROG " + juce::String(processor.selectedProgram()).paddedLeft('0', 3);
 
         g.setFont(juce::Font(juce::FontOptions(2.25f * sy)));
-        g.drawFittedText(line, mapRect(270.0f, 59.0f, 57.5f, 6.0f),
+        g.drawFittedText(line, mapRect(270.0f, 59.0f, 57.5f, 6.0f).toNearestInt(),
                          juce::Justification::left, 1, 0.86f);
     }
 
