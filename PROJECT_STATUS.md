@@ -50,6 +50,15 @@ A direct local data audit found no invalid sample spans/format labels, no unknow
 
 This validates ROM identity and the supplied bundle's internal catalog consistency. The private voice catalog is community/reference-derived, not an authenticated factory QS300 preset dump.
 
+## Factory Normal Voice ROM recovery (2026-12-22)
+
+- The factory voice table is now located in the normalized SubCPU ROM `xq056e0.ic09` at `0x64094`; the Main CPU name/category table is in normalized `xq320e0.ic24` at `0x2CF82`.
+- The 128 compact records parse sequentially. Each record contains a 61-byte Common block, one 80-byte block per enabled Element (switch-mask bits 0–3), and a zero terminator. All 128 terminators are zero; every SubCPU category matches the Main CPU entry; 126 names match byte-for-byte. The two ROM spelling differences are `AutumnWind/AutumnWnd` (slot 22) and `Dimension/Dimenzion` (slot 107).
+- Element-count distribution: 2 voices with one Element, 23 with two, 40 with three and 63 with four. The compact ROM record is not the fixed 381-byte MIDI bulk-dump format; disabled Element blocks are omitted internally.
+- Factory preset 1, CrystaLake, is a 302-byte record at `0x64094`: Elements 1–3 enabled, Wave Numbers 215/227/227, all keys 0–127 and velocities 1–127. The Yamaha Wave List names these `Ow Digi 21` and `Lw Pad 2`; its Variation Type `06 00` is Delay L,R. The detailed parameter field map and raw Element bytes are in [docs/qs300-factory-voice-rom-layout.md](docs/qs300-factory-voice-rom-layout.md).
+- Reproduce with `python3 tools/qs300_factory_voice_rom_audit.py /path/to/qs300.zip`. The parser and layout report are read-only; raw ROMs remain outside Git.
+- This closes factory Voice record extraction, not factory playback. The AWM2 runtime still uses the independent community/reference zone catalog. Wave Number-to-descriptor/key/root selection, firmware conversion into the RAM shadow/SWP00, and audible comparison remain open.
+
 ## Firmware and MEG evidence
 
 - The Main CPU and SubCPU H8/3002 firmware ROM images are present in the supplied archive; their reset vectors resolve to Main CPU `0x001876` and SubCPU `0x000116` after MAME word-swap normalization.
@@ -67,18 +76,18 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 
 **Verified:** all six files in the supplied MAME QS300 ROM set pass the expected size/CRC32/SHA-1 checks; ROM assembly transforms and reset-vector extraction; RuntimeBundle sample/zone catalog integrity; the 1,201-entry firmware pitch curve, its two callers and 16-bit result stores into the SWP00 pitch shadow; synthetic pitch-curve loader/conversion tests; sample-format and block-level AWM2 tests; MEG register-window bounds/read-write tests; MEG DSP code paths execute under neutral test coefficients; CI compilation/tests; Intel AU/VST3/Standalone packaging. The user has reported audible output from the plug-in, while noting that the selected timbres are not yet accurate.
 
-**Not yet verified:** offline WAV probe diagnostics against the supplied RuntimeBundle on the target Mac; factory voice mapping; exact firmware-derived pitch/envelope/filter register values; audible correct QS300 Reverb/Chorus/Variation settings; comparison against a physical QS300.
+**Not yet verified:** factory Wave Number-to-descriptor/key/root-zone selection and factory Voice-to-SWP00 register mapping; exact firmware-derived pitch/envelope/filter register values in the audible renderer; a complete runtime MEG coefficient image and correct Reverb/Chorus/Variation output; comparison against a physical QS300. The factory Voice ROM records themselves are now structurally decoded and cross-checked.
 
 The MEG unit test selects all four Variation branches using dry-unity and zero-wet coefficients. This verifies that the branches are callable and deterministic under that test image; it does not validate the actual effect algorithms against a factory MEG configuration or hardware capture.
 
 ## Remaining work, in priority order
 
-1. Trace the MainCPU command construction and decode the queued byte protocol; identify any indexed/indirect writer that can set `0x611F03` to `1` and activate Bank 1.
-2. Trace the entry and upstream producer for the verified RAM-shadow-to-SWP00 parameter-copy block; establish how selected QS300 voice/element/key/velocity data fills the RAM shadow and how the channel offset is calculated.
-3. Finish tracing the remaining H8 pitch routine branches and exponent/tuning boundary behavior; then validate the converter against runtime/H8 traces. Velocity layers and key-range mapping still require the general voice-dispatch trace.
-4. Execute or faithfully reproduce the QS300 Main/Sub H8/3002 control logic, including RAM, inter-CPU latches, interrupts and timers.
-5. Recover a complete runtime MEG image (64 offset words, 192 constant words and control) from firmware data flow/live-state reconstruction; validate actual Reverb, Chorus and all Variation modes against MAME and hardware.
-6. Complete the full 16-sequencer-part + 8-pattern-part model, controller/SysEx behavior, exact voice allocation and factory bank/program mapping.
-7. Compare deterministic dry/wet renders with a physical QS300 before claiming hardware-equivalent fidelity. Map the two assignable front-panel controls once their QS300 parameter destinations are known.
+1. Trace factory Wave Numbers 215 and 227 through the AWM2 descriptor directory to the exact sample descriptors, note/root-key selection and any descriptor address-offset handling; do not import community key-zone assignments as factory truth.
+2. Trace the normal factory Note On/Program Change path from the selected 128-entry voice record through element selection, key/velocity rules, RAM-shadow population and the verified SWP00 parameter writer.
+3. Port the recovered factory Voice/Element conversion into the existing renderer, replacing provisional 16-byte per-zone control profiles; validate one-note CrystaLake first, then all factory presets.
+4. Finish the remaining H8 pitch routine branches and exponent/tuning boundary behavior; execute or faithfully reproduce Main/Sub H8/3002 control flow, RAM, mailboxes, interrupts and timers.
+5. Recover a complete runtime MEG image (64 offset words, 192 constant words and control) from firmware data flow/live-state reconstruction; validate Reverb, Chorus and Variation against MAME and hardware.
+6. Complete the 16-sequencer-part + 8-pattern-part model, controller/SysEx behavior and exact voice allocation.
+7. Compare deterministic dry/wet renders with a physical QS300 before claiming hardware-equivalent fidelity.
 
 Keep ROM dumps and private extracted tables outside the public repository.
