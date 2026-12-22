@@ -180,12 +180,19 @@ def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str
                     "wave_number": element["wave_number"],
                     "pool_slots": pool_slots,
                 })
+            directory_offset = 0x80 + common_slot * 16
+            trailer_offset = element_pool_end + common_slot * 3
             resolved.append({
                 "voice_slot": common_slot,
                 "name": voice["name"],
                 "sys_ex_source": f'{voice["archive"]}:{voice["source_file"]}',
                 "sys_ex_address": voice["address"],
                 "element_mask": voice["element_mask"],
+                "directory_offset": directory_offset,
+                "directory_row_hex": data[directory_offset:directory_offset + 16].hex(),
+                "trailer_offset": trailer_offset,
+                "trailer_row_hex": data[trailer_offset:trailer_offset + 3].hex()
+                    if trailer_offset + 3 <= len(data) else None,
                 "elements": element_refs,
             })
     common_counts = collections.Counter(v["element_count"] for v in voices)
