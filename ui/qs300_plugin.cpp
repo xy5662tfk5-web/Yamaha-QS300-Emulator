@@ -356,11 +356,21 @@ public:
             return false;
         }
 
+        bool pitchCurveReady = false;
+        if (m_roms.ready()) {
+            std::string pitchError;
+            pitchCurveReady = candidate->load_firmware_pitch_curve(
+                m_roms.sub_cpu_rom(), pitchError);
+            if (!pitchCurveReady)
+                m_romMessage += "; pitch curve rejected: " + juce::String(pitchError);
+        }
         auto* raw = candidate.get();
         m_rendererHistory.push_back(std::move(candidate));
         m_activeRenderer.store(raw, std::memory_order_release);
         m_runtimeBundlePath = directory.getFullPathName();
-        m_bundleMessage = "QS300 community/reference voices loaded. Dry AWM2 only; controls are provisional.";
+        m_bundleMessage = pitchCurveReady
+            ? "Community/reference voices loaded with verified QS300 firmware pitch curve. AWM2 voice controls remain provisional."
+            : "QS300 community/reference voices loaded. Dry AWM2 only; controls are provisional.";
         m_bundleState.store(1, std::memory_order_release);
         return true;
     }
