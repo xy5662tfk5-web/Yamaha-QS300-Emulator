@@ -461,13 +461,11 @@ void ReferenceVoiceRenderer::set_program(std::uint8_t bank_msb,
 std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
     const std::array<std::uint8_t, 16>& base,
     std::uint8_t cutoff, std::uint8_t resonance,
-    std::uint8_t attack, std::uint8_t release) noexcept {
+    std::uint8_t attack) noexcept {
     auto registers = base;
     cutoff = std::min<std::uint8_t>(cutoff, 127U);
     resonance = std::min<std::uint8_t>(resonance, 127U);
     attack = std::min<std::uint8_t>(attack, 127U);
-    release = std::min<std::uint8_t>(release, 127U);
-
     const auto cutoff_code = static_cast<std::uint16_t>(
         (static_cast<std::uint32_t>(cutoff) * 0x07FFU + 63U) / 127U);
     const auto resonance_code = static_cast<std::uint16_t>(
@@ -483,8 +481,15 @@ std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
     // SWP00's attack/release fields are speed controls (larger = faster),
     // while the editor presents time controls (larger = slower).
     registers[6] = static_cast<std::uint8_t>(0x80U | (127U - attack));
-    registers[8] = static_cast<std::uint8_t>(127U - release);
+    registers[7] = static_cast<std::uint8_t>(
+        (static_cast<std::uint32_t>(attack) * 255U + 63U) / 127U);
     return registers;
+}
+
+std::uint8_t ReferenceVoiceRenderer::release_speed_register(std::uint8_t release) noexcept {
+    release = std::min<std::uint8_t>(release, 127U);
+    const auto speed = (static_cast<std::uint32_t>(127U - release) * 31U + 63U) / 127U;
+    return static_cast<std::uint8_t>(0xE0U + speed);
 }
 
 void ReferenceVoiceRenderer::set_controls(std::uint8_t cutoff,
@@ -505,14 +510,14 @@ void ReferenceVoiceRenderer::set_controls(std::uint8_t cutoff,
     m_release = release;
 
     const auto control_registers = apply_control_overrides(
-        {}, m_cutoff, m_resonance, m_attack, m_release);
+        {}, m_cutoff, m_resonance, m_attack);
     for (auto& slot : m_slots) {
         if (!slot.runtime.active())
             continue;
         (void)slot.runtime.write_register(0x20U, control_registers[0]);
         (void)slot.runtime.write_register(0x21U, control_registers[1]);
         (void)slot.runtime.write_register(0x26U, control_registers[6]);
-        (void)slot.runtime.write_register(0x28U, control_registers[8]);
+        (void)slot.runtime.write_register(0x27U, control_registers[7]);
     }
 }
 
@@ -598,7 +603,7 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
         stream.format = sample_info->format_control;
 
         const auto registers = apply_control_overrides(
-            zone->awm2_registers, m_cutoff, m_resonance, m_attack, m_release);
+            zone->awm2_registers, m_cutoff, m_resonance, m_attack);
         slot.runtime.configure(stream, registers);
         slot.runtime.key_on();
         slot.age = ++m_age_counter;
@@ -614,7 +619,7 @@ void ReferenceVoiceRenderer::note_off(std::uint8_t midi_channel,
     for (auto& slot : m_slots) {
         if (slot.runtime.active() && slot.midi_channel == midi_channel &&
             slot.midi_note == key)
-            slot.runtime.trigger_release();
+            slot.runtime.trigger_release(release_speed_register(m_release));
     }
 }
 
@@ -622,7 +627,7 @@ void ReferenceVoiceRenderer::all_notes_off(int midi_channel) noexcept {
     for (auto& slot : m_slots) {
         if (slot.runtime.active() &&
             (midi_channel < 0 || slot.midi_channel == static_cast<std::uint8_t>(midi_channel)))
-            slot.runtime.trigger_release();
+            slot.runtime.trigger_release(release_speed_register(m_release));
     }
 }
 
