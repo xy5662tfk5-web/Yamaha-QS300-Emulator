@@ -310,8 +310,29 @@ public:
         m_romState.store(ok ? 1 : -1, std::memory_order_release);
         m_romMessage = ok ? juce::String(m_roms.status().message)
                           : juce::String(error);
-        if (ok)
+        if (ok) {
             m_romPath = directory.getFullPathName();
+            if (!m_runtimeBundlePath.isEmpty()) {
+                auto candidate = std::make_unique<qs300::ReferenceVoiceRenderer>();
+                std::string bundleError;
+                const bool rendererReady = candidate->load_bundle(
+                    std::filesystem::path(m_runtimeBundlePath.toStdString()), bundleError);
+                const bool pitchReady = rendererReady &&
+                    candidate->load_firmware_pitch_curve(m_roms.sub_cpu_rom(), bundleError);
+                if (pitchReady) {
+                    updateRendererProgram(*candidate);
+                    auto* raw = candidate.get();
+                    m_rendererHistory.push_back(std::move(candidate));
+                    m_activeRenderer.store(raw, std::memory_order_release);
+                    m_bundleMessage = "Community/reference voice bundle loaded; verified QS300 firmware pitch curve active. AWM2 voice controls remain provisional.";
+                } else {
+                    m_romMessage += "; pitch curve not attached to active renderer: " +
+                                    juce::String(bundleError);
+                }
+            } else {
+                m_romMessage += "; load a RuntimeBundle to enable firmware pitch correction";
+            }
+        }
         return ok;
     }
 
