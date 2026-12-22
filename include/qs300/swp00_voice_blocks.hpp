@@ -66,7 +66,7 @@ private:
 
         void clear() noexcept;
         void key_on() noexcept;
-        void trigger_release() noexcept;
+        void trigger_release(std::uint8_t release_speed) noexcept;
         bool active() const noexcept;
         std::uint16_t step(std::uint32_t sample_counter) noexcept;
     };
