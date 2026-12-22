@@ -30,6 +30,26 @@ POINTER_WINDOWS = {
     "candidate_fragment_B": (0x2F824, 8),
 }
 
+DISPATCH_BANKS = {
+    "bank_0": (0x2F444, 128),
+    "bank_1": (0x2F644, 128),
+}
+
+DISPATCH_SELECTOR_SITES = [
+    (0x02324, bytes.fromhex("6a 21 00 61 1f 03 a1 01 46 2e"),
+     "Read byte at ROM address 0x0061, compare with 1, BNE to bank_0 path"),
+    (0x0238E, bytes.fromhex("6a 21 00 61 1f 03 a1 01 46 0e"),
+     "Read byte at ROM address 0x0061, compare with 1, BNE to bank_0 path"),
+    (0x03026, bytes.fromhex("6a 2b 00 61 1f 03 ab 01 46 1c"),
+     "Read byte at ROM address 0x0061, DAS adjust, compare with 1, BNE to bank_0 path"),
+]
+
+INDEX_SCALE_SITE = (
+    0x03030,
+    bytes.fromhex("0c eb 17 53 17 73 10 33 10 33"),
+    "MOV.B R6L,R3L; EXTU.W R3; EXTU.L ER3; SHLL.L ER3 twice (index × 4)"
+)
+
 ROUTINE_LABELS = {
     0x0001551A: "left-pan SWP00 sample-test wrapper",
     0x00015538: "right-pan SWP00 sample-test wrapper",
@@ -161,6 +181,46 @@ def audit(raw: bytes) -> dict:
         "following_bytes_after_candidate_span": rom[TABLE_CANDIDATE_END:TABLE_CANDIDATE_END + 16].hex(" "),
     }
 
+    dispatch_banks = {}
+    for name, (base, count) in DISPATCH_BANKS.items():
+        values = [
+            int.from_bytes(rom[base + index * 4:base + index * 4 + 4], "big")
+            for index in range(count)
+        ]
+        counts = {}
+        for value in values:
+            counts[value] = counts.get(value, 0) + 1
+        dispatch_banks[name] = {
+            "base": f"0x{base:05X}",
+            "entry_count": count,
+            "distinct_destinations": len(counts),
+            "fallback_0x306E_occurrences": counts.get(0x306E, 0),
+            "slot_118": f"0x{values[118]:08X}",
+            "slot_119": f"0x{values[119]:08X}",
+            "most_frequent_destinations": [
+                {"target": f"0x{value:08X}", "occurrences": occurrences}
+                for value, occurrences in sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:5]
+            ],
+        }
+    selector_byte = rom[0x0061]
+    selector_sites = []
+    for pc, expected, description in DISPATCH_SELECTOR_SITES:
+        actual = rom[pc:pc + len(expected)]
+        matches = actual == expected
+        if not matches:
+            errors.append(f"Dispatch-bank selector signature mismatch at 0x{pc:05X}")
+        selector_sites.append({
+            "pc": f"0x{pc:05X}",
+            "bytes": actual.hex(" "),
+            "expected_bytes_match": matches,
+            "description": description,
+        })
+    scale_pc, scale_expected, scale_description = INDEX_SCALE_SITE
+    scale_actual = rom[scale_pc:scale_pc + len(scale_expected)]
+    scale_matches = scale_actual == scale_expected
+    if not scale_matches:
+        errors.append(f"Dispatch index-scaling signature mismatch at 0x{scale_pc:05X}")
+
     table_reader_sites = []
     for pc, expected, description in TABLE_READER_SITES:
         actual = rom[pc:pc + len(expected)]
@@ -213,6 +273,19 @@ def audit(raw: bytes) -> dict:
         "rom": fingerprint,
         "normalization": "MAME ROM_LOAD16_WORD_SWAP, independently on the SubCPU chip",
         "candidate_256_entry_routine_pointer_table": table_summary,
+        "two_128_entry_dispatch_banks": dispatch_banks,
+        "dispatch_bank_selector": {
+            "rom_byte_address": "0x00061",
+            "rom_byte_value": f"0x{selector_byte:02X}",
+            "selector_code_sites": selector_sites,
+            "interpretation": "The observed branch compares the read byte (with a DAS adjustment in one path) against 1: non-equal selects bank_0 at 0x2F444; equal selects bank_1 at 0x2F644. The actual ROM byte is 0x00, which remains 0 through DAS, so the verified paths in this image select bank_0.",
+        },
+        "dispatch_index_scaling": {
+            "pc": f"0x{scale_pc:05X}",
+            "bytes": scale_actual.hex(" "),
+            "expected_bytes_match": scale_matches,
+            "decoded_pattern_summary": scale_description,
+        },
         "table_reader_code_sites": table_reader_sites,
         "candidate_pointer_fragments": fragments,
         "known_diagnostic_wrappers_present_in_pointer_fragments": wrapper_addresses_in_table,
@@ -222,13 +295,14 @@ def audit(raw: bytes) -> dict:
             "warning": "Raw encoding scan only; not a control-flow graph and not proof of call semantics.",
         },
         "interpretation_boundary": (
-            "A 256-slot aligned block of 32-bit values at 0x2F444 has all destinations inside "
-            "the SubCPU ROM; the preceding word is 0x000000FF and the bytes after 0x2F844 switch "
-            "to packed non-pointer data. Slots 118 and 119 match the left/right diagnostic "
-            "wrapper signatures. Six code sites reference the two 128-entry halves at 0x2F444 "
-            "and 0x2F644; the 0x0100 prefix makes each read a full MOV.L into ER4, followed by "
-            "JSR @ER4 at three sites. The exact selector arithmetic and dispatch semantics are "
-            "not established by this audit."
+            "The 0x2F444–0x2F843 block consists of two adjacent 128-entry dispatch banks, "
+            "not one 256-command table. Three code paths compare the ROM byte at 0x0061 with 1; "
+            "the present byte is 0, so the audited path selects bank_0 at 0x2F444. The selector "
+            "byte is copied to ER3 and scaled by four before a 32-bit pointer is read. Bank_0 "
+            "slots 118 and 119 match the left/right diagnostic wrapper signatures. Four code "
+            "sites load a full MOV.L pointer into ER4 and call JSR @ER4; two other sites branch "
+            "around the alternate-bank path. The meaning of the bank selector byte and the "
+            "higher-level command semantics remain to be traced."
         ),
         "errors": errors,
     }
