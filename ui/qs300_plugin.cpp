@@ -306,12 +306,23 @@ public:
             m_lastMidiNote.store(-1, std::memory_order_relaxed);
             m_midiEvents.fetch_add(1, std::memory_order_relaxed);
         }
+        else if (message.isAllSoundOff())
+        {
+            renderer.all_sound_off(static_cast<int>(message.getChannel() - 1));
+        }
+        else if (message.isAllNotesOff())
+        {
+            renderer.all_notes_off(static_cast<int>(message.getChannel() - 1));
+        }
         else if (message.isController())
         {
+            const auto channel = static_cast<std::uint8_t>(message.getChannel() - 1);
             if (message.getControllerNumber() == 0)
                 m_selectedBankMsb.store(message.getControllerValue(), std::memory_order_relaxed);
             else if (message.getControllerNumber() == 32)
                 m_selectedBankLsb.store(message.getControllerValue(), std::memory_order_relaxed);
+            else if (message.getControllerNumber() == 64)
+                renderer.set_sustain(channel, message.getControllerValue() >= 64);
             updateRendererProgram(renderer);
         }
         else if (message.isProgramChange())
@@ -320,10 +331,6 @@ public:
                 message.getProgramChangeNumber() + 1);
             m_selectedProgram.store(program, std::memory_order_relaxed);
             updateRendererProgram(renderer);
-        }
-        else if (message.isAllNotesOff() || message.isAllSoundOff())
-        {
-            renderer.all_notes_off(static_cast<int>(message.getChannel() - 1));
         }
     }
 
