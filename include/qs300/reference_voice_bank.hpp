@@ -39,6 +39,16 @@ struct ReferenceVoiceZone {
     std::array<std::uint8_t, 16> awm2_registers{};
 };
 
+// Confirms that a catalog sample's declared dataAddress matches the byte
+// position reached by SWP00's loop-anchor + pre-loop sample addressing rules.
+// format_control is the SWP00 register value (top two bits select sample format).
+bool swp00_sample_address_matches(std::uint32_t data_address,
+                                  std::uint32_t encoded_bytes,
+                                  std::uint32_t loop_anchor_address,
+                                  std::uint16_t samples_before_loop,
+                                  std::uint8_t format_control,
+                                  std::size_t wave_rom_bytes) noexcept;
+
 struct ReferenceVoiceBankSummary {
     std::size_t wave_rom_bytes{};
     std::uint32_t wave_rom_crc32{};
