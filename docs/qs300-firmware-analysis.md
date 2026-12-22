@@ -256,7 +256,16 @@ The record widths match the two coefficient/offset register-list shapes (45+27 a
 
 ## Inter-CPU mailbox evidence
 
-The startup code also polls its H8 status register at `0xfffff6`. MAME confirms that the SubCPU mailbox read at `0x400000` is the side-effecting read of the MainCPU-to-SubCPU latch: it acknowledges SubCPU input line 4. The handler at `0x14F0` then places the byte into the 1-KiB input queue at `0x611132`. Elsewhere, a command-processing loop checks for byte value `0xB0`, then reads additional bytes and compares one against `0x31` or `0x30` before further dispatch. These constants are now known to be consumed from the same firmware environment, but their command semantics and their relationship to the queue entries are not yet proven.
+The startup code also polls its H8 status register at `0xfffff6`. MAME confirms that the SubCPU mailbox read at `0x400000` is the side-effecting read of the MainCPU-to-SubCPU latch: it acknowledges SubCPU input line 4. The handler at `0x14F0` then places the byte into the 1-KiB input queue at `0x611132`.
+
+The MainCPU sender side is now traced to two byte-send loops:
+
+- The loop at `0x00F61C` calls a setup helper, polls H8 status byte `0xFFFFD3` (bit 6) until the mailbox is ready, reads the next byte through its buffer pointer, writes that byte to `0x420000`, and advances its pointer/counter state. Its exact 44-byte code window matches SHA-1 `dec1687c35a4a0e8e7bb901acf7dfca0d40838d1`.
+- A second loop at `0x00FA46` uses a separate RAM buffer path, performs the same status-bit handshake, and writes the next buffered byte to `0x420000`. Its 44-byte code window matches SHA-1 `9c576f2b817587444f5c7ece5b297a03d606c0a3`.
+
+Three MainCPU call sites at `0x003BE2`, `0x003C0E`, and `0x003C3C` prepare a transfer count of four bytes and a pointer to RAM buffer `0x006042C0`, then call the sender at `0x00F61C`. The four payload bytes are assembled dynamically immediately beforehand; the exact command semantics are still unknown. The read-only checker `tools/qs300_h8_mailbox_audit.py` verifies both sender windows and all three pointer/count/call sequences in addition to the latch and queue path.
+
+Elsewhere, a command-processing loop checks for byte value `0xB0`, then reads additional bytes and compares one against `0x31` or `0x30` before further dispatch. These constants are now known to be consumed from the same firmware environment, but their command semantics and their relationship to the queued bytes are not yet proven.
 
 ## MEG implication
 
