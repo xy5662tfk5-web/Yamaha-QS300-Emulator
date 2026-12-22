@@ -8,7 +8,7 @@ Date: 2026-12-22
 - The derived catalog contains 1,481 sample records, 12,167 key/velocity zones, 2,213 active elements and 1,088 community/reference voice selectors. These selectors are not an authenticated factory preset-bank dump.
 - The supplied raw Main CPU pair, SubCPU ROM and both Wave ROM chips pass the MAME CRC32 and SHA-1 fingerprints. H8 reset vectors resolve to Main CPU 0x001876 and SubCPU 0x000116 after CPU word-swap.
 - A 1,201-entry pitch mantissa lookup was verified against the QS300 SubCPU ROM; complete H8 tuning/exponent normalization is still under analysis.
-- Initial SubCPU code writes directly to SWP00's register window, iterates over 32 channel slots, and fetches setup bytes from SubCPU ROM tables around 0x03f74c. Final register-field meanings and the factory voice-selection path remain under analysis.
+- Initial SubCPU code writes directly to SWP00's register window and initializes 32 channel slots. A separate channel-0 diagnostic path is now traced exactly: it loads Wave ROM address 0x07ED0A as packed PCM12, with a 441-sample loop and pitch 0x0800. The decoded loop's strongest DFT component is 1 kHz at 44.1 kHz. This is a diagnostic tone, not a factory voice mapping. The earlier PCM16-at-0x0A4000 / compressed8-overlap claim was based on an incorrect table-byte interpretation and has been withdrawn.
 - MAME's src/devices/sound/swp00.cpp contains the reference AWM2 and MEG implementation. The MEG DSP path has now been ported as a host-independent post-AWM2 processor; complete factory runtime coefficient/offset values are still not recovered.
 
 ## Implemented in this repository
