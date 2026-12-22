@@ -5,6 +5,7 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 ## Current implementation
 
 - CMake/C++17 core, firmware ROM audit and private RuntimeBundle validation.
+- C++ `FactoryVoiceBank` parser for the 128 compact factory Normal Voice records from the verified Main/SubCPU ROM regions; preserves all raw Common/Element bytes and exposes decoded Wave Number, key/velocity limits, pitch shift/detune, filter, level, pan and AEG fields.
 - SWP00 streaming block for PCM16, packed PCM12, PCM8 and compressed8 DPCM.
 - Sample and community/reference voice-zone parser for the private QS300 Wave ROM catalog.
 - Per-channel AWM2 blocks: envelope, low-pass filter, LFO, gain/pan and dry/effect sends (registers 0x20–0x2f).
@@ -19,7 +20,7 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 
 ## Important fidelity boundary
 
-The 128 factory Normal Voice parameter records have now been recovered from the supplied QS300 SubCPU ROM and structurally decoded. CrystaLake (preset 1) is confirmed at ROM offset 0x64094 with three enabled Elements and Yamaha Wave Numbers 215/227/227. However, the current audible renderer still selects the separate community/reference voice-zone catalog and provisional 16-byte AWM2 control profiles. The factory ROM records are not yet connected to the renderer: Wave Number-to-descriptor/key-zone selection and firmware-derived register conversion remain open. The MAME-derived MEG DSP is implemented and connected after AWM2, but it stays in dry-bypass until the complete runtime coefficient/offset image is recovered. Do not describe this build as a complete or hardware-identical QS300.
+The 128 factory Normal Voice parameter records have now been recovered from the supplied QS300 SubCPU ROM and structurally decoded. The C++ `FactoryVoiceBank` reads these records from the normalized regions held by the verified `FirmwareRomSet`, checks the 128-record table boundary and zero terminators, and retains raw parameter bytes for later conversion. CrystaLake (preset 1) is confirmed at ROM offset 0x64094 with three enabled Elements and Yamaha Wave Numbers 215/227/227. However, the current audible renderer still selects the separate community/reference voice-zone catalog and provisional 16-byte AWM2 control profiles. The factory ROM records are not yet connected to the renderer: Wave Number-to-descriptor/key-zone selection and firmware-derived register conversion remain open. The MAME-derived MEG DSP is implemented and connected after AWM2, but it stays in dry-bypass until the complete runtime coefficient/offset image is recovered. Do not describe this build as a complete or hardware-identical QS300.
 
 The separate raw-ROM loader verifies and retains the chip images; it does not yet execute the H8 firmware or generate factory voice descriptors.
 
@@ -90,4 +91,4 @@ The private reference bundle contains a 4 MiB QS300 SWP00 Wave ROM with CRC32 42
 4. Recover the complete runtime MEG offset/constant words and effect initialization from SubCPU/RAM traces, then validate wet output against MAME and hardware.
 5. Reconstruct the 24-part sequencer/pattern behavior, controller map and SysEx.
 
-See docs/qs300-sound-engine-gap-analysis.md, docs/qs300-firmware-analysis.md, docs/swp00-sample-stream.md, docs/swp00-voice-blocks.md and docs/swp00-device-core.md.
+See docs/qs300-sound-engine-gap-analysis.md, docs/qs300-firmware-analysis.md, docs/qs300-factory-voice-rom-layout.md, docs/qs300-crystalake-awm2-descriptor-inventory.md, docs/swp00-sample-stream.md, docs/swp00-voice-blocks.md and docs/swp00-device-core.md.
