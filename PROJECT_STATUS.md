@@ -62,7 +62,7 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 
 ## What is verified versus what is not
 
-**Verified:** all six files in the supplied MAME QS300 ROM set pass the expected size/CRC32/SHA-1 checks; ROM assembly transforms and reset-vector extraction; RuntimeBundle sample/zone catalog integrity; sample-format and block-level AWM2 tests; MEG register-window bounds/read-write tests; MEG DSP code paths execute under neutral test coefficients; CI compilation/tests; Intel AU/VST3/Standalone packaging. The user has reported audible output from the plug-in, while noting that the selected timbres are not yet accurate.
+**Verified:** all six files in the supplied MAME QS300 ROM set pass the expected size/CRC32/SHA-1 checks; ROM assembly transforms and reset-vector extraction; RuntimeBundle sample/zone catalog integrity; the 1,201-entry firmware pitch curve and its H8 caller/table-read signatures; synthetic pitch-curve loader/conversion tests; sample-format and block-level AWM2 tests; MEG register-window bounds/read-write tests; MEG DSP code paths execute under neutral test coefficients; CI compilation/tests; Intel AU/VST3/Standalone packaging. The user has reported audible output from the plug-in, while noting that the selected timbres are not yet accurate.
 
 **Not yet verified:** offline WAV probe diagnostics against the supplied RuntimeBundle on the target Mac; factory voice mapping; exact firmware-derived pitch/envelope/filter register values; audible correct QS300 Reverb/Chorus/Variation settings; comparison against a physical QS300.
 
