@@ -148,6 +148,16 @@ The code immediately preceding the store gives a partial, concrete path for the 
 4. At `0x02462`, a byte is loaded from ROM lookup table `0x2F844 + ER4` into `R4L`.
 5. At `0x024A6`, that value in `R4L` is written to RAM `0x611F03`.
 
+The same RAM area is used as a byte-stream buffer with independent read and write indices:
+
+| Role | Firmware location | Operations |
+|---|---:|---|
+| Producer/write index | RAM `0x611130` | Updated at SubCPU PC `0x016FC`; incremented and masked to `0x03FF` |
+| Buffer | RAM `0x611132–0x611531` | 1,024-byte indexed data area |
+| Consumer/read index | RAM `0x61112C` | Updated at SubCPU PC `0x0EF42`; incremented and masked to `0x03FF` |
+
+At PC `0x016FC`, the producer-side code increments ER1, applies the 10-bit mask, stores R0L to `[ER1 + 0x611132]` and writes the updated ER1 back to `0x611130`. At PC `0x0EF42`, the consumer-side code increments the 10-bit index at `0x61112C`, saves it, zero-extends it into ER6, then reads a byte from `[ER6 + 0x611132]`. These are complementary indexed write/read paths over a 1-KiB area and strongly support a circular byte-queue interpretation. The exact event/message source feeding the producer, queue-empty/full convention and byte-level protocol are not yet established.
+
 The eight ROM lookup bytes at `0x2F844` are:
 
 | Index | Value |
