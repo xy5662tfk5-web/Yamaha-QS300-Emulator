@@ -117,7 +117,8 @@ public:
     static std::array<std::uint8_t, 16> apply_control_overrides(
         const std::array<std::uint8_t, 16>& base,
         std::uint8_t cutoff, std::uint8_t resonance,
-        std::uint8_t attack, std::uint8_t release) noexcept;
+        std::uint8_t attack) noexcept;
+    static std::uint8_t release_speed_register(std::uint8_t release) noexcept;
 
     static std::uint16_t transpose_pitch_word(std::uint16_t root_pitch_word,
                                                double cents) noexcept;
@@ -140,7 +141,7 @@ private:
     std::uint8_t m_cutoff{127};
     std::uint8_t m_resonance{111};
     std::uint8_t m_attack{0};
-    std::uint8_t m_release{124};
+    std::uint8_t m_release{64};
     std::uint32_t m_sample_counter{};
     std::uint32_t m_age_counter{};
 };
