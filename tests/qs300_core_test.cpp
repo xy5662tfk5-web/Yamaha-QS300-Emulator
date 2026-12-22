@@ -19,6 +19,22 @@ int main() {
     if (qs300::hex32(0x4261C0BCU) != "0x4261C0BC") return EXIT_FAILURE;
 
     {
+        const std::array<std::uint8_t, 16> baseProfile{
+            0x27, 0xFF, 0x00, 0x00, 0x80, 0x00, 0xFF, 0x00,
+            0x03, 0x10, 0xFF, 0x00, 0xFF, 0xFF, 0x00, 0x00
+        };
+        const auto neutral = qs300::ReferenceVoiceRenderer::apply_control_overrides(
+            baseProfile, 127U, 111U, 0U, 124U);
+        if (neutral != baseProfile)
+            return EXIT_FAILURE;
+        const auto extreme = qs300::ReferenceVoiceRenderer::apply_control_overrides(
+            baseProfile, 0U, 127U, 127U, 127U);
+        if (extreme[0] != 0x00U || extreme[1] != 0x00U ||
+            extreme[6] != 0x80U || extreme[8] != 0x00U)
+            return EXIT_FAILURE;
+    }
+
+    {
         constexpr std::size_t waveBytes = 4194304U;
         // These address triples are copied from the validated private QS300
         // RuntimeBundle catalog. They cover all three formats and the
