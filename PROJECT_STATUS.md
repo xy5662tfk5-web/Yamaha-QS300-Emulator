@@ -72,7 +72,7 @@ The MEG unit test selects all four Variation branches using dry-unity and zero-w
 
 1. Trace the MainCPU command construction and decode the queued byte protocol; identify any indexed/indirect writer that can set `0x611F03` to `1` and activate Bank 1.
 2. Trace the general QS300 Voice/Element/Key/Velocity dispatch and identify the firmware writer path that configures SWP00 slots; replace provisional community AWM2 profiles with firmware-derived register writes.
-3. Complete pitch/tuning normalization, velocity layers and key-range mapping from firmware evidence.
+3. Finish tracing the remaining H8 pitch routine branches and exponent/tuning boundary behavior; then validate the converter against runtime/H8 traces. Velocity layers and key-range mapping still require the general voice-dispatch trace.
 4. Execute or faithfully reproduce the QS300 Main/Sub H8/3002 control logic, including RAM, inter-CPU latches, interrupts and timers.
 5. Recover a complete runtime MEG image (64 offset words, 192 constant words and control) from firmware data flow/live-state reconstruction; validate actual Reverb, Chorus and all Variation modes against MAME and hardware.
 6. Complete the full 16-sequencer-part + 8-pattern-part model, controller/SysEx behavior, exact voice allocation and factory bank/program mapping.
