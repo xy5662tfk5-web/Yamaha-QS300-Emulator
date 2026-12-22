@@ -38,7 +38,8 @@ The original QS300 documentation does not describe a standalone Arpeggiator mode
 ### Milestone 2 — authentic QS300 voice behavior: in firmware research
 
 - continue tracing the SubCPU command/dispatch path into the AWM2 register writer;
-- resolve the PCM16-at-0x0A4000 versus compressed8 catalog overlap;
+- use the newly verified channel-0 PCM12/1-kHz diagnostic routine as a known-good firmware-to-SWP00 register-write reference; it does not resolve the general musical voice mapping;
+- continue tracing the SubCPU command/dispatch path into the general AWM2 register writer;
 - derive exact voice/element/key/velocity setup and pitch/tuning transformations;
 - replace provisional community voice control profiles with firmware-derived values and restore factory bank/program mappings from reliable data.
 
