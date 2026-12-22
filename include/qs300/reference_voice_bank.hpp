@@ -114,6 +114,11 @@ public:
     ReferenceRenderFrame render_sample() noexcept;
     void reset() noexcept;
 
+    static std::array<std::uint8_t, 16> apply_control_overrides(
+        const std::array<std::uint8_t, 16>& base,
+        std::uint8_t cutoff, std::uint8_t resonance,
+        std::uint8_t attack, std::uint8_t release) noexcept;
+
     static std::uint16_t transpose_pitch_word(std::uint16_t root_pitch_word,
                                                double cents) noexcept;
 
