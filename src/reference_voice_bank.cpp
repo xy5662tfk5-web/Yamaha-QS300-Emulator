@@ -211,7 +211,7 @@ bool load_zones(const std::filesystem::path& path,
             values[0] > 127U || values[1] > 127U ||
             values[2] < 1U || values[2] > 128U ||
             values[3] > values[4] || values[4] > 127U ||
-            values[5] < 1U || values[5] > values[6] || values[6] > 127U ||
+            values[5] > values[6] || values[6] > 127U ||
             values[7] > 127U || fine_tune < -32768 || fine_tune > 32767 ||
             root_pitch > 0xFFFFU || element > 3U) {
             error = "Voice selector/zone outside supported bounds at voices.psv line " +
