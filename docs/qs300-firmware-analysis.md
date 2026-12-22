@@ -119,7 +119,7 @@ A ROM-wide audit of aligned direct absolute H8 `MOV.B`/`MOV.W` accesses into RAM
 
 Two short regions are especially relevant:
 
-- Candidate A, `0x0B220–0x0B26C` (76 bytes), SHA-1 `c4f8a2c4ce3fa24df27202a08b6dab477c9abe99`. It reads byte fields at offsets `0x13` and `0x14` through `ER6`, and 16-bit fields at offsets `0x16`, `0x18`, and `0x1A` through `ER7`, then writes their pieces to shadow fields `0x611FA8/FA9`, `0x611FC2/FC3`, `0x611FBC/BD`, `0x611FBE` and `0x611FBB`.
+- Candidate A, `0x0B220–0x0B26C` (76 bytes), SHA-1 `c4f8a2c4ce3fa24df27202a08b6dab477c9abe99`. It reads byte fields at offsets `0x13` and `0x14` through `ER6`, and 16-bit fields at offsets `0x16`, `0x18`, and `0x1A` through `ER6`, then writes their pieces to shadow fields `0x611FA8/FA9`, `0x611FC2/FC3`, `0x611FBC/BD`, `0x611FBE` and `0x611FBB`.
 - Candidate B, `0x0B8E8–0x0B940` (88 bytes), SHA-1 `7abd84823d2849587180f8aab49b83acedb706c4`. It writes `R6L/R6H` into `0x611FA8/FA9`, then copies bytes read through `ER6` offsets `0x07`, `0x08`, `0x0C`, `0x09`, `0x0A` and `0x0B` into `0x611FC2`, `0x611FC3`, `0x611FBB`, `0x611FBC`, `0x611FBD` and `0x611FBE`.
 
 The ROM-wide aligned scan found no direct `BSR rel8`, `BSR rel16`, `JSR abs24` or aligned 32-bit pointer whose target equals either candidate window start. That is a negative result for *direct references only*: a containing routine, indirect dispatch, computed address or entry at another address is still possible. The source structures addressed through `ER6/ER7` have not been identified as factory voice or sample descriptors. These are candidate RAM-shadow population paths, not confirmed normal-playback call paths.
