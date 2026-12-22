@@ -117,15 +117,17 @@ All 256 pointers resolve inside the 512-KiB SubCPU ROM. The most frequent destin
 
 ### How the bank is selected
 
-Three code paths read the byte at absolute ROM address `0x0061`, compare it with `1`, and branch to the Bank 0 path when the comparison is not equal:
+Three code paths load a byte from **SubCPU RAM address `0x611F03`**, compare the resulting value with `1`, and branch to the Bank 0 path when it is not equal:
 
-| Code address | Verified instruction bytes | Branch target / effect |
+| Code address | Instruction bytes | Operation |
 |---:|---|---|
-| `0x02324` | `6A21 0061 1F03 A101 462E` | `BNE` to `0x235C`, Bank 0 lookup |
-| `0x0238E` | `6A21 0061 1F03 A101 460E` | `BNE` to `0x23A6`, Bank 0 lookup |
-| `0x03026` | `6A2B 0061 1F03 AB01 461C` | `BNE` to `0x304C`, Bank 0 lookup |
+| `0x02324` | `6A21 0061 1F03 A101 462E` | `MOV.B @0x00611F03,R1L`; compare with 1; `BNE` to Bank 0 path |
+| `0x0238E` | `6A21 0061 1F03 A101 460E` | Same RAM read/compare; `BNE` to Bank 0 path |
+| `0x03026` | `6A2B 0061 1F03 AB01 461C` | Read the same RAM address; apply `DAS`; compare with 1; `BNE` to Bank 0 path |
 
-The `0x0100 0x78xx 0x6Bxx` instruction sequence loads a full 32-bit pointer into ER4 from the selected table. The code using Bank 1 reads from `0x2F644`; the alternative code path reads from `0x2F444`. The byte at `0x0061` in the supplied normalized SubCPU ROM is `0x00`, so the verified comparison paths select Bank 0 for this ROM image. This establishes the branch input and selected bank, but not the intended product-level meaning of that byte.
+The address is 32-bit: `0x0061` is its high word and `0x1F03` its low word, giving `0x00611F03`. MAME's H8H opcode table decodes the `0x6A2x` form here as `MOV.B abs32, Rn`, using both following words as the absolute address ([MAME H8 opcode table](https://github.com/mamedev/mame/blob/master/src/devices/cpu/h8/h8.lst)). The address `0x611F03` falls within the SubCPU RAM map `0x600000–0x61FFFF`, not the ROM image.
+
+Thus the bank selection is **runtime-dependent**: the observed non-equal branch selects Bank 0 at `0x2F444`; a value of 1 selects Bank 1 at `0x2F644`. The third path performs a decimal-adjust instruction before comparing, so its exact treatment of non-binary values also needs to be preserved when reconstructing behavior. The static ROM dump cannot tell us the value stored at `0x611F03` during operation. The firmware initialization and write sites for this RAM byte are the next tracing target.
 
 ### How the handler index is formed
 
