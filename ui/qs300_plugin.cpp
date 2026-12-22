@@ -33,10 +33,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameterLayout()
     addInt("bank_msb", "Bank MSB", 0, 127, 127);
     addInt("bank_lsb", "Bank LSB", 0, 127, 0);
     addInt("program", "Program", 0, 127, 0);
-    addInt("cutoff", "Cutoff", 0, 127, 64);
-    addInt("resonance", "Resonance", 0, 127, 0);
-    addInt("attack", "Attack", 0, 127, 64);
-    addInt("release", "Release", 0, 127, 64);
+    // Neutral values preserve the RuntimeBundle's provisional 0x27FF
+    // filter word, 0xFF attack speed and 0x03 decay/release speed.
+    addInt("cutoff", "Cutoff", 0, 127, 127);
+    addInt("resonance", "Resonance", 0, 127, 111);
+    addInt("attack", "Attack", 0, 127, 0);
+    addInt("release", "Release", 0, 127, 124);
     addInt("assign1", "Assign 1", 0, 127, 64);
     addInt("assign2", "Assign 2", 0, 127, 64);
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
@@ -186,6 +188,16 @@ public:
                 tree.removeProperty("qs300RomFolder", nullptr);
                 tree.removeProperty("qs300RuntimeBundleFolder", nullptr);
                 parameters.replaceState(tree);
+                if (m_romPath.isNotEmpty()) {
+                    const juce::File romFolder(m_romPath);
+                    if (romFolder.isDirectory())
+                        (void)loadFirmwareDirectory(romFolder);
+                }
+                if (m_runtimeBundlePath.isNotEmpty()) {
+                    const juce::File bundleFolder(m_runtimeBundlePath);
+                    if (bundleFolder.isDirectory())
+                        (void)loadReferenceBundle(bundleFolder);
+                }
             }
         }
     }
@@ -240,8 +252,15 @@ public:
             std::filesystem::path(directory.getFullPathName().toStdString()), error);
         if (!ok)
         {
+            const auto* existing = m_activeRenderer.load(std::memory_order_acquire);
             m_bundleMessage = juce::String(error);
-            m_bundleState.store(-1, std::memory_order_release);
+            if (existing != nullptr) {
+                m_bundleMessage = "New RuntimeBundle rejected; previous bank remains active. " +
+                                  juce::String(error);
+                m_bundleState.store(1, std::memory_order_release);
+            } else {
+                m_bundleState.store(-1, std::memory_order_release);
+            }
             return false;
         }
 
@@ -260,6 +279,11 @@ public:
             static_cast<std::uint8_t>(m_selectedBankMsb.load(std::memory_order_relaxed)),
             static_cast<std::uint8_t>(m_selectedBankLsb.load(std::memory_order_relaxed)),
             static_cast<std::uint8_t>(m_selectedProgram.load(std::memory_order_relaxed)));
+        renderer.set_controls(
+            static_cast<std::uint8_t>(integerParameter("cutoff")),
+            static_cast<std::uint8_t>(integerParameter("resonance")),
+            static_cast<std::uint8_t>(integerParameter("attack")),
+            static_cast<std::uint8_t>(integerParameter("release")));
     }
 
     void handleMidiMessage(const juce::MidiMessage& message,
