@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qs300/swp00_voice_runtime.hpp"
+#include "qs300/swp00_meg_processor.hpp"
 
 #include <array>
 #include <cstddef>
@@ -104,6 +105,8 @@ public:
 
     void set_program(std::uint8_t bank_msb, std::uint8_t bank_lsb,
                      std::uint8_t program) noexcept;
+    bool load_meg_registers(const Swp00MegRegisterFile& registers) noexcept;
+    bool meg_configured() const noexcept { return m_meg.configured(); }
     void set_controls(std::uint8_t cutoff, std::uint8_t resonance,
                       std::uint8_t attack, std::uint8_t release) noexcept;
     std::size_t note_on(std::uint8_t midi_channel, std::uint8_t key,
@@ -138,6 +141,7 @@ private:
     VoiceSlot& allocate_slot() noexcept;
 
     ReferenceVoiceBank m_bank;
+    Swp00MegProcessor m_meg;
     std::array<VoiceSlot, 32> m_slots{};
     std::uint8_t m_bank_msb{127};
     std::uint8_t m_bank_lsb{};
