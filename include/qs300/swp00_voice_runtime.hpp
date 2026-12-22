@@ -25,5 +25,6 @@ public:
 private:
     Swp00SampleStream m_stream;
     Swp00VoiceChannel m_channel;
+    bool m_stream_faulted{};
 };
 } // namespace qs300
