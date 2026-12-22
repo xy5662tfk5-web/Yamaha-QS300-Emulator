@@ -158,6 +158,21 @@ The same RAM area is used as a byte-stream buffer with independent read and writ
 
 At PC `0x016FC`, the producer-side code increments ER1, applies the 10-bit mask, stores R0L to `[ER1 + 0x611132]` and writes the updated ER1 back to `0x611130`. At PC `0x0EF42`, the consumer-side code increments the 10-bit index at `0x61112C`, saves it, zero-extends it into ER6, then reads a byte from `[ER6 + 0x611132]`. These are complementary indexed write/read paths over a 1-KiB area and strongly support a circular byte-queue interpretation. The exact event/message source feeding the producer, queue-empty/full convention and byte-level protocol are not yet established.
 
+### Provenance of the queue producer
+
+The producer is connected to a SubCPU interrupt/mailbox path:
+
+- The SubCPU vector-table entry at ROM offset `0x0040` contains `0x000014F0`, directing that vector to code at `0x014F0`.
+- The handler reads a byte from the inter-CPU communication latch at SubCPU address `0x400000` into `R0L` at PC `0x0150C` (`6A28 0040 0000`).
+- Two relative subroutine calls at PCs `0x01536` and `0x01542` resolve to the same queue-put helper at `0x016F4`:
+  - `0x01536: 5C00 01BA` → `0x016F4`
+  - `0x01542: 5C00 01AE` → `0x016F4`
+- The helper uses the incoming byte in `R0L`, advances the write index, writes it into the indexed buffer and saves the index.
+
+This establishes a concrete path from a SubCPU vector handler and the inter-CPU mailbox latch into the ring buffer. It does **not** yet identify the interrupt's hardware source, the exact conditions selecting the two call sites, or the meaning of the queued byte values. The queue should therefore be treated as a firmware mailbox/event byte stream until those semantics are traced.
+
+
+
 The eight ROM lookup bytes at `0x2F844` are:
 
 | Index | Value |
