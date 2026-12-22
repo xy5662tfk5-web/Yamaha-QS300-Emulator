@@ -44,6 +44,12 @@ DISPATCH_SELECTOR_SITES = [
      "Read byte from SubCPU RAM 0x611F03, DAS adjust, compare with 1, BNE to bank_0 path"),
 ]
 
+DISPATCH_SELECTOR_WRITER = (
+    0x024A6,
+    bytes.fromhex("6a ac 00 61 1f 03"),
+    "MOV.B R4L,@0x611F03 (direct absolute byte store)"
+)
+
 INDEX_SCALE_SITE = (
     0x03030,
     bytes.fromhex("0c eb 17 53 17 73 10 33 10 33"),
@@ -53,7 +59,7 @@ INDEX_SCALE_SITE = (
 INDEX_INPUT_SITE = (
     0x03000,
     bytes.fromhex("0c 8c 0c 0e"),
-    "MOV.B R0H,R4L; MOV.B R0H,R6L (R0H supplies the selector byte)"
+    "MOV.B R0L,R4L; MOV.B R0H,R6L (R0H supplies the handler-index byte)"
 )
 
 ROUTINE_LABELS = {
@@ -220,6 +226,12 @@ def audit(raw: bytes) -> dict:
             "expected_bytes_match": matches,
             "description": description,
         })
+    writer_pc, writer_expected, writer_description = DISPATCH_SELECTOR_WRITER
+    writer_actual = rom[writer_pc:writer_pc + len(writer_expected)]
+    writer_matches = writer_actual == writer_expected
+    if not writer_matches:
+        errors.append(f"Dispatch bank-flag writer signature mismatch at 0x{writer_pc:05X}")
+
     scale_pc, scale_expected, scale_description = INDEX_SCALE_SITE
     scale_actual = rom[scale_pc:scale_pc + len(scale_expected)]
     scale_matches = scale_actual == scale_expected
@@ -289,6 +301,12 @@ def audit(raw: bytes) -> dict:
             "subcpu_ram_address": "0x611F03",
             "runtime_value": "dynamic; not derivable from the ROM image alone",
             "selector_code_sites": selector_sites,
+            "writer_site": {
+                "pc": f"0x{writer_pc:05X}",
+                "bytes": writer_actual.hex(" "),
+                "expected_bytes_match": writer_matches,
+                "decoded_pattern_summary": writer_description,
+            },
             "interpretation": "The instructions load the runtime byte at SubCPU RAM 0x611F03 (not ROM address 0x0061). The branch paths select bank_0 when the effective value is not 1 and bank_1 when it is 1. A static ROM dump does not determine this RAM value; the runtime initialization/write path must be traced.",
         },
         "dispatch_index_scaling": {
