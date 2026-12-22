@@ -77,13 +77,13 @@ DISPATCH_MAP_READ_SITE = (
 DISPATCH_FLAG_MAP = bytes.fromhex("03 03 03 03 02 02 03 00")
 
 DISPATCH_BUFFER_PRODUCER_SITE = (
-    0x016FE,
+    0x016FC,
     bytes.fromhex("79 11 00 01 79 61 03 ff 78 10 6a a8 00 61 11 32 6b a1 00 61 11 30"),
     "Increment 10-bit write index at 0x611130, store R0L into [0x611132 + ER1], save updated index"
 )
 
 DISPATCH_BUFFER_CONSUMER_SITE = (
-    0x0EF3C,
+    0x0EF42,
     bytes.fromhex("6b 21 00 61 11 2c 0b 51 79 61 03 ff 6b a1 00 61 11 2c 6b 26 00 61 11 2c 17 76 78 60 6a 29 00 61 11 32"),
     "Advance 10-bit read index at 0x61112C, zero-extend ER6 and load byte from [0x611132 + ER6] into R1L"
 )
