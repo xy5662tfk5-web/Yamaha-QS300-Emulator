@@ -39,11 +39,20 @@ bool Swp00MegRegisterFile::read_byte(std::uint16_t address,std::uint8_t& value) 
     }
     return false;
 }
-bool Swp00MegRegisterFile::read_offset_word(std::size_t i,std::uint16_t& value) const noexcept {
-    if(i>=m_offsets.size())return false;value=m_offsets[i];return true;
+bool Swp00MegRegisterFile::read_offset_word(std::size_t index,
+                                                std::uint16_t& value) const noexcept {
+    if (index >= m_offsets.size())
+        return false;
+    value = m_offsets[index];
+    return true;
 }
-bool Swp00MegRegisterFile::read_constant_word(std::size_t i,std::uint16_t& value) const noexcept {
-    if(i>=m_constants.size())return false;value=m_constants[i];return true;
+
+bool Swp00MegRegisterFile::read_constant_word(std::size_t index,
+                                              std::uint16_t& value) const noexcept {
+    if (index >= m_constants.size())
+        return false;
+    value = m_constants[index];
+    return true;
 }
 void Swp00MegRegisterFile::reset() noexcept {
     m_offsets.fill(0U);m_constants.fill(0U);m_meg_control=0U;
