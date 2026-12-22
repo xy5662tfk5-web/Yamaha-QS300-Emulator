@@ -37,11 +37,11 @@ DISPATCH_BANKS = {
 
 DISPATCH_SELECTOR_SITES = [
     (0x02324, bytes.fromhex("6a 21 00 61 1f 03 a1 01 46 2e"),
-     "Read byte at ROM address 0x0061, compare with 1, BNE to bank_0 path"),
+     "Read byte from SubCPU RAM 0x611F03, compare with 1, BNE to bank_0 path"),
     (0x0238E, bytes.fromhex("6a 21 00 61 1f 03 a1 01 46 0e"),
-     "Read byte at ROM address 0x0061, compare with 1, BNE to bank_0 path"),
+     "Read byte from SubCPU RAM 0x611F03, compare with 1, BNE to bank_0 path"),
     (0x03026, bytes.fromhex("6a 2b 00 61 1f 03 ab 01 46 1c"),
-     "Read byte at ROM address 0x0061, DAS adjust, compare with 1, BNE to bank_0 path"),
+     "Read byte from SubCPU RAM 0x611F03, DAS adjust, compare with 1, BNE to bank_0 path"),
 ]
 
 INDEX_SCALE_SITE = (
@@ -208,7 +208,6 @@ def audit(raw: bytes) -> dict:
                 for value, occurrences in sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:5]
             ],
         }
-    selector_byte = rom[0x0061]
     selector_sites = []
     for pc, expected, description in DISPATCH_SELECTOR_SITES:
         actual = rom[pc:pc + len(expected)]
@@ -287,10 +286,10 @@ def audit(raw: bytes) -> dict:
         "candidate_256_entry_routine_pointer_table": table_summary,
         "two_128_entry_dispatch_banks": dispatch_banks,
         "dispatch_bank_selector": {
-            "rom_byte_address": "0x00061",
-            "rom_byte_value": f"0x{selector_byte:02X}",
+            "subcpu_ram_address": "0x611F03",
+            "runtime_value": "dynamic; not derivable from the ROM image alone",
             "selector_code_sites": selector_sites,
-            "interpretation": "The observed branch compares the read byte (with a DAS adjustment in one path) against 1: non-equal selects bank_0 at 0x2F444; equal selects bank_1 at 0x2F644. The actual ROM byte is 0x00, which remains 0 through DAS, so the verified paths in this image select bank_0.",
+            "interpretation": "The instructions load the runtime byte at SubCPU RAM 0x611F03 (not ROM address 0x0061). The branch paths select bank_0 when the effective value is not 1 and bank_1 when it is 1. A static ROM dump does not determine this RAM value; the runtime initialization/write path must be traced.",
         },
         "dispatch_index_scaling": {
             "pc": f"0x{scale_pc:05X}",
