@@ -38,7 +38,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameterLayout()
     addInt("cutoff", "Cutoff", 0, 127, 127);
     addInt("resonance", "Resonance", 0, 127, 111);
     addInt("attack", "Attack", 0, 127, 0);
-    addInt("release", "Release", 0, 127, 124);
+    addInt("release", "Release", 0, 127, 64);
     addInt("assign1", "Assign 1", 0, 127, 64);
     addInt("assign2", "Assign 2", 0, 127, 64);
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
