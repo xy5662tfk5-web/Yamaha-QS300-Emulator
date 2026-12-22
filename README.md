@@ -4,53 +4,79 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 
 ## Current implementation
 
-- CMake/C++17 core, CRC32 and private RuntimeBundle validation.
-- SWP00 streaming-block decoder for PCM16, packed PCM12, PCM8 and compressed8 DPCM.
-- Sample and voice-zone probes for the private reference Wave ROM and community AWM2 zone map.
+- CMake/C++17 core, firmware ROM audit and private RuntimeBundle validation.
+- SWP00 streaming block for PCM16, packed PCM12, PCM8 and compressed8 DPCM.
+- Sample and community/reference voice-zone parser for the private QS300 Wave ROM catalog.
 - Per-channel AWM2 blocks: envelope, low-pass filter, LFO, gain/pan and dry/effect sends (registers 0x20–0x2f).
-- A one-channel runtime joining the sample stream and AWM2 blocks.
-- A 32-slot AWM2 scheduler that sums dry, reverb, chorus and variation input buses.
+- One-channel stream/voice runtime and a 32-slot dry AWM2 MIDI renderer.
+- Offline qs300_render_probe utility that writes a deterministic 44.1 kHz stereo WAV for one bank/program/key/velocity selection.
+- JUCE editor embeds the 3D SVG front panel as a vector resource and exposes MIDI Bank Select, Program Change, Cutoff, Resonance, Attack, Release and two assignable host parameters.
+- The plug-in can load the private RuntimeBundle from its editor context menu and route sample-accurate MIDI events through the 32-slot dry renderer.
+- A separate local ROM loader verifies each original QS300 Main CPU, SubCPU, Wave and optional LCD chip by CRC32 and verifies the assembled H8/Wave region fingerprints.
 - MEG byte register-file model for 64 offset words, 192 constant words and the control byte.
-- Static QS300 MEG firmware index-map audit and standalone firmware ROM audit utility.
 
-This is not yet a complete QS300 instrument. The 32-slot layer is an AWM2 input mix, not a MIDI allocator or full 24-part sequencer engine. The MEG register-file model does not process audio; the full SWP00/MEG implementation in MAME remains a behavioral reference to port. Live MEG coefficients, verified QS300 voice-register setup, complete pitch/tuning, firmware control behavior, AUv2, VST3, Standalone and UI remain outstanding.
+## Important fidelity boundary
 
-## Build and test
+The audible path currently uses a community/reference voice-zone catalog and a provisional 16-byte AWM2 control profile per zone. It is useful for checking the actual QS300 Wave ROM sample stream and AWM2 blocks, but it is not an authenticated factory QS300 preset bank. Reverb, Chorus and Variation sends are not yet processed by the original MEG DSP. The complete H8/3002 firmware execution, QS300 Voice/Part register setup and 24-part sequencer/pattern engine are not yet implemented. Do not describe this build as a complete or hardware-identical QS300.
+
+The separate raw-ROM loader verifies and retains the chip images; it does not yet execute the H8 firmware or generate factory voice descriptors.
+
+## Build core and run tests
 
 Requires CMake 3.20+ and a C++17 compiler.
 
-```sh
+~~~sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-```
+~~~
 
-## Audit the supplied firmware ROM set
+## Build AU, VST3 and Standalone
 
-```sh
+JUCE is fetched by CMake when the plugin option is enabled.
+
+~~~sh
+cmake -S . -B build-plugin -DCMAKE_BUILD_TYPE=Release \
+  -DQS300_BUILD_JUCE_PLUGIN=ON \
+  -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+  -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+cmake --build build-plugin --parallel 2
+~~~
+
+The macOS GitHub Actions workflow builds Intel x86_64 targets for macOS 12.0 or later.
+
+## Load the experimental voice RuntimeBundle
+
+Extract the private RuntimeBundle directory so it contains runtime.ini, wave1.bin, samples.psv and voices.psv. In the plug-in, right-click the panel and select “Load experimental QS300 RuntimeBundle...”. Then play MIDI notes or choose Bank MSB 127, Bank LSB 0–8 and Program 1–128. This path renders dry AWM2 only.
+
+For an offline WAV audition:
+
+~~~sh
+./build/qs300_render_probe "/path/to/RuntimeBundle" 127 0 1 60 100 /tmp/qs300-program-001-c4.wav
+~~~
+
+The command prints the matched element count, peak/RMS and any SWP00 stream faults. A non-zero WAV verifies that the sample/voice route is audible; it does not verify that the provisional register profile matches Yamaha factory firmware.
+
+## Audit the supplied original firmware ROM set
+
+~~~sh
 python3 tools/qs300_firmware_audit.py "/path/to/qs300.zip"
 python3 tools/qs300_meg_profile_audit.py "/path/to/qs300.zip"
 python3 tools/qs300_meg_record_extract.py "/path/to/qs300.zip"
-```
+~~~
 
-The first tool verifies the five Main CPU/SubCPU/SWP00 ROM chips against MAME CRC32 and SHA-1 fingerprints, optionally checks the LCD CGROM, assembles the H8 regions with the correct per-chip word-swap, and reports the reset vectors. The second verifies the SubCPU MEG profile/index tables and exact SHA-1 values of three static 16-bit lookup tables. The third verifies the two MEG ROM selector maps and 22 coefficient/offset records; it can print a selected record's parsed words locally. All three read ROMs only; none saves or includes ROM bytes in the repository.
-
-## Inspect a private QS300 reference bundle
-
-```sh
-./build/qs300_inspect "/path/to/reference-bundle"
-./build/qs300_sample_probe "/path/to/reference-bundle"
-./build/qs300_voice_probe "/path/to/reference-bundle" 127 0 1 60 100
-```
-
-The voice selector namespace is private metadata, not a Yamaha factory MIDI bank mapping. Diagnostic pitch values are not verified factory voice tuning.
+The first tool verifies the five Main CPU/SubCPU/SWP00 ROM chips against MAME CRC32 and SHA-1 fingerprints, optionally checks the LCD CGROM, assembles H8 regions with the correct per-chip word swap, and reports the reset vectors. The second verifies the SubCPU MEG profile/index tables and exact SHA-1 values of three static 16-bit lookup tables. The third verifies the two MEG ROM selector maps and 22 coefficient/offset records. All tools read ROMs only; none saves or includes ROM bytes in the repository.
 
 ## Reference data
 
-The private reference bundle includes a 4 MiB QS300 SWP00 Wave ROM with CRC32 `4261C0BC`, 1,481 sample records, 12,167 key/velocity zones and 2,213 active elements. ROM binaries and private RuntimeBundle files are intentionally excluded from this public repository.
+The private reference bundle contains a 4 MiB QS300 SWP00 Wave ROM with CRC32 4261C0BC, 1,481 sample records, 12,167 key/velocity zones, 2,213 active elements and 1,088 community/reference voice selectors. ROM binaries and private RuntimeBundle files are intentionally excluded from this public repository.
 
-## Next milestone
+## Next milestones
 
-Recover live MEG coefficient values from the SubCPU RAM calculation/copy paths, finish a verified descriptor-to-SWP00 voice setup, then render one known voice as deterministic dry stereo from the original Wave ROM. Do not substitute a sine generator or unrelated sample as a QS300 voice.
+1. Validate the dry renderer against a known QS300 hardware recording and confirm the pitch-word/loop semantics against H8 traces.
+2. Replace provisional community voice control profiles with firmware-derived QS300 voice/element register writes.
+3. Complete H8/3002 execution and the 32-channel SWP00 device/voice allocator.
+4. Port and verify the original MEG Reverb/Chorus/Variation DSP and QS300 effect initialization.
+5. Reconstruct the 24-part sequencer/pattern behavior, controller map and SysEx.
 
-See [MEG ROM record pools](docs/qs300-meg-rom-records.md), [MEG register interface](docs/meg-register-interface.md), [QS300 MEG firmware maps](docs/qs300-meg-firmware-maps.md), [ROM provenance](docs/rom-provenance.md), [firmware analysis](docs/qs300-firmware-analysis.md), [sample-stream notes](docs/swp00-sample-stream.md), [per-channel AWM2 blocks](docs/swp00-voice-blocks.md), [32-channel core](docs/swp00-device-core.md), [sound-engine gap analysis](docs/qs300-sound-engine-gap-analysis.md) and [roadmap](docs/architecture-and-roadmap.md).
+See docs/qs300-sound-engine-gap-analysis.md, docs/qs300-firmware-analysis.md, docs/swp00-sample-stream.md, docs/swp00-voice-blocks.md and docs/swp00-device-core.md.
