@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   core:
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Configure Intel macOS core
@@ -44,7 +44,7 @@ jobs:
         run: ctest --test-dir build-core --output-on-failure
 
   macos-plugin:
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Configure Intel AU, VST3 and Standalone for Monterey+
