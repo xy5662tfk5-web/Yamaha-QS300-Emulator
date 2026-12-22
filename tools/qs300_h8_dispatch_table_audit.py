@@ -50,6 +50,32 @@ DISPATCH_SELECTOR_WRITER = (
     "MOV.B R4L,@0x611F03 (direct absolute byte store)"
 )
 
+DISPATCH_BUFFER_COUNTER_SITE = (
+    0x02408,
+    bytes.fromhex("6b 24 00 61 11 2c 0b 54 79 64 03 ff 6b a4 00 61 11 2c"),
+    "Read, increment, mask to 10 bits and write SubCPU RAM counter 0x61112C"
+)
+
+DISPATCH_INPUT_BYTE_SITE = (
+    0x0241C,
+    bytes.fromhex("78 40 6a 28 00 61 11 32"),
+    "MOV.B from RAM [ER4 + 0x611132] into R0L"
+)
+
+DISPATCH_MAP_INDEX_SITE = (
+    0x02450,
+    bytes.fromhex("0c 8c 17 54 11 94 11 94 11 94 11 94 79 64 00 07 17 f4"),
+    "Copy R0L to R4L; zero-extend; shift right four; mask to 0..7; zero-extend ER4"
+)
+
+DISPATCH_MAP_READ_SITE = (
+    0x02462,
+    bytes.fromhex("78 40 6a 2c 00 02 f8 44"),
+    "MOV.B from ROM [ER4 + 0x2F844] into R4L"
+)
+
+DISPATCH_FLAG_MAP = bytes.fromhex("03 03 03 03 02 02 03 00")
+
 INDEX_SCALE_SITE = (
     0x03030,
     bytes.fromhex("0c eb 17 53 17 73 10 33 10 33"),
@@ -232,6 +258,35 @@ def audit(raw: bytes) -> dict:
     if not writer_matches:
         errors.append(f"Dispatch bank-flag writer signature mismatch at 0x{writer_pc:05X}")
 
+    buffer_pc, buffer_expected, buffer_description = DISPATCH_BUFFER_COUNTER_SITE
+    buffer_actual = rom[buffer_pc:buffer_pc + len(buffer_expected)]
+    buffer_matches = buffer_actual == buffer_expected
+    if not buffer_matches:
+        errors.append(f"Dispatch input counter signature mismatch at 0x{buffer_pc:05X}")
+
+    input_byte_pc, input_byte_expected, input_byte_description = DISPATCH_INPUT_BYTE_SITE
+    input_byte_actual = rom[input_byte_pc:input_byte_pc + len(input_byte_expected)]
+    input_byte_matches = input_byte_actual == input_byte_expected
+    if not input_byte_matches:
+        errors.append(f"Dispatch input-buffer read signature mismatch at 0x{input_byte_pc:05X}")
+
+    map_index_pc, map_index_expected, map_index_description = DISPATCH_MAP_INDEX_SITE
+    map_index_actual = rom[map_index_pc:map_index_pc + len(map_index_expected)]
+    map_index_matches = map_index_actual == map_index_expected
+    if not map_index_matches:
+        errors.append(f"Dispatch flag-map index signature mismatch at 0x{map_index_pc:05X}")
+
+    map_read_pc, map_read_expected, map_read_description = DISPATCH_MAP_READ_SITE
+    map_read_actual = rom[map_read_pc:map_read_pc + len(map_read_expected)]
+    map_read_matches = map_read_actual == map_read_expected
+    if not map_read_matches:
+        errors.append(f"Dispatch flag-map ROM read signature mismatch at 0x{map_read_pc:05X}")
+
+    flag_map_actual = rom[0x2F844:0x2F84C]
+    flag_map_matches = flag_map_actual == DISPATCH_FLAG_MAP
+    if not flag_map_matches:
+        errors.append("Dispatch flag-map bytes at ROM 0x2F844 do not match the audited values")
+
     scale_pc, scale_expected, scale_description = INDEX_SCALE_SITE
     scale_actual = rom[scale_pc:scale_pc + len(scale_expected)]
     scale_matches = scale_actual == scale_expected
@@ -306,6 +361,36 @@ def audit(raw: bytes) -> dict:
                 "bytes": writer_actual.hex(" "),
                 "expected_bytes_match": writer_matches,
                 "decoded_pattern_summary": writer_description,
+            },
+            "input_counter_site": {
+                "pc": f"0x{buffer_pc:05X}",
+                "bytes": buffer_actual.hex(" "),
+                "expected_bytes_match": buffer_matches,
+                "decoded_pattern_summary": buffer_description,
+            },
+            "input_byte_load_site": {
+                "pc": f"0x{input_byte_pc:05X}",
+                "bytes": input_byte_actual.hex(" "),
+                "expected_bytes_match": input_byte_matches,
+                "decoded_pattern_summary": input_byte_description,
+            },
+            "flag_map_index_site": {
+                "pc": f"0x{map_index_pc:05X}",
+                "bytes": map_index_actual.hex(" "),
+                "expected_bytes_match": map_index_matches,
+                "decoded_pattern_summary": map_index_description,
+            },
+            "flag_map_read_site": {
+                "pc": f"0x{map_read_pc:05X}",
+                "bytes": map_read_actual.hex(" "),
+                "expected_bytes_match": map_read_matches,
+                "decoded_pattern_summary": map_read_description,
+            },
+            "flag_map_table": {
+                "rom_address": "0x2F844",
+                "bytes": flag_map_actual.hex(" "),
+                "values_by_index": list(flag_map_actual),
+                "matches_expected": flag_map_matches,
             },
             "interpretation": "The instructions load the runtime byte at SubCPU RAM 0x611F03 (not ROM address 0x0061). The branch paths select bank_0 when the effective value is not 1 and bank_1 when it is 1. A static ROM dump does not determine this RAM value; the runtime initialization/write path must be traced.",
         },
