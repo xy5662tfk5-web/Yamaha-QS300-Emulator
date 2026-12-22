@@ -15,7 +15,8 @@ Date: 2026-12-22
 ## Implemented in the current tree
 
 - C++17/CMake host-independent audio core and CI on Ubuntu plus Intel macOS.
-- RuntimeBundle structure, Wave ROM CRC, sample records and voice-zone parser.
+- RuntimeBundle structure, Wave ROM CRC, sample records and community/reference voice-zone parser.
+- `FactoryVoiceBank` C++ parser for all 128 firmware-resident Normal Voice records, preserving raw 61-byte Common and 80-byte Element blocks and decoding core fields. A separate CTest regression checks the exact table boundary, record terminators, CrystaLake Wave Numbers, key/velocity limits, transposition and detune.
 - SWP00 sample streaming/decoding for PCM16, packed PCM12, PCM8 and compressed8 DPCM, with phase accumulation, pitch step, interpolation, looping and bounds checks.
 - Per-channel AWM2 envelope, low-pass filter, LFO, mixer and dry/reverb/chorus/variation send routing.
 - 32-slot dry AWM2 MIDI renderer, including up to four matching element zones per note, note-on/off, sustain, all-notes-off, all-sound-off and provisional voice stealing.
@@ -76,7 +77,7 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 
 **Verified:** all six files in the supplied MAME QS300 ROM set pass the expected size/CRC32/SHA-1 checks; ROM assembly transforms and reset-vector extraction; RuntimeBundle sample/zone catalog integrity; the 1,201-entry firmware pitch curve, its two callers and 16-bit result stores into the SWP00 pitch shadow; synthetic pitch-curve loader/conversion tests; sample-format and block-level AWM2 tests; MEG register-window bounds/read-write tests; MEG DSP code paths execute under neutral test coefficients; CI compilation/tests; Intel AU/VST3/Standalone packaging. The user has reported audible output from the plug-in, while noting that the selected timbres are not yet accurate.
 
-**Not yet verified:** factory Wave Number-to-descriptor/key/root-zone selection and factory Voice-to-SWP00 register mapping; exact firmware-derived pitch/envelope/filter register values in the audible renderer; a complete runtime MEG coefficient image and correct Reverb/Chorus/Variation output; comparison against a physical QS300. The factory Voice ROM records themselves are now structurally decoded and cross-checked.
+**Not yet verified:** factory Wave Number-to-descriptor/key/root-zone selection and factory Voice-to-SWP00 register mapping; exact firmware-derived pitch/envelope/filter register values in the audible renderer; a complete runtime MEG coefficient image and correct Reverb/Chorus/Variation output; comparison against a physical QS300. The factory Voice ROM records themselves are now structurally decoded and cross-checked. The new C++ parser and synthetic regression test are in the core build; they do not yet supply factory Wave Number-to-key-zone resolution or real-time factory SWP00 register values.
 
 The MEG unit test selects all four Variation branches using dry-unity and zero-wet coefficients. This verifies that the branches are callable and deterministic under that test image; it does not validate the actual effect algorithms against a factory MEG configuration or hardware capture.
 
