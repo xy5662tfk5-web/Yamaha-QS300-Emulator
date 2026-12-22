@@ -26,7 +26,9 @@ void Swp00VoiceChannel::clear() noexcept {
 void Swp00VoiceChannel::key_on() noexcept {
     m_envelope.key_on(); m_filter.key_on(); m_mixer.key_on();
 }
-void Swp00VoiceChannel::trigger_release() noexcept { m_envelope.trigger_release(); }
+void Swp00VoiceChannel::trigger_release(std::uint8_t release_speed) noexcept {
+    m_envelope.trigger_release(release_speed);
+}
 bool Swp00VoiceChannel::active() const noexcept { return m_envelope.active(); }
 std::uint16_t Swp00VoiceChannel::envelope_level() const noexcept {
     return static_cast<std::uint16_t>(std::clamp(m_envelope.level, 0, 0xFFF));
@@ -63,7 +65,13 @@ void Swp00VoiceChannel::Envelope::key_on() noexcept {
         mode=EnvelopeMode::Attack;
     }
 }
-void Swp00VoiceChannel::Envelope::trigger_release() noexcept { mode=EnvelopeMode::Decay; }
+void Swp00VoiceChannel::Envelope::trigger_release(std::uint8_t release_speed) noexcept {
+    // SWP00 starts its release phase when decay-speed bit 7 is written.
+    // The target is moved to maximum attenuation (0xFF) for note-off.
+    decay_speed = static_cast<std::uint8_t>(release_speed | 0x80U);
+    decay_level = 0xFFU;
+    mode = EnvelopeMode::Decay;
+}
 bool Swp00VoiceChannel::Envelope::active() const noexcept {
     return mode!=EnvelopeMode::DecayDone || level<0x800;
 }
