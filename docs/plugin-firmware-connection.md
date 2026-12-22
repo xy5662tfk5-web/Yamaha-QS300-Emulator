@@ -8,7 +8,7 @@ The loader validates the bundle manifest, the 4 MiB Wave ROM CRC32 and the sampl
 
 The reference selector namespace is Bank MSB 127, Bank LSB 0–8 and Program 1–128. MIDI CC 0 and CC 32 select the banks; Program Change selects the program. Note events are handled at their sample positions inside each JUCE audio block.
 
-The current voice zones are community/reference data. Their 16-byte AWM2 register profiles are provisional, not confirmed factory Yamaha register writes. Output is dry AWM2 only. Reverb, Chorus and Variation sends are not passed through the original MEG DSP yet.
+The current voice zones are community/reference data. Their 16-byte AWM2 register profiles are provisional, not confirmed factory Yamaha register writes. Output is dry AWM2 only. Reverb, Chorus and Variation sends are not passed through the original MEG DSP yet. The AU and offline WAV renderer share the SWP00 DAC scaling from MAME: the pre-MEG accumulator is shifted by six bits and normalized to the 18-bit output range, rather than being treated directly as signed 16-bit PCM.
 
 ## Offline WAV probe
 
