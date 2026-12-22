@@ -58,23 +58,23 @@ if(QS300_BUILD_JUCE_PLUGIN)
     FetchContent_MakeAvailable(JUCE)
 
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
-    set(QS300_PANEL_ASSET_DIR "\${CMAKE_CURRENT_SOURCE_DIR}/assets/qs300_panel_svg")
-    set(QS300_PANEL_GENERATED "\${CMAKE_CURRENT_BINARY_DIR}/generated/qs300_front_panel_3d.svg")
+    set(QS300_PANEL_ASSET_DIR "${CMAKE_CURRENT_SOURCE_DIR}/assets/qs300_panel_svg")
+    set(QS300_PANEL_GENERATED "${CMAKE_CURRENT_BINARY_DIR}/generated/qs300_front_panel_3d.svg")
     execute_process(
-        COMMAND "\${Python3_EXECUTABLE}"
-                "\${CMAKE_CURRENT_SOURCE_DIR}/tools/decode_svg_asset.py"
-                "\${QS300_PANEL_ASSET_DIR}" "\${QS300_PANEL_GENERATED}"
+        COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/decode_svg_asset.py"
+                "${QS300_PANEL_ASSET_DIR}" "${QS300_PANEL_GENERATED}"
         RESULT_VARIABLE QS300_PANEL_DECODE_RESULT
         OUTPUT_VARIABLE QS300_PANEL_DECODE_OUTPUT
         ERROR_VARIABLE QS300_PANEL_DECODE_ERROR
     )
     if(NOT QS300_PANEL_DECODE_RESULT EQUAL 0)
-        message(FATAL_ERROR "Could not decode embedded QS300 SVG panel: \${QS300_PANEL_DECODE_ERROR}")
+        message(FATAL_ERROR "Could not decode embedded QS300 SVG panel: ${QS300_PANEL_DECODE_ERROR}")
     endif()
-    message(STATUS "\${QS300_PANEL_DECODE_OUTPUT}")
+    message(STATUS "${QS300_PANEL_DECODE_OUTPUT}")
     juce_add_binary_data(QS300PanelData
         HEADER_NAME QS300PanelBinaryData.h
-        SOURCES "\${QS300_PANEL_GENERATED}"
+        SOURCES "${QS300_PANEL_GENERATED}"
     )
 
     juce_add_plugin(QS300Plugin
