@@ -463,6 +463,10 @@ std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
     std::uint8_t cutoff, std::uint8_t resonance,
     std::uint8_t attack, std::uint8_t release) noexcept {
     auto registers = base;
+    cutoff = std::min<std::uint8_t>(cutoff, 127U);
+    resonance = std::min<std::uint8_t>(resonance, 127U);
+    attack = std::min<std::uint8_t>(attack, 127U);
+    release = std::min<std::uint8_t>(release, 127U);
 
     const auto cutoff_code = static_cast<std::uint16_t>(
         (static_cast<std::uint32_t>(cutoff) * 0x07FFU + 63U) / 127U);
@@ -487,6 +491,10 @@ void ReferenceVoiceRenderer::set_controls(std::uint8_t cutoff,
                                           std::uint8_t resonance,
                                           std::uint8_t attack,
                                           std::uint8_t release) noexcept {
+    cutoff = std::min<std::uint8_t>(cutoff, 127U);
+    resonance = std::min<std::uint8_t>(resonance, 127U);
+    attack = std::min<std::uint8_t>(attack, 127U);
+    release = std::min<std::uint8_t>(release, 127U);
     if (cutoff == m_cutoff && resonance == m_resonance &&
         attack == m_attack && release == m_release)
         return;
