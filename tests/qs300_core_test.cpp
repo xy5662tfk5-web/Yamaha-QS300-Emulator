@@ -174,6 +174,32 @@ int main() {
         if(second.dry_left!=64000) return EXIT_FAILURE;
     }
     {
+        qs300::Swp00VoiceChannel sustained;
+        sustained.write_register(0x26, 0xFF); // normal attack, fastest profile speed
+        sustained.write_register(0x27, 0x00); // start at full level
+        sustained.write_register(0x28, 0x03); // initial decay speed
+        sustained.write_register(0x29, 0x10); // sustain target = 0x100 attenuation
+        sustained.write_register(0x2B, 0x00);
+        sustained.write_register(0x2E, 0x00);
+        sustained.key_on();
+
+        for (std::uint32_t i = 0; i < 270000U; ++i) {
+            const auto modulation = sustained.advance_lfo();
+            (void)sustained.process_sample(1000, i, modulation);
+        }
+        if (!sustained.active() || sustained.envelope_level() < 0x100U)
+            return EXIT_FAILURE;
+
+        // SWP00 key-off writes decay speed with bit 7 set and target 0xFF.
+        sustained.trigger_release(0xE0U);
+        for (std::uint32_t i = 270000U; i < 280000U; ++i) {
+            const auto modulation = sustained.advance_lfo();
+            (void)sustained.process_sample(1000, i, modulation);
+        }
+        if (sustained.active())
+            return EXIT_FAILURE;
+    }
+    {
         std::vector<std::uint8_t> rom(32U,0x40U);
         qs300::Swp00StreamConfig stream; stream.loop_anchor_address=0; stream.loop_samples=8;
         stream.pitch=0x0800; stream.format=0x80;
