@@ -119,6 +119,113 @@ def collect_voice_dumps(zip_paths: list[Path]) -> list[dict[str, Any]]:
     return dumps
 
 
+def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if not data.startswith(b"YQ3VIC") or len(data) < 0x880 + 128 * COMMON_SIZE:
+        return None
+
+    common_start = 0x880
+    common_end = common_start + 128 * COMMON_SIZE
+    element_pool_start = common_end
+    candidate_element_slots = 280
+    element_pool_end = element_pool_start + candidate_element_slots * ELEMENT_SIZE
+    voices = []
+    for slot in range(128):
+        offset = common_start + slot * COMMON_SIZE
+        common = data[offset:offset + COMMON_SIZE]
+        mask = common[0x0B] & 0x0F
+        voices.append({
+            "slot": slot,
+            "offset": offset,
+            "name": common[:10].decode("ascii", "replace").rstrip(" \x00"),
+            "category": common[0x0A],
+            "element_switch_mask": mask,
+            "element_count": mask.bit_count(),
+            "voice_level": common[0x0C],
+            "reverb_send": common[0x0F],
+            "chorus_send": common[0x10],
+            "variation_type": [common[0x12], common[0x13]],
+        })
+
+    # Resolve known SysEx voices against this exact Common table. The Element
+    # bytes are then searched only in the candidate 80-byte pool and converted
+    # to pool-slot indices. This yields observed pointer targets, not yet the
+    # on-disk encoding of the pointer table.
+    resolved = []
+    unresolved_common = 0
+    unresolved_elements = 0
+    for voice in known_dumps:
+        common_offsets = offsets_of(data[common_start:common_end], voice["common"], 4)
+        common_slots = [
+            (off // COMMON_SIZE) for off in common_offsets
+            if off % COMMON_SIZE == 0
+        ]
+        if not common_slots:
+            continue
+        for common_slot in common_slots:
+            element_refs = []
+            for element in voice["elements"]:
+                raw_offsets = offsets_of(
+                    data[element_pool_start:element_pool_end],
+                    element["raw"], 16
+                )
+                pool_slots = sorted({
+                    off // ELEMENT_SIZE
+                    for off in raw_offsets
+                    if off % ELEMENT_SIZE == 0
+                })
+                if not pool_slots:
+                    unresolved_elements += 1
+                element_refs.append({
+                    "element": element["number"],
+                    "wave_number": element["wave_number"],
+                    "pool_slots": pool_slots,
+                })
+            resolved.append({
+                "voice_slot": common_slot,
+                "name": voice["name"],
+                "sys_ex_source": f'{voice["archive"]}:{voice["source_file"]}',
+                "sys_ex_address": voice["address"],
+                "element_mask": voice["element_mask"],
+                "elements": element_refs,
+            })
+    common_counts = collections.Counter(v["element_count"] for v in voices)
+    expected_counts = collections.Counter(
+        v["element_count"] for v in resolved
+    )
+    return {
+        "candidate_layout": {
+            "common_start": common_start,
+            "common_record_size": COMMON_SIZE,
+            "common_record_count": 128,
+            "common_end_exclusive": common_end,
+            "element_pool_start": element_pool_start,
+            "element_record_size": ELEMENT_SIZE,
+            "candidate_element_pool_slots": candidate_element_slots,
+            "candidate_element_pool_end_exclusive": element_pool_end,
+            "candidate_trailer_start": element_pool_end,
+            "candidate_trailer_size": max(0, len(data) - element_pool_end),
+            "file_size": len(data),
+        },
+        "validation": {
+            "common_records_parsed": len(voices),
+            "active_element_count_from_common_masks": sum(v["element_count"] for v in voices),
+            "element_count_distribution": dict(sorted((str(k), v) for k, v in common_counts.items())),
+            "known_sysex_common_records_resolved": len(resolved),
+            "known_sysex_active_elements_resolved": sum(len(v["elements"]) for v in resolved),
+            "known_sysex_elements_without_aligned_pool_match": unresolved_elements,
+            "common_table_exact_size": common_end - common_start == 128 * COMMON_SIZE,
+            "candidate_element_pool_fits": element_pool_end <= len(data),
+        },
+        "common_records": voices,
+        "observed_sysex_to_element_pool_refs": resolved,
+        "directory_before_common_hex": data[16:common_start].hex(),
+        "first_128_bytes_hex": data[:128].hex(),
+        "candidate_element_pool_first_256_hex": data[element_pool_start:element_pool_start + 256].hex(),
+        "candidate_element_pool_last_256_hex": data[max(element_pool_start, element_pool_end - 256):element_pool_end].hex(),
+        "candidate_trailer_hex": data[element_pool_end:].hex() if element_pool_end <= len(data) else "",
+    }
+
+
 def scan_native_archives(zip_paths: list[Path], known_dumps: list[dict[str, Any]]) -> dict[str, Any]:
     files_report: list[dict[str, Any]] = []
     for zip_path in zip_paths:
@@ -191,6 +298,8 @@ def scan_native_archives(zip_paths: list[Path], known_dumps: list[dict[str, Any]
                             "exact_common_blocks": len(common_matches),
                             "exact_element_blocks": len(element_matches),
                         },
+                        "q3v_layout_probe": q3v_layout_probe(data, known_dumps)
+                            if suffix == ".q3v" else None,
                     }
                     files_report.append(file_report)
         except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
