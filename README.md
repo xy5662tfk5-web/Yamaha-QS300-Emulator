@@ -14,11 +14,11 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 - JUCE editor embeds the 3D SVG front panel as a vector resource and exposes MIDI Bank Select, Program Change, Cutoff, Resonance, Attack, Release and two assignable host parameters.
 - The plug-in can load the private RuntimeBundle from its editor context menu and route sample-accurate MIDI events through the 32-slot dry renderer. Sustain CC64 is tracked per MIDI channel; CC123 releases notes respecting the pedal, while CC120 immediately clears that channel's voices.
 - A separate local ROM loader verifies each original QS300 Main CPU, SubCPU, Wave and optional LCD chip by CRC32 and verifies the assembled H8/Wave region fingerprints.
-- MEG byte register-file model for 64 offset words, 192 constant words and the control byte.
+- MAME-derived SWP00 MEG post-AWM2 processor: all four Variation modes, Chorus, Reverb, delay memories, fixed-point LFO/interpolation and a loader for 64 offset words, 192 constant words and the control byte. It is wired into the renderer and intentionally stays in dry-bypass until a complete firmware-derived MEG register image is loaded.
 
 ## Important fidelity boundary
 
-The audible path currently uses a community/reference voice-zone catalog and a provisional 16-byte AWM2 control profile per zone. It is useful for checking the actual QS300 Wave ROM sample stream and AWM2 blocks, but it is not an authenticated factory QS300 preset bank. Reverb, Chorus and Variation sends are not yet processed by the original MEG DSP. The complete H8/3002 firmware execution, QS300 Voice/Part register setup and 24-part sequencer/pattern engine are not yet implemented. Do not describe this build as a complete or hardware-identical QS300.
+The audible path currently uses a community/reference voice-zone catalog and a provisional 16-byte AWM2 control profile per zone. It is useful for checking the actual QS300 Wave ROM sample stream and AWM2 blocks, but it is not an authenticated factory QS300 preset bank. The MAME-derived MEG DSP is implemented and connected after AWM2, but the private RuntimeBundle does not contain the full runtime coefficient/offset image, so the plug-in currently leaves the effects path in dry-bypass. The complete H8/3002 firmware execution, factory Voice/Part register setup and 24-part sequencer/pattern engine are not yet implemented. Do not describe this build as a complete or hardware-identical QS300.
 
 The separate raw-ROM loader verifies and retains the chip images; it does not yet execute the H8 firmware or generate factory voice descriptors.
 
@@ -77,7 +77,7 @@ The private reference bundle contains a 4 MiB QS300 SWP00 Wave ROM with CRC32 42
 1. Validate the dry renderer against a known QS300 hardware recording and confirm the pitch-word/loop semantics against H8 traces.
 2. Replace provisional community voice control profiles with firmware-derived QS300 voice/element register writes.
 3. Complete H8/3002 execution and the 32-channel SWP00 device/voice allocator.
-4. Port and verify the original MEG Reverb/Chorus/Variation DSP and QS300 effect initialization.
+4. Recover the complete runtime MEG offset/constant words and effect initialization from SubCPU/RAM traces, then validate wet output against MAME and hardware.
 5. Reconstruct the 24-part sequencer/pattern behavior, controller map and SysEx.
 
 See docs/qs300-sound-engine-gap-analysis.md, docs/qs300-firmware-analysis.md, docs/swp00-sample-stream.md, docs/swp00-voice-blocks.md and docs/swp00-device-core.md.
