@@ -76,6 +76,18 @@ DISPATCH_MAP_READ_SITE = (
 
 DISPATCH_FLAG_MAP = bytes.fromhex("03 03 03 03 02 02 03 00")
 
+DISPATCH_BUFFER_PRODUCER_SITE = (
+    0x016FE,
+    bytes.fromhex("79 11 00 01 79 61 03 ff 78 10 6a a8 00 61 11 32 6b a1 00 61 11 30"),
+    "Increment 10-bit write index at 0x611130, store R0L into [0x611132 + ER1], save updated index"
+)
+
+DISPATCH_BUFFER_CONSUMER_SITE = (
+    0x0EF3C,
+    bytes.fromhex("6b 21 00 61 11 2c 0b 51 79 61 03 ff 6b a1 00 61 11 2c 6b 26 00 61 11 2c 17 76 78 60 6a 29 00 61 11 32"),
+    "Advance 10-bit read index at 0x61112C, zero-extend ER6 and load byte from [0x611132 + ER6] into R1L"
+)
+
 INDEX_SCALE_SITE = (
     0x03030,
     bytes.fromhex("0c eb 17 53 17 73 10 33 10 33"),
@@ -287,6 +299,18 @@ def audit(raw: bytes) -> dict:
     if not flag_map_matches:
         errors.append("Dispatch flag-map bytes at ROM 0x2F844 do not match the audited values")
 
+    buffer_producer_pc, buffer_producer_expected, buffer_producer_description = DISPATCH_BUFFER_PRODUCER_SITE
+    buffer_producer_actual = rom[buffer_producer_pc:buffer_producer_pc + len(buffer_producer_expected)]
+    buffer_producer_matches = buffer_producer_actual == buffer_producer_expected
+    if not buffer_producer_matches:
+        errors.append(f"Dispatch input-buffer producer signature mismatch at 0x{buffer_producer_pc:05X}")
+
+    buffer_consumer_pc, buffer_consumer_expected, buffer_consumer_description = DISPATCH_BUFFER_CONSUMER_SITE
+    buffer_consumer_actual = rom[buffer_consumer_pc:buffer_consumer_pc + len(buffer_consumer_expected)]
+    buffer_consumer_matches = buffer_consumer_actual == buffer_consumer_expected
+    if not buffer_consumer_matches:
+        errors.append(f"Dispatch input-buffer consumer signature mismatch at 0x{buffer_consumer_pc:05X}")
+
     scale_pc, scale_expected, scale_description = INDEX_SCALE_SITE
     scale_actual = rom[scale_pc:scale_pc + len(scale_expected)]
     scale_matches = scale_actual == scale_expected
@@ -391,6 +415,18 @@ def audit(raw: bytes) -> dict:
                 "bytes": flag_map_actual.hex(" "),
                 "values_by_index": list(flag_map_actual),
                 "matches_expected": flag_map_matches,
+            },
+            "buffer_producer_site": {
+                "pc": f"0x{buffer_producer_pc:05X}",
+                "bytes": buffer_producer_actual.hex(" "),
+                "expected_bytes_match": buffer_producer_matches,
+                "decoded_pattern_summary": buffer_producer_description,
+            },
+            "buffer_consumer_site": {
+                "pc": f"0x{buffer_consumer_pc:05X}",
+                "bytes": buffer_consumer_actual.hex(" "),
+                "expected_bytes_match": buffer_consumer_matches,
+                "decoded_pattern_summary": buffer_consumer_description,
             },
             "interpretation": "The bank flag is a runtime byte at SubCPU RAM 0x611F03: effective value 1 selects bank_1, all other values select bank_0. A direct writer at 0x024A6 stores R4L there. In this path, a 10-bit wrapping counter at 0x61112C reads an input byte from 0x611132 + ER4; (R0L >> 4) & 7 selects one of the eight bytes at ROM 0x2F844, yielding [3,3,3,3,2,2,3,0]. Thus this specific path writes only 0, 2 or 3 and does not select bank_1. Other/indirect writers are not excluded."
         },
