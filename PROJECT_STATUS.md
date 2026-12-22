@@ -6,9 +6,9 @@ Date: 2026-12-22
 
 - Public repository: https://github.com/xy5662tfk5-web/Yamaha-QS300-Emulator
 - Default branch: `main`.
-- Current verified HEAD: `8bba5d06738048c224b0488d5adff7f5339a5d86`.
-- Core CI run [51040829103](https://github.com/xy5662tfk5-web/Yamaha-QS300-Emulator/actions/runs/51040829103): Ubuntu and Intel macOS 15 jobs both passed.
-- JUCE build run [51040829413](https://github.com/xy5662tfk5-web/Yamaha-QS300-Emulator/actions/runs/51040829413): Intel x86_64 AU, VST3 and Standalone builds passed; the core tests and artifact checks also passed.
+- Current verified HEAD: `6e98f06613188d2382f88f5f95762454d67c1f87`.
+- Core CI run [51045522933](https://github.com/xy5662tfk5-web/Yamaha-QS300-Emulator/actions/runs/51045522933): Ubuntu and Intel macOS 15 jobs both passed after the documentation refresh.
+- JUCE build run [51040829413](https://github.com/xy5662tfk5-web/Yamaha-QS300-Emulator/actions/runs/51040829413): Intel x86_64 AU, VST3 and Standalone builds passed; core tests and artifact checks also passed.
 - Build artifact: `QS300-Intel-macOS-AU-VST3-Standalone`, 15,271,758 bytes, SHA-256 `c9c68b7a10c4b45ed0e72a6580bfc571f275bbd3fa93ee328d602a7b2ee49544`. It contains the AU component, VST3 bundle, Standalone app and `qs300_render_probe`.
 - ROM dumps and private RuntimeBundle files remain outside Git.
 
@@ -35,19 +35,21 @@ The supplied private RuntimeBundle has:
 - `voices.psv`: 12,167 key/velocity zones, 2,213 active elements and 1,088 selectors.
 - `runtime.ini` declares `CS1X_RUNTIME_BUNDLE_V3`; selector MSB 127 and zero-based LSB values are a private experimental namespace, not Yamaha factory MIDI bank numbers.
 
-This validates the ROM identity and the supplied bundle's inventory. The private voice catalog is community/reference-derived, not an authenticated factory QS300 preset dump.
+A direct local data audit found no invalid sample spans/format labels, no unknown voice-to-sample references and no out-of-range voice-zone/register values. All 1,481 sample records are referenced. The maximum number of simultaneously matching zones for an exact selector/key/velocity is four, within the current renderer's element limit.
+
+This validates ROM identity and the supplied bundle's internal catalog consistency. The private voice catalog is community/reference-derived, not an authenticated factory QS300 preset dump.
 
 ## Firmware and MEG evidence
 
 - The normalized H8 reset vectors resolve to Main CPU `0x001876` and SubCPU `0x000116`.
 - The SubCPU reset path reaches a 32-slot SWP00 channel initialization routine.
 - A separate channel-0 sample/pan test path was traced at `0x015556`. It is not a verified factory musical voice; its PCM16 address at `0x0A4000` overlaps a catalog descriptor labeled compressed8, so that conflict remains open.
-- Static MEG profile/index tables, parameter lookup paths, two bounded ROM selector maps and 22 coefficient/offset record fingerprints are documented.
+- Static MEG profile/index tables, parameter lookup paths, two bounded ROM selector maps and 22 coefficient/offset record fingerprints are documented. Direct checks against the supplied SubCPU ROM confirm all three lookup-table hashes, both selector-map hashes and all 22 record hashes.
 - The firmware audits recover static tables and source records, but not the live 16-bit MEG words calculated/copied from SubCPU RAM for each effect/part state.
 
 ## What is verified versus what is not
 
-**Verified:** ROM fingerprints and assembly transforms; H8 reset-vector extraction; sample-format and block-level AWM2 tests; MEG register-window bounds/read-write tests; MEG DSP code paths execute under neutral test coefficients; CI compilation/tests; Intel AU/VST3/Standalone packaging.
+**Verified:** ROM fingerprints and assembly transforms; H8 reset-vector extraction; RuntimeBundle sample/zone catalog integrity; sample-format and block-level AWM2 tests; MEG register-window bounds/read-write tests; MEG DSP code paths execute under neutral test coefficients; CI compilation/tests; Intel AU/VST3/Standalone packaging.
 
 **Not yet verified:** a successful non-zero WAV render from the user's actual RuntimeBundle on the target Mac; factory voice mapping; exact firmware-derived pitch/envelope/filter register values; audible correct QS300 Reverb/Chorus/Variation settings; comparison against a physical QS300.
 
