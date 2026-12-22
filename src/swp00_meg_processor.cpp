@@ -11,22 +11,55 @@
 namespace qs300 {
 
 void Swp00MegProcessor::reset() noexcept {
-    *this = Swp00MegProcessor{};
+    m_rev_buffer.fill(0);
+    m_cho_buffer.fill(0);
+    m_var_buffer.fill(0);
+    m_offset.fill(0);
+    m_const.fill(0);
+    m_sample_counter = 0;
+    m_buffer_offset = 0;
+    m_meg_control = 0;
+    m_configured = false;
+
+    m_rev_vol = m_cho_vol = m_var_vol = 0;
+    m_var_lfo_phase = 0;
+    m_var_lfo_h_1 = m_var_lfo_h_2 = 0;
+    m_var_lfo1a = m_var_lfo2a = m_var_lfo3a = m_var_lfo4a = 0;
+    m_var_filter_1 = m_var_filter_2 = m_var_filter_3 = 0;
+    m_var_filter_l_1 = m_var_filter_l_2 = m_var_filter_l_3 = 0;
+    m_var_filter_r_1 = m_var_filter_r_2 = m_var_filter_r_3 = 0;
+    m_var_filter2_1 = m_var_filter2_2a = m_var_filter2_2b = 0;
+    m_var_filter2_3a = m_var_filter2_3b = m_var_filter2_4 = 0;
+    m_var_filter3_1 = m_var_filter3_2 = 0;
+    m_var_filterp_l_1 = m_var_filterp_l_2 = m_var_filterp_l_3 = 0;
+    m_var_filterp_l_4 = m_var_filterp_l_5 = m_var_filterp_l_6 = 0;
+    m_var_filterp_r_1 = m_var_filterp_r_2 = m_var_filterp_r_3 = 0;
+    m_var_filterp_r_4 = m_var_filterp_r_5 = m_var_filterp_r_6 = 0;
+    m_var_h1 = m_var_h2 = m_var_h3 = m_var_h4 = 0;
+    m_cho_lfo_phase = 0;
+    m_cho_filter_l_1 = m_cho_filter_l_2 = m_cho_filter_l_3 = 0;
+    m_cho_filter_r_1 = m_cho_filter_r_2 = m_cho_filter_r_3 = 0;
+    m_rev_filter_1 = m_rev_filter_2 = m_rev_filter_3 = 0;
+    m_rev_hist_a = m_rev_hist_b = m_rev_hist_c = m_rev_hist_d = 0;
 }
 
 bool Swp00MegProcessor::load_registers(const Swp00MegRegisterFile& registers) noexcept {
-    Swp00MegProcessor fresh;
-    for (std::size_t i = 0; i < fresh.m_offset.size(); ++i) {
-        if (!registers.read_offset_word(i, fresh.m_offset[i]))
+    std::array<std::uint16_t, 0x40> offsets{};
+    std::array<std::uint16_t, 0xC0> constants{};
+    for (std::size_t i = 0; i < offsets.size(); ++i) {
+        if (!registers.read_offset_word(i, offsets[i]))
             return false;
     }
-    for (std::size_t i = 0; i < fresh.m_const.size(); ++i) {
-        if (!registers.read_constant_word(i, fresh.m_const[i]))
+    for (std::size_t i = 0; i < constants.size(); ++i) {
+        if (!registers.read_constant_word(i, constants[i]))
             return false;
     }
-    fresh.m_meg_control = registers.meg_control();
-    fresh.m_configured = true;
-    *this = fresh;
+
+    reset();
+    m_offset = offsets;
+    m_const = constants;
+    m_meg_control = registers.meg_control();
+    m_configured = true;
     return true;
 }
 
