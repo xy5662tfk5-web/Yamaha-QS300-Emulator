@@ -8,6 +8,7 @@ add_library(qs300_core STATIC
     src/bundle.cpp
     src/crc32.cpp
     src/firmware_rom_set.cpp
+    src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
     src/swp00_voice_blocks.cpp
     src/swp00_voice_runtime.cpp
@@ -32,6 +33,9 @@ target_link_libraries(qs300_sample_probe PRIVATE qs300_core)
 
 add_executable(qs300_voice_probe tools/qs300_voice_probe.cpp)
 target_link_libraries(qs300_voice_probe PRIVATE qs300_core)
+
+add_executable(qs300_render_probe tools/qs300_render_probe.cpp)
+target_link_libraries(qs300_render_probe PRIVATE qs300_core)
 
 if(QS300_BUILD_TESTS)
     enable_testing()
