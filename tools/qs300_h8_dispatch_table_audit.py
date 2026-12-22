@@ -2,9 +2,9 @@
 """Audit a candidate H8/3002 routine-pointer table in the Yamaha QS300 SubCPU ROM.
 
 This tool verifies the raw SubCPU ROM fingerprint, applies MAME's per-word
-H8 byte swap, and reports selected 32-bit ROM values that resolve to known
-routine entry points. It deliberately labels the table as a candidate: the
-routine that reads/dispatches through the table has not yet been proven.
+H8 byte swap, and reports a candidate 256-slot routine table, known routine
+entries, code sites that access both table halves, and direct-call encoding
+candidates. The reader/selector semantics are not fully reconstructed.
 No ROM bytes are written or copied to output.
 """
 from __future__ import annotations
@@ -21,13 +21,10 @@ ROM_SIZE = 0x80000
 ROM_CRC32 = "ff0ed0f9"
 ROM_SHA1 = "be80b5e7c701db708e435c2c825d562cf20a284e"
 
-# Candidate 256-entry block. Its reader is not yet traced; the range is based
-# on the aligned run of in-ROM 32-bit destinations and the adjacent data change.
 TABLE_CANDIDATE_BASE = 0x2F444
 TABLE_CANDIDATE_COUNT = 256
 TABLE_CANDIDATE_END = TABLE_CANDIDATE_BASE + TABLE_CANDIDATE_COUNT * 4
 
-# Small windows are included so the known diagnostic slots remain easy to inspect.
 POINTER_WINDOWS = {
     "candidate_fragment_A": (0x2F618, 6),
     "candidate_fragment_B": (0x2F824, 8),
@@ -45,6 +42,24 @@ ROUTINE_PREFIXES = {
     0x0001551A: bytes.fromhex("6d f6 6d f5 0c 9e 47 0c fd 0f"),
     0x00015538: bytes.fromhex("6d f6 6d f5 0c 9e 47 0c fd f0"),
 }
+
+# Exact normalized H8 instruction bytes at sites which access the two halves.
+# The H8H opcode table in MAME decodes 0x78xx 0x6Bxx ... as MOV.W using a
+# 32-bit base register plus a 32-bit displacement; 0x5D40 is JSR @ER4.
+TABLE_READER_SITES = [
+    (0x0234E, bytes.fromhex("78 40 6b 24 00 02 f6 44 5d 40"),
+     "MOV.W from ER4 + 0x2F644, then JSR @ER4"),
+    (0x02376, bytes.fromhex("78 40 6b 24 00 02 f4 44 5d 40"),
+     "MOV.W from ER4 + 0x2F444, then JSR @ER4"),
+    (0x0239A, bytes.fromhex("78 40 6b 24 00 02 f6 44 58 00 00 0a"),
+     "MOV.W from ER4 + 0x2F644, followed by a conditional branch"),
+    (0x023A8, bytes.fromhex("78 40 6b 24 00 02 f4 44 5d 40"),
+     "MOV.W from ER4 + 0x2F444, then JSR @ER4"),
+    (0x03042, bytes.fromhex("78 30 6b 24 00 02 f6 44 40 1a"),
+     "MOV.W from ER3 + 0x2F644, followed by a conditional branch"),
+    (0x0305E, bytes.fromhex("78 30 6b 24 00 02 f4 44 5d 40"),
+     "MOV.W from ER3 + 0x2F444, then JSR @ER4"),
+]
 
 
 def read_member(source: Path) -> bytes:
@@ -81,19 +96,17 @@ def find_direct_call_candidates(rom: bytes, target: int) -> list[dict[str, int |
     found: list[dict[str, int | str]] = []
     for pc in range(0, len(rom) - 3, 2):
         op = int.from_bytes(rom[pc:pc + 2], "big")
-        if op & 0xFF00 == 0x5500:  # BSR rel8 (H8/300H mode)
+        if op & 0xFF00 == 0x5500:
             disp = op & 0xFF
             if disp & 0x80:
                 disp -= 0x100
-            dest = (pc + 2 + disp) & 0xFFFFFF
-            if dest == target:
+            if ((pc + 2 + disp) & 0xFFFFFF) == target:
                 found.append({"pc": pc, "kind": "BSR rel8"})
-        elif op == 0x5C00 and pc + 4 <= len(rom):  # BSR rel16
+        elif op == 0x5C00 and pc + 4 <= len(rom):
             disp = int.from_bytes(rom[pc + 2:pc + 4], "big", signed=True)
-            dest = (pc + 4 + disp) & 0xFFFFFF
-            if dest == target:
+            if ((pc + 4 + disp) & 0xFFFFFF) == target:
                 found.append({"pc": pc, "kind": "BSR rel16"})
-        elif op & 0xFF00 == 0x5E00 and pc + 4 <= len(rom):  # JSR abs24
+        elif op & 0xFF00 == 0x5E00 and pc + 4 <= len(rom):
             dest = ((op & 0xFF) << 16) | int.from_bytes(rom[pc + 2:pc + 4], "big")
             if dest == target:
                 found.append({"pc": pc, "kind": "JSR abs24"})
@@ -124,10 +137,10 @@ def audit(raw: bytes) -> dict:
     for value in table_values:
         table_counts[value] = table_counts.get(value, 0) + 1
     all_table_targets_in_rom = all(0 <= value < len(rom) for value in table_values)
+    errors = []
     if not all_table_targets_in_rom:
-        errors = ["Candidate 256-entry table contains a destination outside the SubCPU ROM"]
-    else:
-        errors = []
+        errors.append("Candidate 256-entry table contains a destination outside the SubCPU ROM")
+
     table_summary = {
         "candidate_base": f"0x{TABLE_CANDIDATE_BASE:05X}",
         "entry_count": len(table_values),
@@ -147,17 +160,30 @@ def audit(raw: bytes) -> dict:
         },
         "following_bytes_after_candidate_span": rom[TABLE_CANDIDATE_END:TABLE_CANDIDATE_END + 16].hex(" "),
     }
+
+    table_reader_sites = []
+    for pc, expected, description in TABLE_READER_SITES:
+        actual = rom[pc:pc + len(expected)]
+        matches = actual == expected
+        if not matches:
+            errors.append(f"Candidate table-reader instruction signature mismatch at 0x{pc:05X}")
+        table_reader_sites.append({
+            "pc": f"0x{pc:05X}",
+            "bytes": actual.hex(" "),
+            "expected_bytes_match": matches,
+            "decoded_pattern_summary": description,
+        })
+
     fragments: dict[str, list[dict[str, object]]] = {}
     for name, (start, count) in POINTER_WINDOWS.items():
         entries = []
         for index in range(count):
             address = start + index * 4
             value = int.from_bytes(rom[address:address + 4], "big")
-            in_rom = 0 <= value < len(rom)
             item: dict[str, object] = {
                 "rom_table_address": f"0x{address:05X}",
                 "value": f"0x{value:08X}",
-                "target_inside_subcpu_rom": in_rom,
+                "target_inside_subcpu_rom": 0 <= value < len(rom),
             }
             if value in ROUTINE_LABELS:
                 item["identified_target"] = ROUTINE_LABELS[value]
@@ -187,6 +213,7 @@ def audit(raw: bytes) -> dict:
         "rom": fingerprint,
         "normalization": "MAME ROM_LOAD16_WORD_SWAP, independently on the SubCPU chip",
         "candidate_256_entry_routine_pointer_table": table_summary,
+        "table_reader_code_sites": table_reader_sites,
         "candidate_pointer_fragments": fragments,
         "known_diagnostic_wrappers_present_in_pointer_fragments": wrapper_addresses_in_table,
         "direct_call_encoding_scan": {
@@ -197,10 +224,10 @@ def audit(raw: bytes) -> dict:
         "interpretation_boundary": (
             "A 256-slot aligned block of 32-bit values at 0x2F444 has all destinations inside "
             "the SubCPU ROM; the preceding word is 0x000000FF and the bytes after 0x2F844 switch "
-            "to packed non-pointer data. The diagnostic wrappers occupy zero-based slots 118 "
-            "and 119 and their entry signatures match. This strongly supports a routine-pointer "
-            "table hypothesis, but its reader, selector source and dispatch semantics are not "
-            "established by this audit."
+            "to packed non-pointer data. Slots 118 and 119 match the left/right diagnostic "
+            "wrapper signatures. Six code sites reference the two 128-entry halves at 0x2F444 "
+            "and 0x2F644; three are followed by JSR @ER4. The exact selector arithmetic and "
+            "dispatch semantics are not established by this audit."
         ),
         "errors": errors,
     }
@@ -212,8 +239,7 @@ def main() -> int:
                         help="ZIP archive or directory containing xq056e0.ic09")
     args = parser.parse_args()
     try:
-        raw = read_member(args.rom_source)
-        report = audit(raw)
+        report = audit(read_member(args.rom_source))
     except Exception as exc:
         report = {"ok": False, "errors": [str(exc)]}
     print(json.dumps(report, indent=2))
