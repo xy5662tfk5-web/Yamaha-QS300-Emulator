@@ -31,7 +31,7 @@ The renderer now uses the verified SubCPU pitch mantissa curve when the firmware
 ## Remaining work, in priority order
 
 1. Trace the general QS300 Voice/Element/Key/Velocity dispatch and identify the firmware writer path that turns a selected voice into SWP00 channel registers. The channel-0 test routine is a diagnostic example, not the general voice path.
-2. Derive exact pitch/tuning, velocity-layer and key-range transformations; replace the provisional community AWM2 control profile with firmware-derived writes.
+2. Finish tracing the H8 pitch routine's branch/exponent edge cases and validate the LUT converter against live H8/MAME traces. Derive velocity-layer and key-range transformations through the general voice-dispatch path; replace provisional AWM2 control profiles with firmware-derived writes.
 3. Complete H8/3002 execution or a verified firmware-equivalent control layer, including RAM, inter-CPU latches, interrupts and timers.
 4. Validate exact 32-channel SWP00 slot lifecycle, key-on/key-off and voice allocation against MAME traces.
 5. Recover complete runtime MEG offset/constant words and MEG control from SubCPU/RAM traces, expose a verified profile loader, then validate all four Variation paths, Chorus and Reverb against MAME and hardware.
