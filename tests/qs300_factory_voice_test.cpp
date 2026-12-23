@@ -1,4 +1,6 @@
 #include "qs300/factory_voice_bank.hpp"
+#include "qs300/factory_voice_playback_resolver.hpp"
+#include "qs300/swp00_wave_directory.hpp"
 
 #include <cstdint>
 #include <cstdlib>
@@ -205,6 +207,75 @@ int main() {
         voice->elements[2].resonance_sensitivity != 7)
         return EXIT_FAILURE;
     if (bank.voice(0U) != nullptr || bank.voice(129U) != nullptr) return EXIT_FAILURE;
+
+
+    // Connect the factory voice parser to the Wave Number/key-split directory.
+    std::vector<std::uint8_t> wave_rom(qs300::Swp00WaveDirectory::kRomBytes, 0U);
+    std::size_t descriptor_index = 0U;
+    for (std::size_t wave = 0; wave < qs300::Swp00WaveDirectory::kWaveGroupCount; ++wave) {
+        put_be16(wave_rom, qs300::Swp00WaveDirectory::kPointerTableBase + wave * 2U,
+                 static_cast<std::uint16_t>(
+                     descriptor_index * qs300::Swp00WaveDirectory::kDescriptorBytes));
+        const std::size_t zone_count = wave < 157U ? 5U : 4U;
+        for (std::size_t zone = 0; zone < zone_count; ++zone) {
+            const auto offset = qs300::Swp00WaveDirectory::kDescriptorBase +
+                                descriptor_index * qs300::Swp00WaveDirectory::kDescriptorBytes;
+            wave_rom[offset + 4U] = 0x00U;
+            wave_rom[offset + 5U] = 0x20U;
+            put_be24(wave_rom, offset + 6U, 0x001234U);
+            put_be24(wave_rom, offset + 9U, 0x012345U);
+            wave_rom[offset + 12U] = 0x80U;
+            const auto key_low = static_cast<std::uint8_t>(
+                (128U * zone) / zone_count);
+            const auto next_low = static_cast<std::uint8_t>(
+                (128U * (zone + 1U)) / zone_count);
+            wave_rom[offset + 14U] = key_low;
+            wave_rom[offset + 15U] = (zone + 1U == zone_count)
+                ? 0xFFU : static_cast<std::uint8_t>(next_low - 1U);
+            ++descriptor_index;
+        }
+    }
+    put_be16(wave_rom, qs300::Swp00WaveDirectory::kPointerTableBase +
+                       qs300::Swp00WaveDirectory::kWaveGroupCount * 2U,
+             static_cast<std::uint16_t>(
+                 descriptor_index * qs300::Swp00WaveDirectory::kDescriptorBytes));
+    if (descriptor_index != qs300::Swp00WaveDirectory::kDescriptorCount)
+        return EXIT_FAILURE;
+
+    qs300::Swp00WaveDirectory wave_directory;
+    if (!wave_directory.load_normalized_subcpu(wave_rom, error))
+        return EXIT_FAILURE;
+    qs300::FactoryVoicePlaybackResolver resolver;
+    if (!resolver.load(bank, wave_directory, error) || !resolver.ready() ||
+        resolver.summary().factory_voices != 128U ||
+        resolver.summary().active_elements != 420U)
+        return EXIT_FAILURE;
+
+    qs300::FactoryVoiceNotePlan note_plan;
+    if (!resolver.resolve(1U, 60U, 100U, note_plan, error) ||
+        note_plan.voice_name != "CrystaLake" || note_plan.element_count != 3U ||
+        note_plan.elements[0].element.number != 1U ||
+        note_plan.elements[0].descriptor.wave_number != 215U ||
+        note_plan.elements[0].descriptor.key_low != 32U ||
+        note_plan.elements[0].descriptor.key_high != 63U ||
+        note_plan.elements[1].descriptor.wave_number != 227U ||
+        note_plan.elements[2].descriptor.wave_number != 227U)
+        return EXIT_FAILURE;
+
+    const auto stream = note_plan.elements[0].make_stream_config(0x0800U);
+    if (stream.loop_anchor_address != 0x012345U ||
+        stream.samples_before_loop != 32U || stream.loop_samples != 0x1234U ||
+        stream.initial_phase != 0x8000U || stream.pitch != 0x0800U ||
+        stream.format != 0x80U ||
+        note_plan.elements[0].address_offset_applied())
+        return EXIT_FAILURE;
+
+    if (!resolver.resolve(1U, 60U, 0U, note_plan, error) ||
+        note_plan.element_count != 0U || !error.empty())
+        return EXIT_FAILURE;
+    if (resolver.resolve(0U, 60U, 100U, note_plan, error) ||
+        resolver.resolve(129U, 60U, 100U, note_plan, error))
+        return EXIT_FAILURE;
 
     // Corrupting the first record terminator must make the whole bank reject.
     auto malformed = sub_cpu;
