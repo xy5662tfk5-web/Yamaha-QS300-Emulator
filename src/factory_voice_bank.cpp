@@ -154,7 +154,7 @@ bool FactoryVoiceBank::load_normalized_regions(
                         element.filter_scaling_breakpoints.begin());
             for (std::size_t i = 0; i < element.filter_scaling_offsets.size(); ++i)
                 element.filter_scaling_offsets[i] =
-                    static_cast<std::int16_t>(raw[0x28U + i]) - 0x40;
+                    static_cast<std::int16_t>(raw[0x28U + i]) - 0x3F;
             element.feg_velocity_level_sensitivity =
                 static_cast<std::int16_t>(raw[0x2CU]) - 0x40;
             element.feg_velocity_rate_sensitivity =
@@ -169,7 +169,7 @@ bool FactoryVoiceBank::load_normalized_regions(
                         element.level_scaling_breakpoints.begin());
             for (std::size_t i = 0; i < element.level_scaling_offsets.size(); ++i)
                 element.level_scaling_offsets[i] =
-                    static_cast<std::int16_t>(raw[0x3EU + i]) - 0x40;
+                    static_cast<std::int16_t>(raw[0x3EU + i]) - 0x3F;
             element.velocity_curve = raw[0x42U];
             element.pan = raw[0x43U];
             element.aeg_rate_scaling =

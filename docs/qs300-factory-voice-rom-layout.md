@@ -70,14 +70,14 @@ The 80-byte Element offsets used by the ROM parser match Yamaha's published "MID
 | 0x1C–0x20 | PEG Levels 0–Release | 5-byte array |
 | 0x21–0x23 | Filter Resonance / Velocity Sensitivity / Cutoff | raw |
 | 0x24–0x27 | Filter Scaling Breakpoints 1–4 | 4-byte array |
-| 0x28–0x2B | Filter Scaling Offsets 1–4 | signed raw - 0x40 |
+| 0x28–0x2B | Filter Scaling Offsets 1–4 | signed raw - 0x3F |
 | 0x2C–0x2E | FEG Velocity Level / Velocity Rate / Rate Scaling | signed raw - 0x40 |
 | 0x2F | FEG Rate Scaling Center | raw |
 | 0x30–0x33 | FEG Rates 1–4 | 4-byte array |
 | 0x34–0x38 | FEG Levels 0–4 | 5-byte array |
 | 0x39 | Element Level | raw 0..127 |
 | 0x3A–0x3D | Level Scaling Breakpoints 1–4 | 4-byte array |
-| 0x3E–0x41 | Level Scaling Offsets 1–4 | signed raw - 0x40 |
+| 0x3E–0x41 | Level Scaling Offsets 1–4 | signed raw - 0x3F |
 | 0x42–0x43 | Velocity Curve / Pan | raw |
 | 0x44 | AEG Rate Scaling | signed raw - 0x40 |
 | 0x45–0x46 | AEG Rate Scaling Center / Key On Delay | raw |

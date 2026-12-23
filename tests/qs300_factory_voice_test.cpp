@@ -178,7 +178,7 @@ int main() {
         voice->elements[0].peg_rates != std::array<std::uint8_t,4>{1U,2U,3U,4U} ||
         voice->elements[0].peg_levels != std::array<std::uint8_t,5>{10U,20U,30U,40U,50U} ||
         voice->elements[0].filter_scaling_breakpoints != std::array<std::uint8_t,4>{1U,2U,3U,4U} ||
-        voice->elements[0].filter_scaling_offsets != std::array<std::int16_t,4>{-63,-1,0,63} ||
+        voice->elements[0].filter_scaling_offsets != std::array<std::int16_t,4>{-62,0,1,64} ||
         voice->elements[0].feg_velocity_level_sensitivity != 7 ||
         voice->elements[0].feg_velocity_rate_sensitivity != -7 ||
         voice->elements[0].feg_rate_scaling != 1 ||
@@ -186,7 +186,7 @@ int main() {
         voice->elements[0].feg_rates != std::array<std::uint8_t,4>{5U,6U,7U,8U} ||
         voice->elements[0].feg_levels != std::array<std::uint8_t,5>{11U,22U,33U,44U,55U} ||
         voice->elements[0].level_scaling_breakpoints != std::array<std::uint8_t,4>{4U,5U,6U,7U} ||
-        voice->elements[0].level_scaling_offsets != std::array<std::int16_t,4>{0,1,-1,63} ||
+        voice->elements[0].level_scaling_offsets != std::array<std::int16_t,4>{1,2,0,64} ||
         voice->elements[0].velocity_curve != 5U ||
         voice->elements[0].aeg_rate_scaling != -1 ||
         voice->elements[0].aeg_rate_scaling_center != 61U ||
