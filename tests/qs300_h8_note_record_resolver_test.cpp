@@ -102,7 +102,6 @@ int main() {
     REQUIRE(result.secondary_pointer_kind ==
         qs300::Swp00H8RecordPointerKind::FixedRecordAt2198);
     REQUIRE(result.secondary_record_address == 0x2198U);
-    REQUIRE(!result.effect_send_source_is_primary_record);
     REQUIRE(result.effect_send_uses_primary_record);
     REQUIRE(result.effect_send_source_is_primary_record);
 
