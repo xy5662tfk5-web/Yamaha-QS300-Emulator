@@ -10,6 +10,7 @@ add_library(qs300_core STATIC
     src/firmware_rom_set.cpp
     src/factory_voice_bank.cpp
     src/q3v_bank_image.cpp
+    src/swp00_wave_directory.cpp
     src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
     src/swp00_voice_blocks.cpp
@@ -60,6 +61,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_q3v_bank_image_test tests/qs300_q3v_bank_image_test.cpp)
     target_link_libraries(qs300_q3v_bank_image_test PRIVATE qs300_core)
     add_test(NAME qs300_q3v_bank_image_test COMMAND qs300_q3v_bank_image_test)
+
+    add_executable(qs300_swp00_wave_directory_test tests/qs300_swp00_wave_directory_test.cpp)
+    target_link_libraries(qs300_swp00_wave_directory_test PRIVATE qs300_core)
+    add_test(NAME qs300_swp00_wave_directory_test COMMAND qs300_swp00_wave_directory_test)
 endif()
 
 if(QS300_BUILD_JUCE_PLUGIN)
