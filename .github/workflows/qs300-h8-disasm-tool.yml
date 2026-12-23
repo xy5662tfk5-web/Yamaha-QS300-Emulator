@@ -22,7 +22,7 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Test H8 decoder wrapper
-        run: cargo test --manifest-path tools/qs300-h8-disasm/Cargo.toml --locked
+        run: cargo test --manifest-path tools/qs300-h8-disasm/Cargo.toml
       - name: Build release utility
         run: cargo build --release --manifest-path tools/qs300-h8-disasm/Cargo.toml --locked
       - name: Upload utility
