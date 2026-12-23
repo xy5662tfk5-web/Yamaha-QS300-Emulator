@@ -38,6 +38,42 @@ This proves that the lookup index byte is used to select one of 128 entries in a
 
 The code at `0x09F52` uses page 0. Other firmware paths calculate a different map-page base by adding a computed offset to `0x3E048`. The selector that chooses a particular page for a given factory Voice/Element/velocity state is not decoded yet. Therefore the implementation API exposes the page number as an opaque selector; it does not label page numbers as programs or elements.
 
+## H8 map-page selector and page-base calculation
+
+A second H8 routine in the same SubCPU ROM shows how one family of execution paths selects a map page and constructs the dynamic map base. The code window `0x0691E..0x069CF` has SHA-1 `4ca7205ad63983ff2dc5353562198d9780a24fdb`.
+
+Three adjacent 128-byte ROM tables participate:
+
+| Table | ROM offset | Values found | Observed role |
+|---|---:|---|---|
+| Class dispatch | `0x39A02` | 0–9 | Intermediate class/index lookup; not a map-page ID table |
+| Selector table A | `0x39A82` | 10–17, 21 | Candidate selector bytes written to RAM `0x61165A` |
+| Selector table B | `0x39B02` | 18–20 | Candidate selector bytes written to RAM `0x61165A` |
+
+Non-default entries are sparse:
+- Class table: indices 8→1, 16→2, 24→3, 25→4, 32→5, 40→6, 48→7, 56→9, 127→8; all other entries are 0.
+- Selector table A: index 1→21, 8→11, 16→12, 24→13, 25→14, 32→15, 40→16, 48→17; all other entries are 10.
+- Selector table B: index 0→18, index 1→19; all other entries are 20.
+
+H8 instructions read the class table at `0x693C`, selector table A at `0x6954`, selector table B at `0x6972`, and a fixed final byte at `0x6984`. The resulting selector values are stored in RAM `0x61165A` at PCs `0x695E`, `0x697C` and `0x698C`. The table reads are verified; the upstream state/selector logic and what the indices represent are not yet fully decoded.
+
+At PC `0x69B2`, the routine loads the selector from RAM `0x61165A` into R3. The verified instruction sequence at `0x69B8..0x69C7` then:
+1. sets R3 high word to `0x0080`;
+2. uses `MULXU.W` to multiply the selector's low word by `0x0080`;
+3. sign-extends the 16-bit result and shifts it left once;
+4. adds `0x3E048`;
+5. stores the resulting page base to RAM `0x61165C` at PC `0x69CA`.
+
+The resulting formula is:
+
+```
+map_page_base = 0x3E048 + selector * 0x100
+```
+
+The pointer at `0x61165C` is subsequently read at PCs `0x6A66`, `0x6B32` and `0x6DCA`, confirming that the calculated map base is reused. Selector values observed in tables A/B are 10–21, which are in range for the 23-page map. This does **not** prove that those tables are the only paths to all map pages: page 0 is also used by a separate routine with a fixed base, and the origins of pages 1–9 and 22 remain to be traced.
+
+Reproduction: `python3 tools/qs300_h8_map_page_selector_audit.py /path/to/qs300.zip`. The read-only audit verifies the ROM fingerprint, code-window SHA-1, each 128-byte table hash, instruction bytes, selector value ranges and the page-base calculation. It does not attach semantic labels such as Program, Voice or Element to the table indices.
+
 ## Pool usage audit
 
 All 23 pages were parsed:
