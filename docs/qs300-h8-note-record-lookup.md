@@ -51,6 +51,25 @@ The 30-byte record is retained raw. The separate verified copy routine at `0x0B2
 
 Bytes 0–18 and byte 29 are not assigned semantic labels by this reader. Bytes 19–28 are the ten-byte metadata region used by the later sample-copy routine; their complete field semantics are still being traced. An exact comparison found those ten bytes match descriptor bytes 4–13 for 74 records, but the other records must not be forced into that interpretation.
 
+### Observed map-page occupancy
+
+The 23 pages are all distinct 256-byte tables. Occupancy in the original ROM:
+
+| Page | ROM base | Active entries | Key-index ranges |
+|---:|---:|---:|---|
+| 0–6 | `0x3E048..0x3E648` | 63 each | 25–87 |
+| 7 | `0x3E748` | 64 | 25–88 |
+| 8 | `0x3E848` | 67 | 35–51, 54, 56, 60–73, 75–108 |
+| 9 | `0x3E948` | 46 | 39–84 |
+| 10–17 | `0x3EA48..0x3F148` | 72 each | 13–84 |
+| 18 | `0x3F248` | 15 | 36–37, 39, 52, 68–73, 84–86, 90–91 |
+| 19 | `0x3F348` | 28 | 36–42, 52–62, 68–73, 84–87 |
+| 20 | `0x3F448` | 0 | empty |
+| 21 | `0x3F548` | 72 | 13–84 |
+| 22 | `0x3F648` | 50 | 30, 32, 34–73, 75–82 |
+
+Pages 0–6 have identical occupancy envelopes but their actual table entries are different; all 23 page payloads are distinct. Page 20 is a fully empty page and is retained rather than silently compacting the table. The ranges above are **lookup key indices**, not yet independently identified as MIDI-note ranges.
+
 ## C++ implementation
 
 - `include/qs300/swp00_note_record_map.hpp`
