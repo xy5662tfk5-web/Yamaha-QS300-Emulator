@@ -34,12 +34,13 @@ permissions:
 jobs:
   macos-plugin:
     runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Configure Intel AU, VST3 and Standalone for Monterey+
         run: cmake -S . -B build-ui -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DQS300_BUILD_TESTS=ON -DQS300_BUILD_JUCE_PLUGIN=ON
       - name: Build core, AU, VST3 and Standalone
-        run: cmake --build build-ui --parallel 2
+        run: cmake --build build-ui --parallel 2 --verbose
       - name: Run core tests
         run: ctest --test-dir build-ui --output-on-failure
 
