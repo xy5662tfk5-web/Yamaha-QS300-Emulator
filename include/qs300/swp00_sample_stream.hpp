@@ -52,6 +52,7 @@ public:
     explicit Swp00SampleStream(Swp00StreamConfig config = {}) noexcept;
 
     void configure(Swp00StreamConfig config) noexcept;
+    void set_pitch(std::uint16_t pitch) noexcept { m_config.pitch = pitch; }
     void reset() noexcept;
     void key_on() noexcept;
 
