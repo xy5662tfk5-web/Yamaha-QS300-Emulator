@@ -510,6 +510,7 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     m_factory_resolver = std::move(candidate);
     m_factory_wave_rom = wave_rom;
     m_factory_meg_profiles = {};
+    m_factory_meg_aux_profiles = {};
     m_factory_send_attenuation.fill(0xFFU);
     m_factory_meg_profiles_ready = false;
     m_factory_meg_program = 0U;
@@ -527,6 +528,7 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     }
 
     std::array<Swp00MegRegisterFile, 128> profiles{};
+    std::array<Swp00MegAuxiliaryParameters, 128> auxiliary_profiles{};
     std::array<std::uint8_t, 128> send_curve{};
     Swp00MegFirmwareLoader loader;
     bool first = true;
@@ -543,6 +545,7 @@ bool ReferenceVoiceRenderer::load_factory_bank(
                                             image, error))
             return false;
         profiles[i] = image.registers;
+        auxiliary_profiles[i] = image.auxiliary;
         if (first) {
             send_curve = image.send_attenuation;
             first = false;
@@ -553,6 +556,7 @@ bool ReferenceVoiceRenderer::load_factory_bank(
         return false;
 
     m_factory_meg_profiles = profiles;
+    m_factory_meg_aux_profiles = auxiliary_profiles;
     m_factory_send_attenuation = send_curve;
     m_factory_meg_profiles_ready = true;
     return true;
@@ -882,9 +886,8 @@ std::array<std::uint8_t, 16> ReferenceVoiceRenderer::factory_element_registers(
     registers[9] = static_cast<std::uint8_t>(
         std::min<std::uint8_t>(element.aeg_decay2_level, 127U));
 
-    // The current MEG implementation is an audited dry bypass. Keep wet
-    // buses muted until the original QS300 MEG runtime coefficients/routing
-    // are reconstructed, rather than fabricating effect sends.
+    // A ROM-backed per-program MEG image is loaded. Exact per-note H8 wet-send
+    // expansion still depends on the selected sample record and is a separate stage.
     registers[10] = 0xFFU; // reverb
     registers[11] = 0x00U; // dry
     registers[12] = 0xFFU; // chorus

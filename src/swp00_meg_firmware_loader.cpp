@@ -20,6 +20,11 @@ constexpr std::size_t kFamilyBRecordBase = 0x70DD4U;
 constexpr std::size_t kFamilyCRecordBaseMode0 = 0x70FE8U;
 constexpr std::size_t kDefaultConstantBase = 0x722F4U;
 constexpr std::size_t kSendAttenuationTable = 0x2E602U;
+constexpr std::size_t kFamilyAParameterBase = 0x72322U;
+constexpr std::size_t kFamilyBParameterBase = 0x724C2U;
+constexpr std::size_t kFamilyCParameterBase = 0x726A2U;
+constexpr std::size_t kFamilyAEffectSelector0 = 0x72DB2U;
+constexpr std::size_t kFamilyAEffectSelector1 = 0x72DB7U;
 constexpr std::size_t kAConstantIndexTable = 0x72E0CU;
 constexpr std::size_t kAOffsetIndexTable = 0x72E39U;
 constexpr std::size_t kBConstantIndexTable = 0x72E54U;
@@ -281,6 +286,32 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
     }
     if (send_curve.front() != 0xFFU || send_curve.back() != 0U)
         return fail(image, error, "QS300 AWM2 wet-send curve endpoints are invalid");
+
+    // H8 0x203F8 also copies three selector-dependent 16-word auxiliary
+    // records into RAM 0x600264/0x600284/0x6002A4. Preserve their raw ROM
+    // words; the later effect dispatcher expands these into final parameters.
+    const auto a_parameter_base = kFamilyAParameterBase +
+        static_cast<std::size_t>(family_a_selector) * 0x20U;
+    const auto b_parameter_base = kFamilyBParameterBase +
+        static_cast<std::size_t>(family_b_selector) * 0x20U;
+    const auto c_parameter_base = kFamilyCParameterBase +
+        static_cast<std::size_t>(family_c_selector) * 0x20U;
+    if (!range_ok(rom.size(), a_parameter_base, 0x20U) ||
+        !range_ok(rom.size(), b_parameter_base, 0x20U) ||
+        !range_ok(rom.size(), c_parameter_base, 0x20U) ||
+        !range_ok(rom.size(), kFamilyAEffectSelector0, 8U))
+        return fail(image, error, "QS300 MEG auxiliary parameter record is outside ROM");
+
+    for (std::size_t i = 0; i < 16U; ++i) {
+        image.auxiliary.family_a[i] = read_be16(rom, a_parameter_base + i * 2U);
+        image.auxiliary.family_b[i] = read_be16(rom, b_parameter_base + i * 2U);
+        image.auxiliary.family_c[i] = read_be16(rom, c_parameter_base + i * 2U);
+    }
+    const auto selector_index = static_cast<std::size_t>(family_a_selector & 0x07U);
+    image.auxiliary.family_a_effect_selector_0 =
+        rom[kFamilyAEffectSelector0 + selector_index];
+    image.auxiliary.family_a_effect_selector_1 =
+        rom[kFamilyAEffectSelector1 + selector_index];
 
     // Power-on init sets both mode bytes to zero before calling H8 0x27F7A.
     image.registers.load_words(offsets, constants, 0U);

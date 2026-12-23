@@ -20,9 +20,15 @@ loader's three record families:
 - The post-pass from 0x27B18 applies 0x0200 minus the current value to three
   MEG output-ramp words whose indices come from ROM 0x730CC.
 - The 128-byte AWM2 wet-send attenuation curve is loaded from 0x2E602.
+- The 16-word A/B/C auxiliary parameter blocks used by H8 0x203F8 are
+  preserved from 0x72322, 0x724C2 and 0x726A2, with selector-dependent 0x20-byte
+  strides. The two A-family algorithm selectors are read from 0x72DB2/0x72DB7.
 
-The renderer caches a profile for each of the 128 factory Normal Voices and
-loads the selected profile into the existing SWP00 MEG DSP on program changes.
+The renderer caches the coefficient/offset image and raw A/B/C auxiliary blocks
+for all 128 factory Normal Voices. It loads the coefficient/offset image into
+the existing SWP00 MEG DSP on program changes and retains the auxiliary records
+for the following H8 effect-expansion stage. These auxiliary records are not
+claimed to be final DSP register values yet.
 Factory Common Reverb and Chorus values are converted with the verified ROM
 attenuation curve before reaching SWP00 send registers.
 
@@ -34,6 +40,8 @@ per-note structure, including the 0x2F1C3 correction and state flags at
 0x600372/0x600373. That resolver-to-Element linkage is still being traced.
 Variation Send therefore remains muted. The current profile loader also only
 implements Family-C mode 0, the power-on mode; alternate modes 1, 2 and 3 and
-all auxiliary parameter tables still need to be added and compared. The MEG
-image is ROM-backed, but full factory effect parity still requires those paths
-and audio comparison against hardware.
+the auxiliary blocks still require the H8 effect dispatcher (0x203F8/0x20F94
+and its helper routines) to be translated before full factory effect parity
+can be claimed. The current MEG image is ROM-backed, but full parity still
+requires that expansion, exact per-note wet-send routing and hardware audio
+comparison.

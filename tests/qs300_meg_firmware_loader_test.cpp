@@ -69,6 +69,17 @@ int main() {
     rom[0x38C48 + 1U] = 1U;
     rom[0x38C48 + 28U] = 2U;
 
+    for (std::size_t i = 0; i < 16U; ++i) {
+        write_be16(rom, 0x72322U + 10U * 0x20U + i * 2U,
+                   static_cast<std::uint16_t>(0xA000U + i));
+        write_be16(rom, 0x724C2U + 1U * 0x20U + i * 2U,
+                   static_cast<std::uint16_t>(0xB000U + i));
+        write_be16(rom, 0x726A2U + 1U * 0x20U + i * 2U,
+                   static_cast<std::uint16_t>(0xC000U + i));
+    }
+    rom[0x72DB2U + 2U] = 5U;
+    rom[0x72DB7U + 2U] = 6U;
+
     constexpr std::size_t a = 0x70B94U + 3U * 0x90U;
     constexpr std::size_t b = 0x70DD4U + 1U * 0x4CU;
     constexpr std::size_t c = 0x70FE8U + 1U * 0xD4U;
@@ -122,6 +133,16 @@ int main() {
     if (image.send_attenuation[0] != 0xFFU ||
         image.send_attenuation[64] != 127U ||
         image.send_attenuation[127] != 0U)
+        FAIL_TEST();
+
+    if (image.auxiliary.family_a[0] != 0xA000U ||
+        image.auxiliary.family_a[15] != 0xA00FU ||
+        image.auxiliary.family_b[0] != 0xB000U ||
+        image.auxiliary.family_b[15] != 0xB00FU ||
+        image.auxiliary.family_c[0] != 0xC000U ||
+        image.auxiliary.family_c[15] != 0xC00FU ||
+        image.auxiliary.family_a_effect_selector_0 != 5U ||
+        image.auxiliary.family_a_effect_selector_1 != 6U)
         FAIL_TEST();
 
     auto malformed = rom;

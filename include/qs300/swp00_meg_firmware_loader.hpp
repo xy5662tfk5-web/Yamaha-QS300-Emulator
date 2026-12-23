@@ -10,8 +10,20 @@
 
 namespace qs300 {
 
+struct Swp00MegAuxiliaryParameters {
+    // H8 0x203F8 copies these 16-word family records into RAM
+    // 0x600264, 0x600284 and 0x6002A4 before effect-specific expansion.
+    std::array<std::uint16_t, 16> family_a{};
+    std::array<std::uint16_t, 16> family_b{};
+    std::array<std::uint16_t, 16> family_c{};
+    // Raw selector outputs read from the two H8 effect-dispatch lookup tables.
+    std::uint8_t family_a_effect_selector_0{};
+    std::uint8_t family_a_effect_selector_1{};
+};
+
 struct Swp00MegFirmwareImage {
     Swp00MegRegisterFile registers{};
+    Swp00MegAuxiliaryParameters auxiliary{};
     std::array<std::uint8_t, 128> send_attenuation{};
     std::uint8_t variation_type_msb{};
     std::uint8_t variation_type_lsb{};

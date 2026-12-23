@@ -182,6 +182,7 @@ private:
     FactoryVoicePlaybackResolver m_factory_resolver;
     std::vector<std::uint8_t> m_factory_wave_rom;
     std::array<Swp00MegRegisterFile, 128> m_factory_meg_profiles{};
+    std::array<Swp00MegAuxiliaryParameters, 128> m_factory_meg_aux_profiles{};
     std::array<std::uint8_t, 128> m_factory_send_attenuation{};
     bool m_factory_meg_profiles_ready{};
     std::uint8_t m_factory_meg_program{};
