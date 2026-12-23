@@ -28,7 +28,7 @@ void usage() {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 2 || argc > 4) {
+    if (argc < 2 || argc > 5) {
         usage();
         return 2;
     }
@@ -36,14 +36,16 @@ int main(int argc, char** argv) {
     const std::filesystem::path rom_directory(argv[1]);
     unsigned slot = 1U;
     unsigned note = 60U;
+    unsigned velocity = 100U;
     try {
         if (argc >= 3) slot = static_cast<unsigned>(std::stoul(argv[2]));
         if (argc >= 4) note = static_cast<unsigned>(std::stoul(argv[3]));
+        if (argc >= 5) velocity = static_cast<unsigned>(std::stoul(argv[4]));
     } catch (...) {
         usage();
         return 2;
     }
-    if (slot < 1U || slot > 128U || note > 127U) {
+    if (slot < 1U || slot > 128U || note > 127U || velocity < 1U || velocity > 127U) {
         usage();
         return 2;
     }
