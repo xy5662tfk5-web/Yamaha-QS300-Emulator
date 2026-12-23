@@ -44,6 +44,7 @@ struct Swp00H8NoteRecordResult {
     bool primary_record_found{};
     bool alternate_key_in_fixed_range{};
     bool effect_send_uses_primary_record{};
+    bool effect_send_source_is_primary_record{};
     bool selected_record_has_extended_metadata{};
     std::uint8_t selected_record_metadata_index{};
     std::string error;
