@@ -102,6 +102,7 @@ struct ReferenceRenderFrame {
 
 class ReferenceVoiceRenderer final {
 public:
+    ReferenceVoiceRenderer() noexcept;
     bool load_bundle(const std::filesystem::path& directory, std::string& error);
     bool bundle_ready() const noexcept { return m_bank.ready(); }
     const ReferenceVoiceBankSummary& summary() const noexcept { return m_bank.summary(); }
@@ -117,6 +118,8 @@ public:
     std::size_t note_on(std::uint8_t midi_channel, std::uint8_t key,
                         std::uint8_t velocity, double sample_rate) noexcept;
     void note_off(std::uint8_t midi_channel, std::uint8_t key) noexcept;
+    void set_pitch_bend(std::uint8_t midi_channel, std::uint16_t value) noexcept;
+    void set_pitch_bend_sensitivity(std::uint8_t midi_channel, std::uint8_t semitones) noexcept;
     void set_sustain(std::uint8_t midi_channel, bool down) noexcept;
     void all_notes_off(int midi_channel = -1) noexcept;
     void all_sound_off(int midi_channel = -1) noexcept;
@@ -147,11 +150,14 @@ private:
         std::uint32_t age{};
         std::uint8_t midi_channel{};
         std::uint8_t midi_note{};
+        std::uint16_t base_pitch_word{0x0800U};
+        double base_cents{};
         bool key_down{};
         bool sustain_held{};
     };
 
     VoiceSlot& allocate_slot() noexcept;
+    void update_channel_pitch_bend(std::uint8_t midi_channel) noexcept;
 
     ReferenceVoiceBank m_bank;
     Swp00MegProcessor m_meg;
@@ -164,6 +170,8 @@ private:
     std::uint8_t m_attack{0};
     std::uint8_t m_release{64};
     std::array<bool, 16> m_sustain{};
+    std::array<std::uint8_t, 16> m_pitch_bend_sensitivity{};
+    std::array<std::uint16_t, 16> m_pitch_wheel{};
     std::array<std::uint16_t, 1201> m_firmware_pitch_curve{};
     bool m_firmware_pitch_curve_ready{};
     std::uint32_t m_sample_counter{};
