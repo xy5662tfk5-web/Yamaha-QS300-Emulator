@@ -49,28 +49,46 @@ Selected element parameters:
 | AEG Decay 2 | 63 | 63 | 63 |
 | AEG Release | 20 | 17 | 17 |
 
-## Element byte map verified against Yamaha MIDI implementation table
+## Complete Element field map verified against Yamaha MIDI implementation table
 
-The 80-byte Element field positions used by the ROM parser match Yamaha's published "MIDI Parameter Change table (NORMAL VOICE ELEMENT)" (QS300 MIDI Data, printed pp. 51–52). In particular, Yamaha specifies:
+The 80-byte Element offsets used by the ROM parser match Yamaha's published "MIDI Parameter Change table (NORMAL VOICE ELEMENT)", Table 2-4 (printed pp. 51–52). The C++ structure below exposes the documented fields as typed values while preserving the original 80 bytes in `raw`.
 
-| Element byte | Parameter | Encoded meaning |
+| Byte(s) | Parameter | C++ representation / encoding |
 |---:|---|---|
-| 0x00–0x01 | Wave Number | 14-bit, first byte bits 13..7, second bits 6..0 |
-| 0x02–0x05 | Note / Velocity Limits | low/high key and velocity |
-| 0x0F | Note Shift | -32..+32 semitones, center 0x40 |
-| 0x10 | Detune | -50..+50 cents, center 0x40 |
-| 0x21 | Filter Resonance | 0..63 |
-| 0x22 | Filter Velocity Sensitivity | 0..7 |
-| 0x23 | Filter Cutoff Frequency | 0..127 |
-| 0x39 | Element Level | 0..127 |
-| 0x43 | Pan | 0..15 |
-| 0x47–0x4A | AEG Attack / Decay1 / Decay2 / Release Rates | each 0..63 |
-| 0x4D–0x4E | Address Offset | 14-bit, 0..0x3FFF |
-| 0x4F | Resonance Sensitivity | -7..+7, centered at 0x40 |
+| 0x00–0x01 | Wave Number | 14-bit, (first & 0x7F) << 7 | (second & 0x7F) |
+| 0x02–0x05 | Note/Velocity Limits | low/high key and velocity |
+| 0x06 | Filter Curve | raw 0..1 |
+| 0x07–0x08 | LFO Wave / Phase Init | raw |
+| 0x09–0x0B | LFO Speed / PLFO Delay / Fade Time | raw |
+| 0x0C–0x0E | LFO PMD / FMD / AMD | raw |
+| 0x0F–0x10 | Note Shift / Detune | raw - 0x40 |
+| 0x11–0x12 | Pitch Scaling Rate / Center | raw |
+| 0x13 | Pitch EG Depth | raw |
+| 0x14–0x16 | PEG Depth velocity-level / velocity-rate / rate-scaling | signed raw - 0x40 |
+| 0x17 | PEG Rate Scaling Center | raw |
+| 0x18–0x1B | PEG Rates 1–4 | 4-byte array |
+| 0x1C–0x20 | PEG Levels 0–Release | 5-byte array |
+| 0x21–0x23 | Filter Resonance / Velocity Sensitivity / Cutoff | raw |
+| 0x24–0x27 | Filter Scaling Breakpoints 1–4 | 4-byte array |
+| 0x28–0x2B | Filter Scaling Offsets 1–4 | signed raw - 0x40 |
+| 0x2C–0x2E | FEG Velocity Level / Velocity Rate / Rate Scaling | signed raw - 0x40 |
+| 0x2F | FEG Rate Scaling Center | raw |
+| 0x30–0x33 | FEG Rates 1–4 | 4-byte array |
+| 0x34–0x38 | FEG Levels 0–4 | 5-byte array |
+| 0x39 | Element Level | raw 0..127 |
+| 0x3A–0x3D | Level Scaling Breakpoints 1–4 | 4-byte array |
+| 0x3E–0x41 | Level Scaling Offsets 1–4 | signed raw - 0x40 |
+| 0x42–0x43 | Velocity Curve / Pan | raw |
+| 0x44 | AEG Rate Scaling | signed raw - 0x40 |
+| 0x45–0x46 | AEG Rate Scaling Center / Key On Delay | raw |
+| 0x47–0x4A | AEG Attack / Decay1 / Decay2 / Release Rates | 4-byte fields |
+| 0x4B–0x4C | AEG Decay1 / Decay2 Levels | raw |
+| 0x4D–0x4E | Address Offset | 14-bit, range 0..0x3FFF |
+| 0x4F | Resonance Sensitivity | signed raw - 0x40 (-7..+7) |
 
-The parser now exposes `address_offset` as an unsigned 14-bit value and `resonance_sensitivity` as a signed value (`raw[0x4F] - 0x40`). The raw 80-byte Element block is still retained unchanged. A regression test exercises a nontrivial 14-bit value, the maximum `0x3FFF`, the low-byte-only value `0x007F`, and both sensitivity endpoints -7/+7.
+Signed fields follow the published offset encodings (for example, the sensitivity fields are centered at 0x40). The parser only performs byte-level decoding. It does not yet implement the H8 runtime transformations that apply scaling, envelopes, filter sensitivity, or Address Offset to SWP00 registers.
 
-This validates the ROM byte decoding, not the firmware's later use of Address Offset or the conversion of Resonance Sensitivity into SWP00 filter writes. Those runtime transformations remain separate reverse-engineering tasks.
+Regression coverage includes grouped PEG/FEG arrays, scaling breakpoint/offset arrays, AEG data, a middle 14-bit Address Offset (0x0934), maximum Address Offset (0x3FFF), low-byte-only Address Offset (0x007F), and both Resonance Sensitivity endpoints.
 
 Official reference: Yamaha QS300 Sound Lists and MIDI Data, Table 2-4, "MIDI Parameter Change table (NORMAL VOICE ELEMENT)", PDF page 52 (printed pp. 51–52): https://data.yamaha.com/files/download/other_assets/6/320956/QS300E2.pdf.
 

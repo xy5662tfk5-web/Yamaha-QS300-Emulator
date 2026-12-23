@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -59,6 +60,48 @@ int main() {
             element[0x03U] = 127U;
             element[0x04U] = 1U;
             element[0x05U] = 127U;
+            if (i == 0U && e == 0U) {
+                element[0x06U] = 1U;
+                element[0x07U] = 2U;
+                element[0x08U] = 1U;
+                element[0x09U] = 63U;
+                element[0x0AU] = 10U;
+                element[0x0BU] = 11U;
+                element[0x0CU] = 12U;
+                element[0x0DU] = 13U;
+                element[0x0EU] = 14U;
+                element[0x13U] = 2U;
+                element[0x14U] = 0x47U;
+                element[0x15U] = 0x39U;
+                element[0x16U] = 0x41U;
+                element[0x17U] = 64U;
+                for (unsigned n = 0; n < 4U; ++n) {
+                    element[0x18U + n] = static_cast<std::uint8_t>(n + 1U);
+                    element[0x24U + n] = static_cast<std::uint8_t>(n + 1U);
+                    element[0x30U + n] = static_cast<std::uint8_t>(n + 5U);
+                    element[0x3AU + n] = static_cast<std::uint8_t>(n + 4U);
+                }
+                for (unsigned n = 0; n < 5U; ++n) {
+                    element[0x1CU + n] = static_cast<std::uint8_t>((n + 1U) * 10U);
+                    element[0x34U + n] = static_cast<std::uint8_t>((n + 1U) * 11U);
+                }
+                const std::uint8_t filter_offsets[4]{0x01U, 0x3FU, 0x40U, 0x7FU};
+                const std::uint8_t level_offsets[4]{0x40U, 0x41U, 0x3FU, 0x7FU};
+                for (unsigned n = 0; n < 4U; ++n) {
+                    element[0x28U + n] = filter_offsets[n];
+                    element[0x3EU + n] = level_offsets[n];
+                }
+                element[0x2CU] = 0x47U;
+                element[0x2DU] = 0x39U;
+                element[0x2EU] = 0x41U;
+                element[0x2FU] = 72U;
+                element[0x42U] = 5U;
+                element[0x44U] = 0x3FU;
+                element[0x45U] = 61U;
+                element[0x46U] = 12U;
+                element[0x4BU] = 63U;
+                element[0x4CU] = 32U;
+            }
             element[0x0FU] = (i == 0U && e > 0U) ? 0x4FU : 0x40U;
             element[0x10U] = (i == 0U && e == 1U) ? 0x3BU :
                               (i == 0U && e == 2U) ? 0x47U : 0x40U;
@@ -118,7 +161,38 @@ int main() {
         voice->elements[0].address_offset != 0x0934U ||
         voice->elements[0].resonance_sensitivity != 3 ||
         voice->elements[0].raw[0x4DU] != 0x12U ||
-        voice->elements[0].raw[0x4EU] != 0x34U)
+        voice->elements[0].raw[0x4EU] != 0x34U ||
+        voice->elements[0].filter_curve != 1U ||
+        voice->elements[0].lfo_wave != 2U ||
+        voice->elements[0].lfo_phase_init != 1U ||
+        voice->elements[0].lfo_speed != 63U ||
+        voice->elements[0].plfo_delay != 10U ||
+        voice->elements[0].plfo_fade_time != 11U ||
+        voice->elements[0].lfo_pmd != 12U ||
+        voice->elements[0].lfo_fmd != 13U ||
+        voice->elements[0].lfo_amd != 14U ||
+        voice->elements[0].pitch_eg_depth != 2U ||
+        voice->elements[0].peg_depth_velocity_level_sensitivity != 7 ||
+        voice->elements[0].peg_depth_velocity_rate_sensitivity != -7 ||
+        voice->elements[0].peg_depth_rate_scaling != 1 ||
+        voice->elements[0].peg_rates != std::array<std::uint8_t,4>{1U,2U,3U,4U} ||
+        voice->elements[0].peg_levels != std::array<std::uint8_t,5>{10U,20U,30U,40U,50U} ||
+        voice->elements[0].filter_scaling_breakpoints != std::array<std::uint8_t,4>{1U,2U,3U,4U} ||
+        voice->elements[0].filter_scaling_offsets != std::array<std::int16_t,4>{-63,-1,0,63} ||
+        voice->elements[0].feg_velocity_level_sensitivity != 7 ||
+        voice->elements[0].feg_velocity_rate_sensitivity != -7 ||
+        voice->elements[0].feg_rate_scaling != 1 ||
+        voice->elements[0].feg_rate_scaling_center != 72U ||
+        voice->elements[0].feg_rates != std::array<std::uint8_t,4>{5U,6U,7U,8U} ||
+        voice->elements[0].feg_levels != std::array<std::uint8_t,5>{11U,22U,33U,44U,55U} ||
+        voice->elements[0].level_scaling_breakpoints != std::array<std::uint8_t,4>{4U,5U,6U,7U} ||
+        voice->elements[0].level_scaling_offsets != std::array<std::int16_t,4>{0,1,-1,63} ||
+        voice->elements[0].velocity_curve != 5U ||
+        voice->elements[0].aeg_rate_scaling != -1 ||
+        voice->elements[0].aeg_rate_scaling_center != 61U ||
+        voice->elements[0].aeg_key_on_delay != 12U ||
+        voice->elements[0].aeg_decay1_level != 63U ||
+        voice->elements[0].aeg_decay2_level != 32U)
         return EXIT_FAILURE;
     if (voice->elements[1].number != 2U || voice->elements[1].wave_number != 227U ||
         voice->elements[1].note_shift != 15 || voice->elements[1].detune_cents != -5 ||

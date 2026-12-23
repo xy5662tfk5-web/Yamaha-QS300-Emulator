@@ -124,19 +124,64 @@ bool FactoryVoiceBank::load_normalized_regions(
             element.note_high = raw[0x03U];
             element.velocity_low = raw[0x04U];
             element.velocity_high = raw[0x05U];
+            element.filter_curve = raw[0x06U];
+            element.lfo_wave = raw[0x07U];
+            element.lfo_phase_init = raw[0x08U];
+            element.lfo_speed = raw[0x09U];
+            element.plfo_delay = raw[0x0AU];
+            element.plfo_fade_time = raw[0x0BU];
+            element.lfo_pmd = raw[0x0CU];
+            element.lfo_fmd = raw[0x0DU];
+            element.lfo_amd = raw[0x0EU];
             element.note_shift = static_cast<std::int16_t>(raw[0x0FU]) - 0x40;
             element.detune_cents = static_cast<std::int16_t>(raw[0x10U]) - 0x40;
             element.pitch_scaling_rate = raw[0x11U];
             element.pitch_scaling_center = raw[0x12U];
+            element.pitch_eg_depth = raw[0x13U];
+            element.peg_depth_velocity_level_sensitivity =
+                static_cast<std::int16_t>(raw[0x14U]) - 0x40;
+            element.peg_depth_velocity_rate_sensitivity =
+                static_cast<std::int16_t>(raw[0x15U]) - 0x40;
+            element.peg_depth_rate_scaling =
+                static_cast<std::int16_t>(raw[0x16U]) - 0x40;
+            element.peg_rate_scaling_center = raw[0x17U];
+            std::copy_n(raw + 0x18U, element.peg_rates.size(), element.peg_rates.begin());
+            std::copy_n(raw + 0x1CU, element.peg_levels.size(), element.peg_levels.begin());
             element.filter_resonance = raw[0x21U];
             element.filter_velocity_sensitivity = raw[0x22U];
             element.filter_cutoff = raw[0x23U];
+            std::copy_n(raw + 0x24U, element.filter_scaling_breakpoints.size(),
+                        element.filter_scaling_breakpoints.begin());
+            for (std::size_t i = 0; i < element.filter_scaling_offsets.size(); ++i)
+                element.filter_scaling_offsets[i] =
+                    static_cast<std::int16_t>(raw[0x28U + i]) - 0x40;
+            element.feg_velocity_level_sensitivity =
+                static_cast<std::int16_t>(raw[0x2CU]) - 0x40;
+            element.feg_velocity_rate_sensitivity =
+                static_cast<std::int16_t>(raw[0x2DU]) - 0x40;
+            element.feg_rate_scaling =
+                static_cast<std::int16_t>(raw[0x2EU]) - 0x40;
+            element.feg_rate_scaling_center = raw[0x2FU];
+            std::copy_n(raw + 0x30U, element.feg_rates.size(), element.feg_rates.begin());
+            std::copy_n(raw + 0x34U, element.feg_levels.size(), element.feg_levels.begin());
             element.element_level = raw[0x39U];
+            std::copy_n(raw + 0x3AU, element.level_scaling_breakpoints.size(),
+                        element.level_scaling_breakpoints.begin());
+            for (std::size_t i = 0; i < element.level_scaling_offsets.size(); ++i)
+                element.level_scaling_offsets[i] =
+                    static_cast<std::int16_t>(raw[0x3EU + i]) - 0x40;
+            element.velocity_curve = raw[0x42U];
             element.pan = raw[0x43U];
+            element.aeg_rate_scaling =
+                static_cast<std::int16_t>(raw[0x44U]) - 0x40;
+            element.aeg_rate_scaling_center = raw[0x45U];
+            element.aeg_key_on_delay = raw[0x46U];
             element.aeg_attack_rate = raw[0x47U];
             element.aeg_decay1_rate = raw[0x48U];
             element.aeg_decay2_rate = raw[0x49U];
             element.aeg_release_rate = raw[0x4AU];
+            element.aeg_decay1_level = raw[0x4BU];
+            element.aeg_decay2_level = raw[0x4CU];
             element.address_offset = decode_14bit(raw[0x4DU], raw[0x4EU]);
             element.resonance_sensitivity =
                 static_cast<std::int16_t>(raw[0x4FU]) - 0x40;

@@ -16,7 +16,7 @@ Date: 2026-12-22
 
 - C++17/CMake host-independent audio core and CI on Ubuntu plus Intel macOS.
 - RuntimeBundle structure, Wave ROM CRC, sample records and community/reference voice-zone parser.
-- `FactoryVoiceBank` C++ parser for all 128 firmware-resident Normal Voice records, preserving raw 61-byte Common and 80-byte Element blocks and decoding core fields, including 14-bit Element Address Offset and signed Resonance Sensitivity. A separate CTest regression checks the exact table boundary, record terminators, CrystaLake Wave Numbers, key/velocity limits, transposition and detune.
+- `FactoryVoiceBank` C++ parser for all 128 firmware-resident Normal Voice records, preserving raw 61-byte Common and 80-byte Element blocks and exposing the complete Yamaha-documented Element byte map: LFO, PEG, FEG, filter/level key scaling, AEG, 14-bit Address Offset and signed Resonance Sensitivity. A separate CTest regression checks the exact table boundary, record terminators, CrystaLake Wave Numbers, key/velocity limits, transposition and detune.
 - SWP00 sample streaming/decoding for PCM16, packed PCM12, PCM8 and compressed8 DPCM, with phase accumulation, pitch step, interpolation, looping and bounds checks.
 - Per-channel AWM2 envelope, low-pass filter, LFO, mixer and dry/reverb/chorus/variation send routing.
 - 32-slot dry AWM2 MIDI renderer, including up to four matching element zones per note, note-on/off, sustain, all-notes-off, all-sound-off and provisional voice stealing.
@@ -59,6 +59,13 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 - Factory preset 1, CrystaLake, is a 302-byte record at `0x64094`: Elements 1–3 enabled, Wave Numbers 215/227/227, all keys 0–127 and velocities 1–127. The Yamaha Wave List names these `Ow Digi 21` and `Lw Pad 2`; its Variation Type `06 00` is Delay L,R. The detailed parameter field map and raw Element bytes are in [docs/qs300-factory-voice-rom-layout.md](docs/qs300-factory-voice-rom-layout.md).
 - Reproduce with `python3 tools/qs300_factory_voice_rom_audit.py /path/to/qs300.zip`. The parser and layout report are read-only; raw ROMs remain outside Git.
 - This closes factory Voice record extraction, not factory playback. Factory Wave Number-to-descriptor/key-zone selection is now resolved in a separate C++ Wave directory and crosswalk audit. The audible renderer still uses the independent community/reference zone catalog; Address Offset, root pitch, firmware conversion into the RAM shadow/SWP00 and audible comparison remain open.
+
+### Complete factory Element parameter decoding (2026-12-23)
+
+- Expanded the C++ Element model from a handful of core fields to the full Yamaha Table 2-4 byte map (0x00..0x4F): LFO, PEG, filter scaling/FEG, level scaling, velocity curve, pan, AEG, Address Offset and Resonance Sensitivity.
+- Signed bipolar fields are exposed relative to 0x40; multi-stage rates, levels, key-scaling breakpoints and offsets are retained as typed arrays. The original 80-byte block is still preserved byte-for-byte.
+- The ROM audit now emits the corresponding typed fields for every active factory Element. Deterministic tests cover arrays, signed fields, AEG decay levels and 14-bit Address Offset boundaries.
+- This is complete factory parameter extraction only. No speculative conversion into SWP00 registers or DSP audio parameters has been added.
 
 ### Yamaha Element parameter byte map cross-check (2026-12-23)
 
