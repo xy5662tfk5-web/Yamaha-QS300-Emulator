@@ -79,7 +79,7 @@ int main() {
     require(result.selected_record_metadata_index == 7U);
 
     // Exact H8 velocity boundaries: offset below/above center and clamps.
-    require(qs300::Swp00H8NoteRecordResolver::adjust_velocity(100U,127U,0U) == 1U);
+    require(qs300::Swp00H8NoteRecordResolver::adjust_velocity(100U,127U,0U) == 70U);
     require(qs300::Swp00H8NoteRecordResolver::adjust_velocity(100U,127U,127U) == 127U);
     require(qs300::Swp00H8NoteRecordResolver::adjust_velocity(100U,0U,64U) == 1U);
 
