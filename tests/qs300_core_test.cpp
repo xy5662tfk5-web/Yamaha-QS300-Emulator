@@ -32,7 +32,7 @@ int main() {
             qs300::swp00_to_pcm16(-denominator) != -32768 ||
             qs300::swp00_to_pcm16(denominator / 2) != 16384 ||
             qs300::swp00_to_pcm16(-denominator / 2) != -16384)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\\n'; return EXIT_FAILURE; } while (false);
     }
     {
         if (qs300::swp00_h8_pitch_bend_sensitivity_code(0U) != 0x40U ||
