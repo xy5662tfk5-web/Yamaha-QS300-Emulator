@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qs300/firmware_rom_set.hpp"
+#include "qs300/swp00_h8_note_record_resolver.hpp"
 
 #include <array>
 #include <cstdint>
@@ -59,6 +60,14 @@ public:
     bool calculate(const Swp00H8EffectSendInput& input,
                    Swp00H8EffectSendOutput& output,
                    std::string& error) const;
+
+    // Uses the primary ROM record only when H8 selected that record (or the
+    // 0x6115B6 pointer aliases it) for the effect-send routine.
+    bool calculate_from_primary_record(
+        const Swp00H8EffectSendInput& context,
+        const Swp00H8NoteRecordResult& selected_record,
+        Swp00H8EffectSendOutput& output,
+        std::string& error) const;
 
     const std::array<std::uint8_t, kCurveSize>& dry_curve() const noexcept { return m_dry_curve; }
     const std::array<std::uint8_t, kCurveSize>& wet_curve() const noexcept { return m_wet_curve; }
