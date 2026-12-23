@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -26,7 +27,8 @@ std::uint8_t reference_index(std::uint8_t send, std::uint8_t scale) {
 int main() {
     std::vector<std::uint8_t> rom(0x80000U, 0U);
     for (std::size_t i = 0; i < 128U; ++i) {
-        const auto attenuation = static_cast<std::uint8_t>(255U - i);
+        const auto attenuation = static_cast<std::uint8_t>(
+            255U - (i * 255U) / 127U);
         rom[0x2E582U + i] = attenuation;
         rom[0x2E602U + i] = attenuation;
         rom[0x2F1C3U + i] = static_cast<std::uint8_t>((i * 3U) & 0x1FU);
@@ -58,10 +60,15 @@ int main() {
     const auto vaIndex = reference_index(32U, 64U);
     REQUIRE(output.reverb_curve_index == rvIndex && output.chorus_curve_index == chIndex &&
             output.variation_curve_index == vaIndex);
-    REQUIRE(output.dry_attenuation == 245U);
-    REQUIRE(output.reverb_attenuation == static_cast<std::uint8_t>(255U - rvIndex));
-    REQUIRE(output.chorus_attenuation == static_cast<std::uint8_t>(255U - chIndex + 15U));
-    REQUIRE(output.variation_attenuation == static_cast<std::uint8_t>(255U - vaIndex));
+    const auto curveValue = [](std::uint8_t index) {
+        return static_cast<std::uint8_t>(255U -
+            (static_cast<unsigned>(index) * 255U) / 127U);
+    };
+    REQUIRE(output.dry_attenuation == curveValue(10U));
+    REQUIRE(output.reverb_attenuation == curveValue(rvIndex));
+    REQUIRE(output.chorus_attenuation == static_cast<std::uint8_t>(
+        std::min<unsigned>(255U, static_cast<unsigned>(curveValue(chIndex)) + 15U)));
+    REQUIRE(output.variation_attenuation == curveValue(vaIndex));
     REQUIRE(output.variation_correction == 15U);
 
     // Special mode uses ER6+0x14 directly. Variation correction is independent
@@ -72,17 +79,18 @@ int main() {
     input.state_600373_is_zero = false;
     REQUIRE(calculator.calculate(input, output, error));
     REQUIRE(output.variation_curve_index == 72U);
-    REQUIRE(output.variation_attenuation == static_cast<std::uint8_t>(255U - 72U + 15U));
+    REQUIRE(output.variation_attenuation == static_cast<std::uint8_t>(
+        std::min<unsigned>(255U, static_cast<unsigned>(curveValue(72U)) + 15U)));
 
     input.object_mode = 1U;
     REQUIRE(calculator.calculate(input, output, error));
-    REQUIRE(output.variation_attenuation == static_cast<std::uint8_t>(255U - 72U));
+    REQUIRE(output.variation_attenuation == curveValue(72U));
 
     input.object_mode = 2U;
     input.state_600373_is_zero = false;
     input.force_dry_mute = true;
     REQUIRE(calculator.calculate(input, output, error));
-    REQUIRE(output.chorus_attenuation == static_cast<std::uint8_t>(255U - chIndex));
+    REQUIRE(output.chorus_attenuation == curveValue(chIndex));
     REQUIRE(output.dry_attenuation == 0xFFU);
 
     auto saturatedRom = rom;
