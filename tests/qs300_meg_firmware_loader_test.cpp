@@ -55,7 +55,8 @@ int main() {
         write_be16(rom, c + 158U + i * 2U, static_cast<std::uint16_t>(0x600U + i));
 
     for (std::size_t i = 0; i < 128U; ++i)
-        rom[0x2E602U + i] = static_cast<std::uint8_t>(127U - i);
+        rom[0x2E602U + i] = static_cast<std::uint8_t>(
+            255U - (i * 255U) / 127U);
 
     // The post-pass table supplies the three output-ramp indexes.
     rom[0x730CC] = 11U;
@@ -87,8 +88,8 @@ int main() {
         !image.registers.read_offset_word(28U, word) || word != 0x87F3U)
         return EXIT_FAILURE;
 
-    if (image.send_attenuation[0] != 127U ||
-        image.send_attenuation[64] != 63U ||
+    if (image.send_attenuation[0] != 0xFFU ||
+        image.send_attenuation[64] != 127U ||
         image.send_attenuation[127] != 0U)
         return EXIT_FAILURE;
 
