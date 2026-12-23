@@ -103,6 +103,29 @@ The C++ `Swp00MapPageSelectorTables::resolve()` now implements these exact globa
 
 Reproduction: `python3 tools/qs300_h8_map_page_selector_audit.py /path/to/qs300.zip`. The ROM audit verifies the ROM fingerprint, table hashes, H8 caller and branch instruction bytes, relative BSR target, all output ranges and the page-base calculation.
 
+## H8 part-state slot permutation
+
+The caller-side transformation that creates the state-record pointer at RAM `0x611558` is verified at normalized SubCPU ROM `0x24A0..0x24F7` (88 bytes, SHA-1 `3bb616ddd627596a3812ab58dfd12f151f93953f`).
+
+The routine reads a routing byte from RAM `0x611132`, copies it to `0x611F03`, and transforms incoming `R0H`:
+
+| Routing byte | H8 transformation of `R0H` |
+|---|---|
+| `0x02` | `(R0H & 0x0F) + 0x10` |
+| `0x04` | `(R0H & 0x0F) + 0x10` |
+| `0x03` | force `0x1F` |
+| any other value | `R0H & 0x0F` |
+
+The transformed value indexes a 32-byte permutation table at ROM `0x38C88`. Its SHA-256 is `a7e4912f7d5fb20b8857cccb42147e799bee57f7e8d6c93ede1353ee5020a06f`. Inputs 0–9 rotate to slots 1–9,0; inputs 10–31 map to themselves. It contains every slot 0–31 exactly once.
+
+The selected slot is written to RAM `0x611561). The firmware multiplies that slot by `0x120`, adds state-record base `0x60C5AE), and stores the record pointer in RAM `0x611558`. The transformed input is also stored at byte `state_record + 0x10D`.
+
+A neighbouring 32-byte table at `0x38CA8` is the exact inverse permutation. Its values are independently validated, but its caller at `0x10270` still needs a separate semantic trace.
+
+The C++ `Swp00PartStateSlotMap` implements the verified index transform, slot permutation and state-record address. Its test covers each routing-code branch, all 32 entries and malformed-table rejection. The ROM audit `tools/qs300_h8_part_state_slot_audit.py` fingerprints the routine/table and verifies all nine indexed references to `0x38C88`.
+
+**Interpretation boundary:** the machine-level index transform and slot address are verified. The public QS300 meaning of input `R0H` and routing bytes `0x02/0x03/0x04` remains unassigned until their caller/source structure is traced.
+
 ## Pool usage audit
 
 All 23 pages were parsed:

@@ -13,6 +13,7 @@ add_library(qs300_core STATIC
     src/swp00_wave_directory.cpp
     src/swp00_note_record_map.cpp
     src/swp00_map_page_selector.cpp
+    src/swp00_part_state_slot_map.cpp
     src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
     src/swp00_voice_blocks.cpp
@@ -81,6 +82,9 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_swp00_map_page_selector_test tests/qs300_swp00_map_page_selector_test.cpp)
     target_link_libraries(qs300_swp00_map_page_selector_test PRIVATE qs300_core)
     add_test(NAME qs300_swp00_map_page_selector_test COMMAND qs300_swp00_map_page_selector_test)
+    add_executable(qs300_swp00_part_state_slot_map_test tests/qs300_swp00_part_state_slot_map_test.cpp)
+    target_link_libraries(qs300_swp00_part_state_slot_map_test PRIVATE qs300_core)
+    add_test(NAME qs300_swp00_part_state_slot_map_test COMMAND qs300_swp00_part_state_slot_map_test)
 endif()
 
 if(QS300_BUILD_JUCE_PLUGIN)
