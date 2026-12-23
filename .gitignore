@@ -24,3 +24,7 @@ qs300-roms/
 *.ic11
 *.ic24
 t6963c_0101.bin
+
+# Rust research-tool build outputs
+/target/
+/tools/qs300-h8-disasm/target/
