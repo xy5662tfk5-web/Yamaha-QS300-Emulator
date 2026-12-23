@@ -11,7 +11,7 @@
 namespace {
 #define REQUIRE(condition) do { \
     if (!(condition)) { \
-        std::fprintf(stderr, "H8 effect-send test failed at line %d\\n", __LINE__); \
+        std::fprintf(stderr, "H8 effect-send test failed at line %d\n", __LINE__); \
         return EXIT_FAILURE; \
     } \
 } while (false)
