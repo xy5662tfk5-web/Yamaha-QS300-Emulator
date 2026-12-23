@@ -58,7 +58,19 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 - Element-count distribution: 2 voices with one Element, 23 with two, 40 with three and 63 with four. The compact ROM record is not the fixed 381-byte MIDI bulk-dump format; disabled Element blocks are omitted internally.
 - Factory preset 1, CrystaLake, is a 302-byte record at `0x64094`: Elements 1–3 enabled, Wave Numbers 215/227/227, all keys 0–127 and velocities 1–127. The Yamaha Wave List names these `Ow Digi 21` and `Lw Pad 2`; its Variation Type `06 00` is Delay L,R. The detailed parameter field map and raw Element bytes are in [docs/qs300-factory-voice-rom-layout.md](docs/qs300-factory-voice-rom-layout.md).
 - Reproduce with `python3 tools/qs300_factory_voice_rom_audit.py /path/to/qs300.zip`. The parser and layout report are read-only; raw ROMs remain outside Git.
-- This closes factory Voice record extraction, not factory playback. The AWM2 runtime still uses the independent community/reference zone catalog. Wave Number-to-descriptor/key/root selection, firmware conversion into the RAM shadow/SWP00, and audible comparison remain open.
+- This closes factory Voice record extraction, not factory playback. Factory Wave Number-to-descriptor/key-zone selection is now resolved in a separate C++ Wave directory and crosswalk audit. The audible renderer still uses the independent community/reference zone catalog; Address Offset, root pitch, firmware conversion into the RAM shadow/SWP00 and audible comparison remain open.
+
+## Factory Wave Number → AWM2 descriptor resolver (2026-12-23)
+
+- Added C++ `Swp00WaveDirectory` reading the normalized SubCPU ROM pointer table at `0x43E98` (247 big-endian pointer entries) and the 1,141 16-byte descriptor records beginning at `0x3F748`.
+- All 246 Wave Number groups are non-empty, pointer-aligned and monotonic. Every group has exactly one final `0xFF` terminal key marker and a continuous MIDI 0–127 key map without gaps or overlaps.
+- Descriptor fields independently parsed: samples-before-loop (BE16), loop sample count (BE24), loop anchor (BE24), format/control byte and MIDI key low/high. Bytes 0–3 and byte 13 remain raw/opaque.
+- The SWP00 start/data-address formula calculated from loop anchor, pre-loop count and format/control matches all 1,141 entries in the independent `qs300-samples.psv` catalog (1,141/1,141), including PCM16/PCM12/PCM8/compressed8 mode rules.
+- Full factory Voice expansion: 128 Preset Voices, 420 enabled Elements, 118 distinct Wave Numbers used, 2,222 factory Element × descriptor intersections, zero missing groups and zero key-coverage gaps.
+- 52 of 420 factory Elements have non-zero Address Offset values. They are preserved raw and not applied pending H8 firmware conversion evidence.
+- CrystaLake is now resolved exactly: Element 1 / WN215 → descriptors 1002–1007 across key ranges 0–41, 42–53, 54–77, 78–95, 96–101 and 102–127; Elements 2–3 / WN227 → descriptors 1065–1068 across 0–80, 81–101, 102–108 and 109–127.
+- Added `tools/qs300_factory_voice_awm2_crosswalk.py`, `docs/qs300-factory-voice-awm2-crosswalk.md`, C++ `Swp00WaveDirectory` and regression test, plus `qs300_factory_voice_probe` CLI accepting ROM directory, factory slot, MIDI note and velocity.
+- This resolves WN/key-zone selection only. It does not yet establish factory root pitch, non-zero Address Offset application, pitch-word conversion, AEG/FEG/PEG register conversion, normal-playback caller reachability or an audible factory voice render.
 
 ## Q3V full-bank layout and partial C++ reader (2026-12-22)
 
@@ -108,7 +120,11 @@ The MEG unit test selects all four Variation branches using dry-unity and zero-w
 
 ## Remaining work, in priority order
 
-1. Decode the Q3V slot-to-Element-pool mapping. The 32-KiB structural reader now parses 128 Common records and 280 Element-pool records, but the opaque 16-byte extension and 3-byte trailer mapping is still unresolved. Validate the completed importer against corresponding 381-byte SysEx dumps; use the 736 distinct payloads as regression fixtures.
+1. Decode the non-zero factory Element Address Offset field for the 52 affected Elements and trace its effect on the selected AWM2 descriptor/sample address.
+2. Recover factory root pitch, element note scaling and the complete H8 pitch-word conversion/caller path from the Element/Part data into RAM shadow 0x611FC0.
+3. Connect the exact factory Wave Number/key-zone resolver to the AWM2 runtime and replace provisional 16-byte element control profiles with H8-derived pitch, envelope, filter, LFO, level/pan and effect-send register writes.
+4. Render CrystaLake dry at multiple notes and compare with a physical QS300 or trusted hardware recording before claiming factory playback fidelity.
+5. Recover full MEG runtime coefficients and the 24-part sequencer/pattern model after factory dry playback is deterministic.
 2. Trace factory Wave Numbers 215 and 227 through the AWM2 descriptor directory to the exact sample descriptors, note/root-key selection and descriptor address-offset handling; do not import community key-zone assignments as factory truth.
 3. Trace the normal factory Note On/Program Change path from the selected 128-entry voice record through element selection, key/velocity rules, RAM-shadow population and the verified SWP00 parameter writer.
 4. Port the recovered factory Voice/Element conversion into the existing renderer, replacing provisional 16-byte per-zone control profiles; validate one-note CrystaLake first, then all factory presets.
