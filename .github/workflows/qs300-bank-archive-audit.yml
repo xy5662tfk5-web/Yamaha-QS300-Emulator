@@ -9,6 +9,7 @@ on:
       - "tools/qs300_sysex_bank_audit.py"
       - "tools/qs300_native_disk_file_audit.py"
       - "tools/qs300_q3v_reverse_audit.py"
+      - "tools/qs300_factory_voice_awm2_crosswalk.py"
       - "tools/qs300_q3v_inspect.cpp"
       - "src/q3v_bank_image.cpp"
       - "include/qs300/q3v_bank_image.hpp"
@@ -39,6 +40,9 @@ jobs:
         run: |
           python3 -m py_compile tools/qs300_q3v_reverse_audit.py
           python3 tools/qs300_q3v_reverse_audit.py --root . --output reports/qs300_q3v_reverse_audit.json
+      - name: Syntax-check factory Voice AWM2 crosswalk audit
+        run: |
+          python3 -m py_compile tools/qs300_factory_voice_awm2_crosswalk.py
       - name: Stage native Q3V files for binary analysis
         run: |
           python3 - <<'PY'
