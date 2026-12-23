@@ -290,6 +290,17 @@ int main() {
         resolver.resolve(129U, 60U, 100U, note_plan, error))
         return EXIT_FAILURE;
 
+    {
+        qs300::FactoryVoiceElementPlan pitch_source{};
+        pitch_source.descriptor.raw[1] = 60U;
+        pitch_source.descriptor.raw[2] = 0xF6U;
+        pitch_source.element.detune_cents = 7;
+        if (pitch_source.sample_root_key() != 60U ||
+            pitch_source.sample_fine_tune_cents() != -10 ||
+            pitch_source.pitch_cents_from_sample_root(72U) != 1197)
+            return EXIT_FAILURE;
+    }
+
     // Corrupting the first record terminator must make the whole bank reject.
     auto malformed = sub_cpu;
     malformed[kSubVoiceTable + 0x3DU + 3U * 0x50U] = 1U;
