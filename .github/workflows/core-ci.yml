@@ -26,5 +26,12 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
+      - name: Diagnose core regression test
+        run: |
+          set +e
+          ./build/qs300_core_test
+          status=$?
+          echo "qs300_core_test exit code: $status"
+          exit 0
       - name: Test
         run: ctest --test-dir build --output-on-failure
