@@ -54,3 +54,16 @@ This is therefore a verified **sample-record-to-shadow data path**, not yet a fa
 python3 tools/qs300_h8_sample_descriptor_shadow_audit.py /path/to/qs300.zip
 
 The tool is read-only; it does not write, export or include ROM bytes in the repository.
+
+
+## Note-index to sample-record pool lookup (2026-12-23)
+
+A further H8 layer has now been identified upstream of this copy routine. At SubCPU PC `0x09F52–0x09F72`, the firmware:
+1. loads lookup-map base `0x3E048` and 30-byte record-pool base `0x3B6EA`;
+2. reads an 8-bit index from `ER6+0x6F` and doubles it;
+3. fetches a big-endian 16-bit byte offset from a selected 128-entry map page;
+4. adds the offset to `0x3B6EA` and stores the pointer at RAM `0x6115CA`.
+
+The map region holds 23 pages. Across them, 1,359 entries are non-empty; every non-empty offset is 30-byte aligned, and all 353 records are referenced. The actual page-selector computation is not decoded yet, so page IDs are not labelled as Programs or Elements. See [docs/qs300-h8-note-record-lookup.md](qs300-h8-note-record-lookup.md).
+
+The 30-byte record pool feeds the already-verified copy block at `0x0B21E`. That block reads offsets `+0x13/+0x14/+0x16/+0x18/+0x1A` and transfers the results to the AWM2 RAM shadow. This makes the note-index-to-record-pointer edge concrete; it still does not identify the full upstream factory Voice/Element/velocity selection.
