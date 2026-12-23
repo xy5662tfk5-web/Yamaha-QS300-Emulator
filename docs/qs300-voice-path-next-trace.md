@@ -36,11 +36,24 @@ The current RAM-shadow audit fingerprints two candidate code windows:
 
 The aligned direct-call and 32-bit-pointer scans do not find direct references to either window start. This is not proof that the routines are unreachable: they may be entered indirectly, through a containing function, or at an interior address. The source structures have not been identified as factory voice/element records.
 
+## H8 map-page selector input traced (2026-12-23)
+
+The dynamic page selector is now connected to a concrete caller and its input fields:
+
+- The routine at `0x06916` is called by the relative `BSR.W` at `0x06F8E`.
+- The caller supplies a 16-bit pair: `R0H = R2L` and `R0L = [ER6+3]`.
+- The upstream setup at `0x06E2A` copies the routine's incoming `R0L` to `R2L); at `0x06E2C`, `ER6` is loaded from RAM pointer `0x611558`.
+- Inside the selector, `R5H` indexes a state record at `0x60C5AE + R5H*0x120`; `R5L` is the table index from `[ER6+3]`.
+- Global mode byte `0x60FDC0` selects the table path. Mode 1 uses A if state-record byte +1 is `0x7F`, B if byte +2 is zero, or the fixed page-20 default otherwise. All other modes use the primary selector table `0x39A02`.
+- The selected byte is a direct map-page number, stored at `0x61165A`; the page base is `0x3E048 + selector*0x100`, stored at `0x61165C`.
+
+This closes the H8-level provenance of the table index, not its semantic identity. The byte at `[0x611558]+3` and the routine parameter have not been proven to be a Program, Voice, Element, or MIDI-note value. This selector index is distinct from the later note-index byte `[ER6+0x6F]` used to read one of 128 entries inside the chosen page.
+
 ## Required next reverse-engineering steps
 
 1. Disassemble and classify every read/write of 0x611FA8..0x611FC3, preserving instruction boundaries and caller context rather than relying only on aligned opcode scans.
 2. Trace the ER6 and ER7 provenance at both candidate windows backwards to the routine that selects the source structure.
-3. Resolve the indirect-dispatch table entries and the selected bank/slot path for normal MIDI note-on and program selection.
+3. Trace the source structure at RAM pointer `0x611558`, especially field `+3), and the input parameter passed to routine `0x06E26`; connect them to the factory Voice/Element and Program Change path without assuming that the field is a MIDI note.
 4. Identify where key number and velocity select an element/zone, and record the exact source fields that become the shadow bytes.
 5. Trace the writer's ER0 setup backwards to establish channel index, channel stride and any channel allocation decision.
 6. Validate the recovered chain against an independent MAME execution trace or hardware capture before translating the result into production renderer code.

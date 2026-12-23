@@ -36,81 +36,72 @@ The verified SubCPU H8 code at `0x09F52..0x09F78` performs:
 
 This proves that the lookup index byte is used to select one of 128 entries in a map page, and that the selected 16-bit table value is a byte offset into the 30-byte record pool.
 
-The code at `0x09F52` uses page 0. Other firmware paths calculate a different map-page base by adding a computed offset to `0x3E048`. The selector that chooses a particular page for a given factory Voice/Element/velocity state is not decoded yet. Therefore the implementation API exposes the page number as an opaque selector; it does not label page numbers as programs or elements.
+The code at `0x09F52` uses page 0. A separate selector path now explains dynamic pages 0–21 and derives its index from `[ER6+3]`; however, the Program/Voice/Element-level meaning of that field is still unresolved. The implementation therefore keeps the source byte opaque rather than labelling it as a program or element number.
 
 ## H8 map-page selector and page-base calculation
 
-A second H8 routine in the same SubCPU ROM shows how one family of execution paths selects a map page and constructs the dynamic map base. The code window `0x0691E..0x069CF` has SHA-1 `4ca7205ad63983ff2dc5353562198d9780a24fdb`.
+The H8 selector is now traced from its caller through the three lookup tables and into the dynamic map-page base. The selector routine begins at `0x06916`; its relevant code window `0x0691E..0x069CF` has SHA-1 `4ca7205ad63983ff2dc5353562198d9780a24fdb`.
 
-Three adjacent 128-byte ROM tables participate:
+### Input provenance
 
-| Table | ROM offset | Values found | Observed role |
-|---|---:|---|---|
-| Class dispatch | `0x39A02` | 0–9 | Intermediate class/index lookup; not a map-page ID table |
-| Selector table A | `0x39A82` | 10–17, 21 | Candidate selector bytes written to RAM `0x61165A` |
-| Selector table B | `0x39B02` | 18–20 | Candidate selector bytes written to RAM `0x61165A` |
+The verified path is:
 
-Non-default entries are sparse:
-- Class table: indices 8→1, 16→2, 24→3, 25→4, 32→5, 40→6, 48→7, 56→9, 127→8; all other entries are 0.
-- Selector table A: index 1→21, 8→11, 16→12, 24→13, 25→14, 32→15, 40→16, 48→17; all other entries are 10.
-- Selector table B: index 0→18, index 1→19; all other entries are 20.
+| PC | Operation | Meaning established by the code |
+|---:|---|---|
+| `0x06E2A` | `MOV.B R0L,R2L` | Preserve the routine's incoming low-byte parameter |
+| `0x06E2C` | `MOV.L @0x00611558,ER6` | Load the structure pointer from SubCPU RAM |
+| `0x06F88` | `MOV.B R2L,R0H` | Put the incoming parameter in the high byte of the selector pair |
+| `0x06F8A` | `MOV.B @(0x0003,ER6),R0L` | Read the table index from structure field `ER6+3` |
+| `0x06F8E` | `BSR.W 0x06916` | Call the page-selector routine |
+| `0x0691A` | `MOV.W R0,R5` | Preserve the input pair in R5 |
 
-H8 instructions read the class table at `0x693C`, selector table A at `0x6954`, selector table B at `0x6972`, and a fixed final byte at `0x6984`. The resulting selector values are stored in RAM `0x61165A` at PCs `0x695E`, `0x697C` and `0x698C`. The table reads are verified; the upstream state/selector logic and what the indices represent are not yet fully decoded.
+The selector table index is **R5L**, copied from `R0L`, which came from byte `[ER6+3]`. The high byte **R5H** is used separately to locate a state record at:
 
-At PC `0x69B2`, the routine loads the selector from RAM `0x61165A` into R3. The verified instruction sequence at `0x69B8..0x69C7` then:
-1. sets R3 high word to `0x0080`;
-2. uses `MULXU.W` to multiply the selector's low word by `0x0080`;
-3. sign-extends the 16-bit result and shifts it left once;
+```
+state_record = 0x60C5AE + R5H * 0x120
+```
+
+The routine reads the global mode byte at RAM `0x60FDC0` and, for alternate mode, tests state-record bytes at offsets `+1` and `+2`. The exact machine-level fields and address arithmetic are verified. Their higher-level identity as Program, Voice, Element, channel, or another QS300 object is **not** assigned yet.
+
+### Exact table-selection branches
+
+The three 128-byte tables are direct sources of page numbers:
+
+| Table | ROM offset | Page values | Firmware branch |
+|---|---:|---:|---|
+| Primary page selector (historically called class dispatch) | `0x39A02` | 0–9 | Used when global mode is not 1 |
+| Selector table A | `0x39A82` | 10–17 and 21 | Global mode 1 and state-record byte `+1 == 0x7F` |
+| Selector table B | `0x39B02` | 18–20 | Global mode 1, byte `+1 != 0x7F`, and byte `+2 == 0` |
+| Selector B default byte | `0x39B81` | 20 | Global mode 1 and byte `+1 != 0x7F`, byte `+2 != 0` |
+
+The primary table's values 0–9 are not an intermediate class code: the H8 code stores its selected byte directly to RAM `0x61165A`, exactly like the outputs of tables A and B. The global-mode comparisons at `0x69A4` route mode 0, mode 2, and all other non-1 values through the primary table. Only mode 1 uses the alternate A/B/default branch.
+
+Sparse table entries:
+- Primary table `0x39A02`: indices 8→1, 16→2, 24→3, 25→4, 32→5, 40→6, 48→7, 56→9, 127→8; all other entries are 0.
+- Selector A `0x39A82`: index 1→21, 8→11, 16→12, 24→13, 25→14, 32→15, 40→16, 48→17; all other entries are 10.
+- Selector B `0x39B02`: index 0→18, index 1→19; all other entries are 20. The fixed default at `0x39B81` equals `tableB[127]`, also page 20.
+
+### Dynamic page-base calculation
+
+At PC `0x69B2`, the routine loads the selected page number from RAM `0x61165A`. The verified sequence at `0x69B8..0x69C7`:
+
+1. loads `0x0080` into E3;
+2. multiplies the selector by `0x0080`;
+3. sign-extends the result and shifts it left once;
 4. adds `0x3E048`;
-5. stores the resulting page base to RAM `0x61165C` at PC `0x69CA`.
+5. stores the full page-base pointer at RAM `0x61165C` (store instruction at `0x69C8`).
 
-The resulting formula is:
-
-```
-map_page_base = 0x3E048 + selector * 0x100
-```
-
-The pointer at `0x61165C` is subsequently read at PCs `0x6A66`, `0x6B32` and `0x6DCA`, confirming that the calculated map base is reused. Selector values observed in tables A/B are 10–21, which are in range for the 23-page map. This does **not** prove that those tables are the only paths to all map pages: page 0 is also used by a separate routine with a fixed base, and the origins of pages 1–9 and 22 remain to be traced.
-
-Reproduction: `python3 tools/qs300_h8_map_page_selector_audit.py /path/to/qs300.zip`. The read-only audit verifies the ROM fingerprint, code-window SHA-1, each 128-byte table hash, instruction bytes, selector value ranges and the page-base calculation. It does not attach semantic labels such as Program, Voice or Element to the table indices.
-
-## Selector tables and dynamic map-page base
-
-The SubCPU ROM has a second H8 path that prepares a dynamic note-record-map page pointer. The code window `0x0691E..0x069CF` has SHA-1 `4ca7205ad63983ff2dc5353562198d9780a24fdb`.
-
-Three adjacent 128-byte tables are read by this routine:
-
-| Table | ROM offset | Values and observed shape |
-|---|---:|---|
-| Intermediate class dispatch | `0x39A02` | values 0–9; 119 entries are 0, with sparse values 1–9 |
-| Selector table A | `0x39A82` | values 10–17 and 21; 120 entries are 10 |
-| Selector table B | `0x39B02` | values 18–20; 126 entries are 20 |
-
-Specific non-default entries:
-- `0x39A02`: index 8→1, 16→2, 24→3, 25→4, 32→5, 40→6, 48→7, 56→9, 127→8.
-- `0x39A82`: index 1→21, 8→11, 16→12, 24→13, 25→14, 32→15, 40→16, 48→17.
-- `0x39B02`: index 0→18 and index 1→19; all remaining entries are 20.
-
-Verified ROM reads:
-- PC `0x693C` reads from `0x39A02 + ER3` into R2L.
-- PC `0x6954` reads from `0x39A82 + ER3` into R2L.
-- PC `0x6972` reads from `0x39B02 + ER3` into R2L.
-- PC `0x6984` reads the fixed byte at `0x39B81`, which is 20.
-- The resulting selector is extended and written to RAM `0x61165A` at PCs `0x695E`, `0x697C` and `0x698C`.
-
-At PC `0x69B2`, the H8 loads the selector from RAM `0x61165A`. The instruction sequence at `0x69B8..0x69C7` sets the high half of ER3 to `0x0080`, multiplies the low half by `0x0080`, sign-extends the result, shifts left once, and adds `0x3E048`. PC `0x69CA` stores the computed page-base address in RAM `0x61165C`. In other words:
+Therefore:
 
 ```
 map_page_base = 0x3E048 + selector * 0x100
 ```
 
-The computed pointer at `0x61165C` is read again at PCs `0x6A66`, `0x6B32` and `0x6DCA`, confirming it is used as a dynamic lookup-map base.
+The pointer at `0x61165C` is subsequently read at PCs `0x6A66`, `0x6B32` and `0x6DCA`. Across the three selector tables, pages 0–21 are produced; page 22 is not produced by these tables and still needs its own path traced. Page 20 at `0x3F448` is empty, matching the firmware's explicit fallback value 20.
 
-Selector table B is noteworthy: its common value is 20 (126 of 128 entries), and map page 20 at `0x3F448` is completely empty. This is consistent with a default/no-record path, but the table's complete branch semantics are not yet proven. The observed selector tables produce page IDs 10–21; they do not explain all pages 0–9 and 22. The intermediate class table has values 0–9, but its semantic owner and relationship to the two selector tables are still unresolved.
+The C++ `Swp00MapPageSelectorTables::resolve()` now implements these exact global-mode and state-flag branches and returns both the selected page number and its base address. It does not attach Program/Voice/Element labels to the input field.
 
-The new C++ `Swp00MapPageSelectorTables` reads all three tables, validates the H8 instruction signatures and exposes the selector values without assigning Program/Voice/Element names. It also provides the verified `map_page_base(selector)` address calculation for selectors 0–22. It does not choose which table/branch applies to a particular voice.
-
-Reproduce the ROM audit with `python3 tools/qs300_h8_map_page_selector_audit.py /path/to/qs300.zip`.
+Reproduction: `python3 tools/qs300_h8_map_page_selector_audit.py /path/to/qs300.zip`. The ROM audit verifies the ROM fingerprint, table hashes, H8 caller and branch instruction bytes, relative BSR target, all output ranges and the page-base calculation.
 
 ## Pool usage audit
 
@@ -157,7 +148,7 @@ Pages 0–6 have identical occupancy envelopes but their actual table entries ar
 ./build/qs300_note_record_probe /path/to/qs300-roms 0 60
 ```
 
-The command prints the resolved pool index/address and raw 30-byte record. The map-page selector remains opaque.
+The command prints the resolved pool index/address and raw 30-byte record. The H8-derived map-page branch is implemented; the semantic meaning of the source byte `[ER6+3]` remains opaque.
 
 ## Still open
 

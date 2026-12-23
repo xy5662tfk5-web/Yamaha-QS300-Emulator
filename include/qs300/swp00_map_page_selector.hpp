@@ -19,9 +19,30 @@ struct Swp00MapPageSelectorSummary {
     std::uint8_t selector_b_max{};
 };
 
-// Read-only view of the three 128-byte lookup tables used by the H8 selector
-// routine at 0x0691E..0x069CF. The tables are exposed independently because
-// the firmware's upstream branch/index semantics are not fully reconstructed.
+enum class Swp00MapPageSelectorSource : std::uint8_t {
+    PrimaryTable,
+    SelectorTableA,
+    SelectorTableB,
+    SelectorTableBDefault
+};
+
+// Inputs observed at H8 selector entry 0x06916. lookup_index is read from
+// [ER6+3]; the state flags are bytes +1/+2 in a per-indexed state record.
+struct Swp00MapPageSelectorContext {
+    std::uint8_t lookup_index{};
+    std::uint8_t global_mode{};
+    std::uint8_t state_flag_1{};
+    std::uint8_t state_flag_2{};
+};
+
+struct Swp00MapPageSelection {
+    std::uint8_t selector{};
+    std::uint32_t page_base{};
+    Swp00MapPageSelectorSource source{Swp00MapPageSelectorSource::PrimaryTable};
+};
+
+// Read-only view of the three 128-byte page-selector tables used by the H8
+// routine at 0x06916..0x069CF. resolve() implements the verified branch rules.
 class Swp00MapPageSelectorTables final {
 public:
     static constexpr std::size_t kRomBytes = 0x80000;
@@ -34,6 +55,13 @@ public:
     static constexpr std::uint32_t kMapPageBytes = 0x100;
     static constexpr std::uint32_t kSelectorRamAddress = 0x61165A;
     static constexpr std::uint32_t kMapBaseRamAddress = 0x61165C;
+    static constexpr std::uint32_t kGlobalModeRamAddress = 0x60FDC0;
+    static constexpr std::uint32_t kPartStateBase = 0x60C5AE;
+    static constexpr std::uint32_t kPartStateStride = 0x120;
+    static constexpr std::uint32_t kInputStructurePointerRamAddress = 0x611558;
+    static constexpr std::size_t kLookupIndexFieldOffset = 3;
+    static constexpr std::uint8_t kAlternateSelectorMode = 1;
+    static constexpr std::uint8_t kSelectorBDefaultIndex = 127;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& sub_cpu,
@@ -43,9 +71,13 @@ public:
     bool ready() const noexcept { return m_ready; }
     const Swp00MapPageSelectorSummary& summary() const noexcept { return m_summary; }
 
-    std::uint8_t class_value(std::uint8_t index) const noexcept {
+    std::uint8_t primary_selector(std::uint8_t index) const noexcept {
         return static_cast<std::size_t>(index) < kTableBytes
             ? m_class_table[index] : 0xFFU;
+    }
+    // Compatibility accessor retained for existing bank-inspection tools.
+    std::uint8_t class_value(std::uint8_t index) const noexcept {
+        return primary_selector(index);
     }
     std::uint8_t selector_a(std::uint8_t index) const noexcept {
         return static_cast<std::size_t>(index) < kTableBytes
@@ -66,6 +98,10 @@ public:
         return m_selector_b;
     }
 
+    bool resolve(const Swp00MapPageSelectorContext& context,
+                 Swp00MapPageSelection& selection) const noexcept;
+
+    static std::uint32_t part_state_address(std::uint8_t state_index) noexcept;
     static bool map_page_base(std::uint8_t selector,
                               std::uint32_t& address) noexcept;
 

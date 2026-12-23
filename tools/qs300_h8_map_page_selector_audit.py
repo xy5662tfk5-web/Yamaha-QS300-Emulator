@@ -24,7 +24,7 @@ TABLES = {
     "class_dispatch": {
         "offset": 0x39A02,
         "sha256": "fda4daf0fc37e11385e2bb6e4278a0f45e9456007777d8cbe17163ea3cc95938",
-        "purpose": "intermediate class/index lookup; values are 0..9, not map-page numbers",
+        "purpose": "primary page-selector table for global modes other than 1; values 0..9 are direct page numbers",
     },
     "page_selector_a": {
         "offset": 0x39A82,
@@ -47,7 +47,7 @@ EXPECTED_CODE = {
     0x697C: bytes.fromhex("6B A2 00 61 16 5A"),
     0x698C: bytes.fromhex("6B A3 00 61 16 5A"),
     0x69B2: bytes.fromhex("6B 23 00 61 16 5A"),
-    0x69CA: bytes.fromhex("6B A3 00 61 16 5C"),
+    0x69C8: bytes.fromhex("01 00 6B A3 00 61 16 5C"),
     0x6A66: bytes.fromhex("6B 23 00 61 16 5C"),
     0x6B32: bytes.fromhex("6B 23 00 61 16 5C"),
     0x6DCA: bytes.fromhex("6B 23 00 61 16 5C"),
@@ -55,6 +55,16 @@ EXPECTED_CODE = {
 PAGE_BASE_SEQUENCE = bytes.fromhex(
     "79 0B 00 80 52 B3 17 F3 10 33 7A 13 00 03 E0 48"
 )
+CONTROL_FLOW_CODE = {
+    0x6916: bytes.fromhex("5E 02 A3 EC 0D 05 0C 5B"),
+    0x6946: bytes.fromhex("6E 6B 00 01 AB 7F 46 18"),
+    0x6966: bytes.fromhex("6E 6B 00 02 46 18"),
+    0x69A4: bytes.fromhex("AB 00 47 8E AB 01 47 9A AB 02 47 86 40 E2"),
+    0x6E2A: bytes.fromhex("0C 8A 01 00 6B 26 00 61 15 58"),
+    0x6F88: bytes.fromhex("0C A0 6E 68 00 03 5C 00 F9 84"),
+}
+CALL_PC = 0x6F8E
+CALL_TARGET = 0x6916
 
 def load_rom(path: pathlib.Path) -> tuple[bytes, bytes]:
     with zipfile.ZipFile(path) as archive:
@@ -132,17 +142,45 @@ def main() -> int:
             "matches": True,
         })
 
+    control_flow_checks = []
+    for pc, expected in CONTROL_FLOW_CODE.items():
+        observed = rom[pc:pc + len(expected)]
+        if observed != expected:
+            raise ValueError(f"H8 selector control-flow mismatch at 0x{pc:05X}")
+        control_flow_checks.append({
+            "pc": f"0x{pc:05X}",
+            "bytes_hex": observed.hex(),
+            "matches": True,
+        })
+
+    call_bytes = rom[CALL_PC:CALL_PC + 4]
+    if call_bytes[:2] != bytes.fromhex("5C 00"):
+        raise ValueError("H8 selector caller is not the expected BSR.W")
+    call_displacement = int.from_bytes(call_bytes[2:4], "big", signed=True)
+    call_target = (CALL_PC + 4 + call_displacement) & 0xFFFFFF
+    if call_target != CALL_TARGET:
+        raise ValueError(
+            f"H8 selector caller at 0x{CALL_PC:05X} targets 0x{call_target:06X}, "
+            f"expected 0x{CALL_TARGET:06X}"
+        )
+
     page_base_pc = 0x69B8
     page_base_observed = rom[page_base_pc:page_base_pc + len(PAGE_BASE_SEQUENCE)]
     if page_base_observed != PAGE_BASE_SEQUENCE:
         raise ValueError("H8 selector-to-map-page base calculation mismatch")
 
-    selector_values = (
-        set(rom[TABLES["page_selector_a"]["offset"]:
-                TABLES["page_selector_a"]["offset"] + 128]) |
-        set(rom[TABLES["page_selector_b"]["offset"]:
-                TABLES["page_selector_b"]["offset"] + 128])
-    )
+    primary_selectors = set(rom[TABLES["class_dispatch"]["offset"]:
+                                  TABLES["class_dispatch"]["offset"] + 128])
+    selector_a_values = set(rom[TABLES["page_selector_a"]["offset"]:
+                                 TABLES["page_selector_a"]["offset"] + 128])
+    selector_b_values = set(rom[TABLES["page_selector_b"]["offset"]:
+                                 TABLES["page_selector_b"]["offset"] + 128])
+    selector_values = primary_selectors | selector_a_values | selector_b_values
+    default_selector = rom[0x39B81]
+    if default_selector != rom[TABLES["page_selector_b"]["offset"] + 127]:
+        raise ValueError("H8 fixed alternate-mode selector differs from table B[127]")
+    if default_selector != 20:
+        raise ValueError(f"unexpected fixed alternate-mode default page: {default_selector}")
     invalid_selectors = sorted(v for v in selector_values if v >= MAP_PAGES)
     if invalid_selectors:
         raise ValueError(f"page selector outside 0..{MAP_PAGES - 1}: {invalid_selectors}")
@@ -161,6 +199,29 @@ def main() -> int:
             "length": len(code),
             "sha1": code_sha1,
             "instruction_checks": code_checks,
+            "control_flow_checks": control_flow_checks,
+        },
+        "selector_control_flow": {
+            "caller_pc": f"0x{CALL_PC:05X}",
+            "caller_bytes_hex": call_bytes.hex(),
+            "bsr_target": f"0x{call_target:05X}",
+            "selector_entry_pc": f"0x{CALL_TARGET:05X}",
+            "input_pair": {
+                "R0H": "R2L copied from the incoming parameter at 0x06E2A",
+                "R0L": "byte [ER6+0x03], with ER6 loaded from RAM 0x611558 at 0x06E2C",
+            },
+            "register_roles": {
+                "R5H": "state-record index; state record base = 0x60C5AE + R5H*0x120",
+                "R5L": "lookup index copied from R0L; indexes all three 128-byte tables",
+            },
+            "global_mode_byte": f"0x{0x60FDC0:08X}",
+            "mode_rules": [
+                "global mode 1: if state-record byte +1 is 0x7F, use table A at 0x39A82",
+                "global mode 1: otherwise, if state-record byte +2 is zero, use table B at 0x39B02",
+                "global mode 1: otherwise use fixed ROM byte 0x39B81, equal to table B[127] = page 20",
+                "all global modes other than 1: use primary page-selector table at 0x39A02",
+            ],
+            "selected_page_ram": f"0x{SELECTOR_RAM:08X}",
         },
         "selector_tables": table_reports,
         "page_base_calculation": {
@@ -169,8 +230,8 @@ def main() -> int:
             "sequence_pc": f"0x{page_base_pc:05X}",
             "sequence_hex": page_base_observed.hex(),
             "operations": [
-                "MOV.W #0x0080,R3H",
-                "MULXU.W R3H,ER3 (low16 selector × 0x0080)",
+                "MOV.W #0x0080,E3",
+                "MULXU.W E3,ER3 (selector × 0x0080)",
                 "EXTS.L ER3",
                 "SHLL.L ER3 (×2, therefore selector × 0x0100)",
                 f"ADD.L #0x{MAP_BASE:08X},ER3",
@@ -182,26 +243,31 @@ def main() -> int:
             "selector_values_in_range": True,
         },
         "summary": {
-            "intermediate_class_values": table_reports["class_dispatch"]["unique_values"],
-            "page_selector_values_observed": sorted(selector_values),
+            "primary_page_selector_values": sorted(primary_selectors),
+            "alternate_page_selector_values": sorted(selector_a_values | selector_b_values),
+            "all_page_selector_values_observed": sorted(selector_values),
             "selector_table_a_entries": sum(
                 table_reports["page_selector_a"]["value_counts"].values()
             ),
             "selector_table_b_entries": sum(
                 table_reports["page_selector_b"]["value_counts"].values()
             ),
+            "page_selector_branch_logic_verified": True,
             "page_base_calculation_verified": True,
-            "source_index_and_semantic_owner_unresolved": True,
+            "table_index_field_provenance_verified": "ER6+0x03",
+            "semantic_identity_of_input_parameter_and_field_unresolved": True,
+            "page_22_not_generated_by_these_tables": 22 not in selector_values,
         },
         "interpretation_boundary": (
-            "The ROM contains a 128-byte intermediate class table at 0x39A02 and two "
-            "128-byte selector tables at 0x39A82 and 0x39B02. H8 code reads these tables "
-            "and stores observed selector bytes to RAM 0x61165A. Another verified sequence "
-            "converts the selector to a 256-byte page-base offset and stores the resulting "
-            "map address at RAM 0x61165C. This proves the address calculation and observed "
-            "table values, but not which Program, Voice, Element or other state supplies "
-            "the index used to access the tables. It also does not claim that selectors "
-            "10..21 are the only ways to reach all 23 pages."
+            "The three tables are direct page-selector sources: 0x39A02 supplies pages "
+            "0..9 for every global mode other than 1; mode 1 selects table A, table B, or "
+            "the fixed page-20 default using two bytes in a per-state record. The caller "
+            "loads the table index from [ER6+3], where ER6 comes from RAM pointer 0x611558. "
+            "The upper byte of the input pair selects a state record at 0x60C5AE + index*0x120. "
+            "The selected page is written to RAM 0x61165A and converted to a 256-byte page "
+            "base at RAM 0x61165C. The machine-level source field is known, but its "
+            "higher-level identity as Program, Voice, Element or another field remains "
+            "unresolved. The three tables generate pages 0..21; page 22 has another path."
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
