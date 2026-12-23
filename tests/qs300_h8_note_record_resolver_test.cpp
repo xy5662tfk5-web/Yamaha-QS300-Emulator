@@ -187,9 +187,9 @@ int main() {
             static_cast<std::uint32_t>(product) << 1U);
         return static_cast<std::uint8_t>(shifted >> 8U);
     };
-    REQUIRE(send_output.reverb_curve_index == index_for(17U, 96U));
-    REQUIRE(send_output.chorus_curve_index == index_for(29U, 88U));
-    REQUIRE(send_output.variation_curve_index == index_for(41U, 104U));
+    REQUIRE(send_output.reverb_curve_index == index_for(71U, 96U));
+    REQUIRE(send_output.chorus_curve_index == index_for(82U, 88U));
+    REQUIRE(send_output.variation_curve_index == index_for(93U, 104U));
 
     // When H8 chooses a different per-key RAM object, do not replace it
     // with the primary ROM sample record.
