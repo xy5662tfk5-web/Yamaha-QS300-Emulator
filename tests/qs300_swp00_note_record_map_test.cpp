@@ -64,7 +64,9 @@ int main() {
         return EXIT_FAILURE;
     if (!map.lookup(22U, 127U, index) || index >= 353U)
         return EXIT_FAILURE;
-    if (map.select(23U, 0U) != nullptr)
+    if (map.select(23U, 0U) != nullptr ||
+        map.select(0U, 128U) != nullptr ||
+        map.lookup(0U, 128U, index))
         return EXIT_FAILURE;
 
     auto malformed = rom;
