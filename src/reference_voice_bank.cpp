@@ -1,4 +1,5 @@
 #include "qs300/reference_voice_bank.hpp"
+#include "qs300/swp00_h8_pitch.hpp"
 
 #include "qs300/bundle.hpp"
 #include "qs300/crc32.hpp"
@@ -670,6 +671,11 @@ std::uint16_t ReferenceVoiceRenderer::transpose_pitch_word_from_firmware(
     return static_cast<std::uint16_t>((exponent_bits << 12U) | normalized_mantissa);
 }
 
+ReferenceVoiceRenderer::ReferenceVoiceRenderer() noexcept {
+    m_pitch_bend_sensitivity.fill(2U);
+    m_pitch_wheel.fill(0x2000U);
+}
+
 ReferenceVoiceRenderer::VoiceSlot& ReferenceVoiceRenderer::allocate_slot() noexcept {
     for (auto& slot : m_slots) {
         if (!slot.runtime.active())
@@ -689,7 +695,7 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
                                              std::uint8_t key,
                                              std::uint8_t velocity,
                                              double sample_rate) noexcept {
-    if (!m_bank.ready() || velocity == 0U)
+    if (!m_bank.ready() || velocity == 0U || midi_channel >= 16U)
         return 0;
 
     std::array<const ReferenceVoiceZone*, 4> matches{};
@@ -721,7 +727,11 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
         const auto cents = note_cents +
                            static_cast<double>(zone->fine_tune_cents) +
                            rate_cents;
-        stream.pitch = transpose_pitch_word_from_firmware(zone->root_pitch_word, cents);
+        const auto bend_cents = swp00_h8_pitch_bend_cents(
+            swp00_h8_pitch_bend_sensitivity_code(m_pitch_bend_sensitivity[midi_channel]),
+            m_pitch_wheel[midi_channel]);
+        stream.pitch = transpose_pitch_word_from_firmware(
+            zone->root_pitch_word, cents + static_cast<double>(bend_cents));
         stream.format = sample_info->format_control;
 
         const auto registers = apply_control_overrides(
@@ -731,11 +741,45 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
         slot.age = ++m_age_counter;
         slot.midi_channel = midi_channel;
         slot.midi_note = key;
+        slot.base_pitch_word = zone->root_pitch_word;
+        slot.base_cents = cents;
         slot.key_down = true;
         slot.sustain_held = false;
         ++started;
     }
     return started;
+}
+
+void ReferenceVoiceRenderer::set_pitch_bend(std::uint8_t midi_channel,
+                                                   std::uint16_t value) noexcept {
+    if (midi_channel >= m_pitch_wheel.size())
+        return;
+    m_pitch_wheel[midi_channel] = static_cast<std::uint16_t>(
+        value > 0x3FFFU ? 0x3FFFU : value);
+    update_channel_pitch_bend(midi_channel);
+}
+
+void ReferenceVoiceRenderer::set_pitch_bend_sensitivity(
+    std::uint8_t midi_channel, std::uint8_t semitones) noexcept {
+    if (midi_channel >= m_pitch_bend_sensitivity.size())
+        return;
+    m_pitch_bend_sensitivity[midi_channel] =
+        static_cast<std::uint8_t>(std::min<unsigned>(semitones, 24U));
+    update_channel_pitch_bend(midi_channel);
+}
+
+void ReferenceVoiceRenderer::update_channel_pitch_bend(
+    std::uint8_t midi_channel) noexcept {
+    const auto bend_cents = static_cast<double>(swp00_h8_pitch_bend_cents(
+        swp00_h8_pitch_bend_sensitivity_code(m_pitch_bend_sensitivity[midi_channel]),
+        m_pitch_wheel[midi_channel]));
+    for (auto& slot : m_slots) {
+        if (!slot.runtime.active() || slot.midi_channel != midi_channel)
+            continue;
+        const auto pitch = transpose_pitch_word_from_firmware(
+            slot.base_pitch_word, slot.base_cents + bend_cents);
+        slot.runtime.set_pitch(pitch);
+    }
 }
 
 void ReferenceVoiceRenderer::note_off(std::uint8_t midi_channel,
@@ -857,6 +901,8 @@ void ReferenceVoiceRenderer::reset() noexcept {
         slot.runtime.trigger_release();
     m_slots = {};
     m_sustain.fill(false);
+    m_pitch_bend_sensitivity.fill(2U);
+    m_pitch_wheel.fill(0x2000U);
     m_meg.reset();
     m_sample_counter = 0;
     m_age_counter = 0;
