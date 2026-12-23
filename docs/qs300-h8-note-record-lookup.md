@@ -103,28 +103,46 @@ The C++ `Swp00MapPageSelectorTables::resolve()` now implements these exact globa
 
 Reproduction: `python3 tools/qs300_h8_map_page_selector_audit.py /path/to/qs300.zip`. The ROM audit verifies the ROM fingerprint, table hashes, H8 caller and branch instruction bytes, relative BSR target, all output ranges and the page-base calculation.
 
-## H8 part-state slot permutation
+## H8 MIDI channel → part-state slot routing
 
-The caller-side transformation that creates the state-record pointer at RAM `0x611558` is verified at normalized SubCPU ROM `0x24A0..0x24F7` (88 bytes, SHA-1 `3bb616ddd627596a3812ab58dfd12f151f93953f`).
+The H8 routine at normalized SubCPU ROM `0x24A0..0x24F7` (88 bytes, SHA-1 `3bb616ddd627596a3812ab58dfd12f151f93953f`) maps the low nibble of a MIDI status byte into one of 32 internal part-state slots.
 
-The routine reads a routing byte from RAM `0x611132`, copies it to `0x611F03`, and transforms incoming `R0H`:
+### Input provenance
 
-| Routing byte | H8 transformation of `R0H` |
+The queue reader at `0x23F6..` advances the ring-buffer read index in RAM `0x61112C` and reads bytes from queue base `0x611132`:
+
+| PC | Destination | Role |
+|---:|---|---|
+| `0x241A` | R0L | MIDI status byte |
+| `0x2448` | R0H | first MIDI data byte |
+| `0x2482` | R1L | optional second MIDI data byte |
+| `0x249E` | R4L | separate routing tag after the MIDI bytes |
+
+At `0x24AC`, the firmware executes `MOV.B R0L,R6H` and `AND.B #0x0F,R6H`. Thus the input index is the MIDI status low nibble: **the MIDI channel nibble**, not R0H and not the data byte.
+
+### Routing-tag transform
+
+The additional byte read into R4L at `0x249E` is separate from the MIDI status/data. It controls the exact slot transform:
+
+| Routing tag | Index used for table lookup |
 |---|---|
-| `0x02` | `(R0H & 0x0F) + 0x10` |
-| `0x04` | `(R0H & 0x0F) + 0x10` |
-| `0x03` | force `0x1F` |
-| any other value | `R0H & 0x0F` |
+| `0x02` or `0x04` | `(MIDI status & 0x0F) + 0x10` |
+| `0x03` | `0x1F` |
+| any other value | `MIDI status & 0x0F` |
 
-The transformed value indexes a 32-byte permutation table at ROM `0x38C88`. Its SHA-256 is `a7e4912f7d5fb20b8857cccb42147e799bee57f7e8d6c93ede1353ee5020a06f`. Inputs 0–9 rotate to slots 1–9,0; inputs 10–31 map to themselves. It contains every slot 0–31 exactly once.
+The firmware stores the tag in RAM `0x611F03`. Its broader meaning is still under investigation; do not label it as a MIDI status, Program or Voice field.
 
-The selected slot is written to RAM `0x611561). The firmware multiplies that slot by `0x120`, adds state-record base `0x60C5AE), and stores the record pointer in RAM `0x611558`. The transformed input is also stored at byte `state_record + 0x10D`.
+### Forward and reverse slot permutations
 
-A neighbouring 32-byte table at `0x38CA8` is the exact inverse permutation. Its values are independently validated, but its caller at `0x10270` still needs a separate semantic trace.
+The forward 32-byte table at `0x38C88` has SHA-256 `a7e4912f7d5fb20b8857cccb42147e799bee57f7e8d6c93ede1353ee5020a06f`. It maps channel/normalized indexes 0–9 to slots 1–9,0; indexes 10–31 map to themselves.
 
-The C++ `Swp00PartStateSlotMap` implements the verified index transform, slot permutation and state-record address. Its test covers each routing-code branch, all 32 entries and malformed-table rejection. The ROM audit `tools/qs300_h8_part_state_slot_audit.py` fingerprints the routine/table and verifies all nine indexed references to `0x38C88`.
+The reverse table at `0x38CA8` has SHA-256 `fd8e96569d47025e918c353ab61de35559a47fd5f15626a127c5150fef3c1e79` and is the exact inverse. The reverse routine at `0x10260..0x1027D` reads it at `0x10270` and writes the recovered index at state-record byte `+0x10D).
 
-**Interpretation boundary:** the machine-level index transform and slot address are verified. The public QS300 meaning of input `R0H` and routing bytes `0x02/0x03/0x04` remains unassigned until their caller/source structure is traced.
+The forward routine writes the selected slot to RAM `0x611561), calculates `0x60C5AE + slot × 0x120`, and stores that pointer in RAM `0x611558). It also stores the transformed pre-permutation index at state-record offset `+0x10D`.
+
+The C++ `Swp00PartStateSlotMap` now implements both directions. CTest covers MIDI status nibble extraction, all routing-tag branches, the two tables and malformed-table rejection. The ROM audit validates the H8 instructions, queue byte provenance and all forward/reverse table references.
+
+**Interpretation boundary:** the MIDI channel nibble is now identified. The additional routing tag's purpose and the way this part state feeds factory Voice/Element selection remain unresolved.
 
 ## Pool usage audit
 
