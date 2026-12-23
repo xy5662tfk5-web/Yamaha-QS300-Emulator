@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <iostream>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,8 @@ void fill_indices(std::vector<std::uint8_t>& rom, std::size_t address,
         rom[address + i] = static_cast<std::uint8_t>(first + i);
 }
 }
+
+#define FAIL_TEST() do { std::cerr << "MEG loader test failed at line " << __LINE__ << "\\n"; FAIL_TEST(); } while (false)
 
 int main() {
     std::vector<std::uint8_t> rom(0x80000U, 0U);
