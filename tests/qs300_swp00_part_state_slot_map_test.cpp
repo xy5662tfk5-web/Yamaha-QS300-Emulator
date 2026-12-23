@@ -30,10 +30,10 @@ int main(){
  if(!map.resolve(0x95U,3U,s)||s.normalized_index!=31U||s.slot_index!=31U)return EXIT_FAILURE;
  if(!map.resolve(0x97U,0x7FU,s)||s.normalized_index!=7U||s.slot_index!=8U)return EXIT_FAILURE;
  std::uint8_t channel=0xFFU;
- if(!map.reverse_channel_nibble(1U,channel)||channel!=0U)return EXIT_FAILURE;
- if(!map.reverse_channel_nibble(0U,channel)||channel!=9U)return EXIT_FAILURE;
- if(!map.reverse_channel_nibble(16U,channel)||channel!=16U)return EXIT_FAILURE;
- if(map.reverse_channel_nibble(32U,channel))return EXIT_FAILURE;
+ if(!map.reverse_normalized_index(1U,channel)||channel!=0U)return EXIT_FAILURE;
+ if(!map.reverse_normalized_index(0U,channel)||channel!=9U)return EXIT_FAILURE;
+ if(!map.reverse_normalized_index(16U,channel)||channel!=16U)return EXIT_FAILURE;
+ if(map.reverse_normalized_index(32U,channel))return EXIT_FAILURE;
  auto bad=rom;bad[0x38C88U+31U]=30U;qs300::Swp00PartStateSlotMap badMap;
  if(badMap.load_normalized_subcpu(bad,error)||badMap.ready())return EXIT_FAILURE;
  auto badCode=rom;badCode[0x24ACU]^=1U;qs300::Swp00PartStateSlotMap badCodeMap;

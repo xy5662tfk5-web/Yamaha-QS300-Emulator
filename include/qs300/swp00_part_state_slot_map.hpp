@@ -32,7 +32,7 @@ public:
  const std::array<std::uint8_t,kTableEntries>& reverse_table() const noexcept { return m_reverse_table; }
  bool resolve(std::uint8_t midi_status,std::uint8_t routing_tag,
               Swp00PartStateSlotSelection& selection) const noexcept;
- bool reverse_channel_nibble(std::uint8_t slot_index,
+ bool reverse_normalized_index(std::uint8_t slot_index,
                              std::uint8_t& channel_nibble) const noexcept;
  static std::uint32_t state_address(std::uint8_t slot_index) noexcept;
 private:

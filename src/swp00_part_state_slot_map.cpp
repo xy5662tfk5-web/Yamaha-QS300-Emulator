@@ -64,7 +64,7 @@ bool Swp00PartStateSlotMap::resolve(std::uint8_t midi_status,std::uint8_t routin
  selection.normalized_index=normalized;selection.slot_index=slot;
  selection.state_address=state_address(slot);return true;
 }
-bool Swp00PartStateSlotMap::reverse_channel_nibble(std::uint8_t slot_index,std::uint8_t& channel_nibble) const noexcept{
+bool Swp00PartStateSlotMap::reverse_normalized_index(std::uint8_t slot_index,std::uint8_t& channel_nibble) const noexcept{
  if(!m_ready||static_cast<std::size_t>(slot_index)>=kTableEntries)return false;
  channel_nibble=m_reverse_table[slot_index];return true;
 }
