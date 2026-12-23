@@ -1,4 +1,5 @@
 #include "qs300/swp00_h8_note_record_resolver.hpp"
+#include "qs300/swp00_h8_effect_send.hpp"
 
 #include <array>
 #include <cstddef>
@@ -84,6 +85,9 @@ int main() {
     REQUIRE(result.secondary_record_address == 0x123400U + (60U - 13U) * 16U);
     REQUIRE(result.selected_record_has_extended_metadata);
     REQUIRE(result.selected_record_metadata_index == 7U);
+    REQUIRE(result.record_reverb_send == 17U);
+    REQUIRE(result.record_chorus_send == 29U);
+    REQUIRE(result.record_variation_send == 41U);
 
     // Exact H8 velocity boundaries: offset below/above center and clamps.
     REQUIRE(qs300::Swp00H8NoteRecordResolver::adjust_velocity(100U,127U,0U) == 70U);
@@ -98,7 +102,9 @@ int main() {
     REQUIRE(result.secondary_pointer_kind ==
         qs300::Swp00H8RecordPointerKind::FixedRecordAt2198);
     REQUIRE(result.secondary_record_address == 0x2198U);
+    REQUIRE(!result.effect_send_source_is_primary_record);
     REQUIRE(result.effect_send_uses_primary_record);
+    REQUIRE(result.effect_send_source_is_primary_record);
 
     // Mode 0 + PartState+7 == 1 aliases 6115B6 to the primary record.
     input.global_mode = 0U;
@@ -107,6 +113,7 @@ int main() {
     REQUIRE(result.secondary_pointer_kind ==
         qs300::Swp00H8RecordPointerKind::PrimaryNoteMapRecord);
     REQUIRE(result.secondary_record_address == result.primary_record_address);
+    REQUIRE(result.effect_send_source_is_primary_record);
 
     // Mode 1, flag != 1, out-of-range key uses the fixed RAM fallback.
     input.global_mode = 1U;
@@ -114,6 +121,58 @@ int main() {
     input.alternate_key = 12U;
     REQUIRE(resolver.resolve(map, input, result));
     REQUIRE(result.secondary_record_address == 0x2198U);
+
+
+    // Compose the H8 map-selected record with the exact H8 wet-send LUT.
+    for (std::size_t i = 0; i < 128U; ++i) {
+        const auto attenuation = static_cast<std::uint8_t>(
+            255U - (i * 255U) / 127U);
+        rom[0x2E582U + i] = attenuation;
+        rom[0x2E602U + i] = attenuation;
+        rom[0x2F1C3U + i] = static_cast<std::uint8_t>((i * 3U) & 0x1FU);
+    }
+    qs300::Swp00NoteRecordMap send_map;
+    REQUIRE(send_map.load_normalized_subcpu(rom, error));
+    input.global_mode = 0U;
+    input.part_flag_7 = 1U; // 0x6115B6 aliases 0x6115CA.
+    input.alternate_key = 60U;
+    REQUIRE(resolver.resolve(send_map, input, result));
+    REQUIRE(result.effect_send_source_is_primary_record);
+
+    qs300::Swp00H8EffectSendCalculator send_calculator;
+    REQUIRE(send_calculator.load_normalized_subcpu(rom, error));
+    qs300::Swp00H8EffectSendInput send_context{};
+    send_context.dry_attenuation_index = 20U;
+    send_context.reverb_scale = 96U;
+    send_context.chorus_scale = 88U;
+    send_context.variation_scale = 104U;
+    send_context.variation_correction_index = 7U;
+    send_context.object_mode = 1U;
+    send_context.global_mode_selector = 0U;
+    send_context.global_send_mode = 0U;
+    qs300::Swp00H8EffectSendOutput send_output{};
+    REQUIRE(send_calculator.calculate_from_primary_record(
+        send_context, result, send_output, error));
+    const auto index_for = [](std::uint8_t send, std::uint8_t scale) {
+        const auto product = static_cast<std::uint16_t>(
+            static_cast<std::uint16_t>(send) * static_cast<std::uint16_t>(scale));
+        const auto shifted = static_cast<std::uint16_t>(
+            static_cast<std::uint32_t>(product) << 1U);
+        return static_cast<std::uint8_t>(shifted >> 8U);
+    };
+    REQUIRE(send_output.reverb_curve_index == index_for(17U, 96U));
+    REQUIRE(send_output.chorus_curve_index == index_for(29U, 88U));
+    REQUIRE(send_output.variation_curve_index == index_for(41U, 104U));
+
+    // When H8 chooses a different per-key RAM object, do not replace it
+    // with the primary ROM sample record.
+    input.global_mode = 0U;
+    input.part_flag_7 = 0U;
+    REQUIRE(resolver.resolve(send_map, input, result));
+    REQUIRE(!result.effect_send_source_is_primary_record);
+    REQUIRE(!send_calculator.calculate_from_primary_record(
+        send_context, result, send_output, error));
+    REQUIRE(!error.empty());
 
     // A 0xFFFF page/key entry is a no-record event, not a fabricated address.
     put_be16(rom, qs300::Swp00NoteRecordMap::kMapBase +
