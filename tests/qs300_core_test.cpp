@@ -32,14 +32,14 @@ int main() {
             qs300::swp00_to_pcm16(-denominator) != -32768 ||
             qs300::swp00_to_pcm16(denominator / 2) != 16384 ||
             qs300::swp00_to_pcm16(-denominator / 2) != -16384)
-            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false); } while (false);
     }
     {
         if (qs300::swp00_h8_pitch_bend_sensitivity_code(0U) != 0x40U ||
             qs300::swp00_h8_pitch_bend_sensitivity_code(2U) != 0x42U ||
             qs300::swp00_h8_pitch_bend_sensitivity_code(24U) != 0x58U ||
             qs300::swp00_h8_pitch_bend_sensitivity_code(127U) != 0x58U)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         const auto range2 = qs300::swp00_h8_pitch_bend_sensitivity_code(2U);
         if (qs300::swp00_h8_pitch_bend_cents(range2, 0x0000U) != -200 ||
             qs300::swp00_h8_pitch_bend_cents(range2, 0x2000U) != 0 ||
@@ -52,11 +52,11 @@ int main() {
                 qs300::swp00_h8_pitch_bend_sensitivity_code(24U), 0x3FFFU) != 2400 ||
             qs300::swp00_h8_pitch_bend_cents(
                 qs300::swp00_h8_pitch_bend_sensitivity_code(0U), 0x3FFFU) != 0)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
 
-    if (qs300::crc32(std::string_view("123456789")) != 0xCBF43926U) return EXIT_FAILURE;
-    if (qs300::hex32(0x4261C0BCU) != "0x4261C0BC") return EXIT_FAILURE;
+    if (qs300::crc32(std::string_view("123456789")) != 0xCBF43926U) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
+    if (qs300::hex32(0x4261C0BCU) != "0x4261C0BC") do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
     {
         const std::array<std::uint8_t, 16> baseProfile{
@@ -66,7 +66,7 @@ int main() {
         const auto neutral = qs300::ReferenceVoiceRenderer::apply_control_overrides(
             baseProfile, 127U, 111U, 0U);
         if (neutral != baseProfile)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         const auto extreme = qs300::ReferenceVoiceRenderer::apply_control_overrides(
             baseProfile, 0U, 127U, 127U);
         if (extreme[0] != 0x00U || extreme[1] != 0x00U ||
@@ -74,7 +74,7 @@ int main() {
             qs300::ReferenceVoiceRenderer::release_speed_register(0U) != 0xFFU ||
             qs300::ReferenceVoiceRenderer::release_speed_register(64U) != 0xEFU ||
             qs300::ReferenceVoiceRenderer::release_speed_register(127U) != 0xE0U)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
 
     {
@@ -96,7 +96,7 @@ int main() {
                 0x23E7BEU, 0x7EFEU, 0x242786U, 16328U, 0xCEU, waveBytes) ||
             qs300::swp00_sample_address_matches(
                 0x23E7BFU, 0x7EFEU, 0x242786U, 16328U, 0xCEU, 0x100000U))
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
 
     {
@@ -122,14 +122,14 @@ int main() {
             firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 700.0) != 0x15FEU ||
             firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, 1200.0) != 0x1800U ||
             firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, -1200.0) != 0xF800U)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         auto invalidPitchRom = normalizedSubCpu;
         invalidPitchRom[pitchTableAddress + 200U] ^= 0x01U;
         qs300::ReferenceVoiceRenderer invalidPitchRenderer;
         if (invalidPitchRenderer.load_firmware_pitch_curve(invalidPitchRom, pitchError) ||
             invalidPitchRenderer.firmware_pitch_curve_ready() || pitchError.empty())
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
 
     {
@@ -137,37 +137,37 @@ int main() {
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 1200.0) != 0x1800U ||
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, -1200.0) != 0xF800U ||
             qs300::ReferenceVoiceRenderer::transpose_pitch_word(0x0800U, 700.0) != 0x15FEU)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         qs300::ReferenceVoiceRenderer renderer;
         std::string error;
         const auto missing = std::filesystem::temp_directory_path() /
                              "qs300-runtime-bundle-that-does-not-exist";
         if (renderer.load_bundle(missing, error) || error.empty() || renderer.bundle_ready())
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
 
     {
         qs300::Swp00MegRegisterFile meg;
         std::uint8_t byte=0;
         std::uint16_t word=0;
-        if(!meg.write_byte(0x180,0x12)||!meg.write_byte(0x181,0x34))return EXIT_FAILURE;
-        if(!meg.read_byte(0x180,byte)||byte!=0x12||!meg.read_byte(0x181,byte)||byte!=0x34)return EXIT_FAILURE;
-        if(!meg.read_offset_word(0,word)||word!=0x1234)return EXIT_FAILURE;
+        if(!meg.write_byte(0x180,0x12)||!meg.write_byte(0x181,0x34))do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
+        if(!meg.read_byte(0x180,byte)||byte!=0x12||!meg.read_byte(0x181,byte)||byte!=0x34)do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
+        if(!meg.read_offset_word(0,word)||word!=0x1234)do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         if(!meg.write_byte(0x1FE,0xAB)||!meg.write_byte(0x1FF,0xCD)||
-           !meg.read_offset_word(63,word)||word!=0xABCD)return EXIT_FAILURE;
+           !meg.read_offset_word(63,word)||word!=0xABCD)do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         if(!meg.write_byte(0x200,0x56)||!meg.write_byte(0x201,0x78)||
-           !meg.read_constant_word(0,word)||word!=0x5678)return EXIT_FAILURE;
+           !meg.read_constant_word(0,word)||word!=0x5678)do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         if(!meg.write_byte(0x37E,0x9A)||!meg.write_byte(0x37F,0xBC)||
-           !meg.read_constant_word(191,word)||word!=0x9ABC)return EXIT_FAILURE;
+           !meg.read_constant_word(191,word)||word!=0x9ABC)do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         if(!meg.write_byte(0x004,0xC2)||meg.meg_control()!=0xC2||
-           !meg.read_byte(0x004,byte)||byte!=0xC2)return EXIT_FAILURE;
+           !meg.read_byte(0x004,byte)||byte!=0xC2)do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         if(meg.write_byte(0x17F,0xFF)||meg.write_byte(0x380,0xFF)||
-           meg.read_byte(0x17F,byte)||meg.read_byte(0x380,byte))return EXIT_FAILURE;
-        if(meg.read_offset_word(64,word)||meg.read_constant_word(192,word))return EXIT_FAILURE;
+           meg.read_byte(0x17F,byte)||meg.read_byte(0x380,byte))do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
+        if(meg.read_offset_word(64,word)||meg.read_constant_word(192,word))do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         meg.reset();
         if(!meg.read_offset_word(0,word)||word!=0||
-           !meg.read_constant_word(0,word)||word!=0||meg.meg_control()!=0)return EXIT_FAILURE;
+           !meg.read_constant_word(0,word)||word!=0||meg.meg_control()!=0)do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
 
     {
@@ -186,15 +186,15 @@ int main() {
         auto output = processor.process(input);
         if (processor.configured() || output.left != input.dry_left ||
             output.right != input.dry_right)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         qs300::Swp00MegRegisterFile registers;
         if (!processor.load_registers(registers) || !processor.configured() ||
             processor.control() != registers.meg_control())
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         output = processor.process(input);
         if (output.left != 0 || output.right != 0)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         // With unity dry coefficients and zero effect coefficients, the
         // configured DSP path preserves dry audio without adding wet buses.
@@ -202,7 +202,7 @@ int main() {
             !registers.write_byte(0x37DU, 0x80U) ||
             !registers.write_byte(0x202U, 0x00U) ||
             !registers.write_byte(0x203U, 0x80U))
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         // Run all four Variation selectors through the live MEG processing
         // branch. Zeroed wet coefficients make output deterministic while
@@ -213,11 +213,11 @@ int main() {
         for (const auto mode : variation_modes) {
             if (!registers.write_byte(0x004U, mode) ||
                 !processor.load_registers(registers))
-                return EXIT_FAILURE;
+                do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
             output = processor.process(input);
             if (output.left != input.dry_left || output.right != input.dry_right ||
                 processor.control() != mode)
-                return EXIT_FAILURE;
+                do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         }
 
         // The SWP00 MEG output path clamps to signed 18-bit values after
@@ -227,14 +227,14 @@ int main() {
         hot.dry_right = -0x900000;
         output = processor.process(hot);
         if (output.left != 0x1FFFF * 64 || output.right != -0x20000 * 64)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         processor.reset();
         if (processor.configured())
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         output = processor.process(input);
         if (output.left != input.dry_left || output.right != input.dry_right)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
 
     {
@@ -252,57 +252,57 @@ int main() {
         stream.key_on();
         if (!stream.next(rom.data(), rom.size()) ||
             stream.sample_position() != 1)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         stream.set_pitch(0x1800U);
         if (!stream.next(rom.data(), rom.size()) ||
             stream.sample_position() != 3)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         const std::vector<std::uint8_t> rom{0,0,0x80,0x7F,0,0};
         qs300::Swp00StreamConfig cfg; cfg.loop_anchor_address=2; cfg.format=0x80;
         qs300::Swp00SampleStream stream(cfg); stream.key_on();
         const auto sample=stream.next(rom.data(),rom.size());
-        if (!sample || sample.sample != static_cast<std::int16_t>(-32768)) return EXIT_FAILURE;
+        if (!sample || sample.sample != static_cast<std::int16_t>(-32768)) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         const std::vector<std::uint8_t> rom{0x80,0x7F,0,0};
         qs300::Swp00StreamConfig cfg; cfg.format=0x80; cfg.initial_phase=0x2000;
         qs300::Swp00SampleStream stream(cfg); stream.key_on();
         const auto sample=stream.next(rom.data(),rom.size());
-        if (!sample || sample.sample!=-128) return EXIT_FAILURE;
+        if (!sample || sample.sample!=-128) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         const std::vector<std::uint8_t> rom{0x12,0x34,0x56,0x78,0x9A,0xBC,0,0};
         qs300::Swp00StreamConfig cfg; cfg.format=0x40;
         qs300::Swp00SampleStream stream(cfg); stream.key_on();
         const auto sample=stream.next(rom.data(),rom.size());
-        if (!sample || sample.sample!=0x4120) return EXIT_FAILURE;
+        if (!sample || sample.sample!=0x4120) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         const std::vector<std::uint8_t> rom{0,0,0x1F,0x1F,0,0};
         qs300::Swp00StreamConfig cfg; cfg.loop_anchor_address=1; cfg.format=0xC0; cfg.loop_samples=10; cfg.pitch=0x0800;
         qs300::Swp00SampleStream stream(cfg); stream.key_on();
         const auto a=stream.next(rom.data(),rom.size()); const auto b=stream.next(rom.data(),rom.size());
-        if (!a || !b || a.sample!=0 || b.sample!=31) return EXIT_FAILURE;
+        if (!a || !b || a.sample!=0 || b.sample!=31) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         const std::vector<std::uint8_t> rom{0,0};
         qs300::Swp00StreamConfig cfg; cfg.loop_anchor_address=0x1000; cfg.format=0x80;
         qs300::Swp00SampleStream stream(cfg); stream.key_on();
         const auto sample=stream.next(rom.data(),rom.size());
-        if (sample || sample.fault!=qs300::Swp00StreamFault::AddressOutOfRange) return EXIT_FAILURE;
+        if (sample || sample.fault!=qs300::Swp00StreamFault::AddressOutOfRange) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     if(qs300::Swp00VoiceChannel::interpolation_step(0x78,0)!=31U ||
        qs300::Swp00VoiceChannel::interpolation_step(0,0)!=1U ||
-       qs300::Swp00VoiceChannel::interpolation_step(0,1)!=0U) return EXIT_FAILURE;
+       qs300::Swp00VoiceChannel::interpolation_step(0,1)!=0U) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     {
         qs300::Swp00VoiceChannel channel;
         const auto disabled=channel.advance_lfo();
-        if(disabled.amplitude!=0U||disabled.frequency!=0||disabled.filter!=0) return EXIT_FAILURE;
+        if(disabled.amplitude!=0U||disabled.frequency!=0||disabled.filter!=0) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         channel.write_register(0x23,0x1F); channel.write_register(0x24,0); channel.write_register(0x25,0x20);
         const auto enabled=channel.advance_lfo();
-        if(enabled.frequency!=-32) return EXIT_FAILURE;
+        if(enabled.frequency!=-32) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         qs300::Swp00VoiceChannel channel;
@@ -314,9 +314,9 @@ int main() {
             bus=channel.process_sample(1000,i,modulation);
         }
         if(bus.dry_left<=0||bus.dry_left!=bus.dry_right||bus.dry_left!=bus.reverb||
-           bus.dry_left!=bus.chorus_left||bus.dry_left!=bus.variation_right) return EXIT_FAILURE;
+           bus.dry_left!=bus.chorus_left||bus.dry_left!=bus.variation_right) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         channel.trigger_release();
-        if(!channel.active()) return EXIT_FAILURE;
+        if(!channel.active()) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         qs300::Swp00VoiceChannel timed;
@@ -332,7 +332,7 @@ int main() {
         const auto second=timed.process_sample(1000,1,{});
         // MAME timed mode outputs envelope attenuation 0 while the internal
         // time counter advances, so the second sample remains at unity gain.
-        if(second.dry_left!=64000) return EXIT_FAILURE;
+        if(second.dry_left!=64000) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         qs300::Swp00VoiceChannel sustained;
@@ -349,7 +349,7 @@ int main() {
             (void)sustained.process_sample(1000, i, modulation);
         }
         if (!sustained.active() || sustained.envelope_level() < 0x100U)
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         // SWP00 key-off writes decay speed with bit 7 set and target 0xFF.
         sustained.trigger_release(0xE0U);
@@ -358,7 +358,7 @@ int main() {
             (void)sustained.process_sample(1000, i, modulation);
         }
         if (sustained.active())
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         std::vector<std::uint8_t> rom(32U,0x40U);
@@ -368,11 +368,11 @@ int main() {
         qs300::Swp00VoiceRuntime voice; voice.configure(stream,regs); voice.key_on();
         for(std::uint32_t i=0;i<32U;++i) {
             const auto result=voice.next(rom.data(),rom.size(),i);
-            if(!result) return EXIT_FAILURE;
+            if(!result) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         }
-        if(!voice.active()) return EXIT_FAILURE;
+        if(!voice.active()) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         voice.clear();
-        if(voice.active()) return EXIT_FAILURE;
+        if(voice.active()) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         const std::vector<std::uint8_t> rom{0x40,0x40,0x40,0x40};
@@ -381,7 +381,7 @@ int main() {
         std::array<std::uint8_t,16> regs{}; regs[0]=0x27; regs[1]=0xFF; regs[4]=0x80;
         qs300::Swp00VoiceRuntime voice; voice.configure(stream,regs); voice.key_on();
         const auto result=voice.next(rom.data(),rom.size(),0);
-        if(!result||!result.stream_ended) return EXIT_FAILURE;
+        if(!result||!result.stream_ended) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         const std::vector<std::uint8_t> rom(16U,0x40U);
@@ -396,16 +396,16 @@ int main() {
         const auto first = voice.next(rom.data(), rom.size(), 0U);
         if (first || first.fault != qs300::Swp00StreamFault::AddressOutOfRange ||
             !voice.active())
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         for (std::uint32_t i = 1U; i < 10000U && voice.active(); ++i)
             (void)voice.next(rom.data(), rom.size(), i);
         if (voice.active())
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
 
         voice.clear();
         if (voice.active())
-            return EXIT_FAILURE;
+            do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     {
         const std::vector<std::uint8_t> rom(64U,0x40U);
@@ -413,12 +413,12 @@ int main() {
         stream.pitch=0x0800; stream.format=0x80;
         std::array<std::uint8_t,16> regs{}; regs[0]=0x27; regs[1]=0xFF; regs[4]=0x80;
         qs300::Swp00DeviceCore core;
-        if(core.configure_channel(qs300::kSwp00ChannelCount,stream,regs)||core.key_on(0)) return EXIT_FAILURE;
+        if(core.configure_channel(qs300::kSwp00ChannelCount,stream,regs)||core.key_on(0)) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         for(std::size_t c=0;c<qs300::kSwp00ChannelCount;++c)
-            if(!core.configure_channel(c,stream,regs)||!core.key_on(c)) return EXIT_FAILURE;
+            if(!core.configure_channel(c,stream,regs)||!core.key_on(c)) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
         const auto mixed=core.render_sample(rom.data(),rom.size(),0);
-        if(mixed.active_channels!=0xFFFFFFFFU||mixed.fault_channels!=0U) return EXIT_FAILURE;
-        if(!core.trigger_release(31U)||core.channel_active(qs300::kSwp00ChannelCount)) return EXIT_FAILURE;
+        if(mixed.active_channels!=0xFFFFFFFFU||mixed.fault_channels!=0U) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
+        if(!core.trigger_release(31U)||core.channel_active(qs300::kSwp00ChannelCount)) do { std::cerr << "qs300_core_test failure at line " << __LINE__ << '\n'; return EXIT_FAILURE; } while (false);
     }
     std::cout << "QS300 core, SWP00 sample-stream, AWM2, one-channel runtime and 32-channel core tests passed\n";
     return EXIT_SUCCESS;
