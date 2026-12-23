@@ -8,6 +8,7 @@
 #include "qs300/swp00_meg_processor.hpp"
 #include "qs300/reference_voice_bank.hpp"
 #include "qs300/swp00_output_scale.hpp"
+#include "qs300/swp00_h8_pitch.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -33,6 +34,27 @@ int main() {
             qs300::swp00_to_pcm16(-denominator / 2) != -16384)
             return EXIT_FAILURE;
     }
+    {
+        if (qs300::swp00_h8_pitch_bend_sensitivity_code(0U) != 0x40U ||
+            qs300::swp00_h8_pitch_bend_sensitivity_code(2U) != 0x42U ||
+            qs300::swp00_h8_pitch_bend_sensitivity_code(24U) != 0x58U ||
+            qs300::swp00_h8_pitch_bend_sensitivity_code(127U) != 0x58U)
+            return EXIT_FAILURE;
+        const auto range2 = qs300::swp00_h8_pitch_bend_sensitivity_code(2U);
+        if (qs300::swp00_h8_pitch_bend_cents(range2, 0x0000U) != -200 ||
+            qs300::swp00_h8_pitch_bend_cents(range2, 0x2000U) != 0 ||
+            qs300::swp00_h8_pitch_bend_cents(range2, 0x3FFDU) != 199 ||
+            qs300::swp00_h8_pitch_bend_cents(range2, 0x3FFEU) != 200 ||
+            qs300::swp00_h8_pitch_bend_cents(range2, 0x3FFFU) != 200 ||
+            qs300::swp00_h8_pitch_bend_cents(
+                qs300::swp00_h8_pitch_bend_sensitivity_code(24U), 0x0000U) != -2400 ||
+            qs300::swp00_h8_pitch_bend_cents(
+                qs300::swp00_h8_pitch_bend_sensitivity_code(24U), 0x3FFFU) != 2400 ||
+            qs300::swp00_h8_pitch_bend_cents(
+                qs300::swp00_h8_pitch_bend_sensitivity_code(0U), 0x3FFFU) != 0)
+            return EXIT_FAILURE;
+    }
+
     if (qs300::crc32(std::string_view("123456789")) != 0xCBF43926U) return EXIT_FAILURE;
     if (qs300::hex32(0x4261C0BCU) != "0x4261C0BC") return EXIT_FAILURE;
 
