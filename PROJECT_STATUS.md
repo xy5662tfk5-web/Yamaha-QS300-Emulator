@@ -184,3 +184,13 @@ Keep ROM dumps and private extracted tables outside the public repository.
 - C++ regression coverage verifies a three-element CrystaLake note (WN215 + WN227 + WN227), key-zone lookup and stream configuration.
 - Local validation against the supplied fingerprint-verified ROM scanned 48,867 factory Element/key combinations with no missing Wave Number descriptor; 118 distinct Wave Numbers are used across the 420 active factory Elements.
 - **Remaining before audible factory playback:** determine root pitch and its H8 conversion, apply non-zero Address Offset, derive the 16 AWM2 channel-register values from factory Element parameters and trace the normal-playback call/part allocation. This resolver is a data-selection bridge, not a factory audio renderer.
+
+## H8 MIDI pitch bend recovery and live renderer integration (2026-12-23)
+
+- Disassembled and traced the SubCPU pitch-bend receive path: PC 0x021C8 stores the 14-bit wheel at part-state +0x78 and calls the updater at 0x09A6E.
+- Confirmed the firmware uses part-state +0x23 (centered at 0x40), scales it by 0x0320, centers the wheel at 0x2000, normalizes the positive endpoint, and stores the signed high word of the 16×16 product at +0xC8.
+- Added the exact integer routine as swp00_h8_pitch_bend_cents(), plus the conversion from MIDI RPN 0/0 whole semitones to the centered part-state sensitivity byte.
+- Added live pitch setters to Swp00SampleStream and Swp00VoiceRuntime. ReferenceVoiceRenderer now remembers base pitch/cents per active slot and recalculates its pitch word on wheel or sensitivity changes without restarting the stream.
+- JUCE MIDI routing now handles Pitch Wheel, RPN MSB/LSB selection and RPN 0/0 Data Entry MSB. It initializes sensitivity to two semitones (QS300 part parameter default 0x42) and keeps the current sensitivity when controllers are reset.
+- C++ tests cover 0/2/24-semitone ranges, wheel endpoints, positive-endpoint normalization, and changing pitch while a sample stream is running.
+- This closes the pitch-bend correction component only. Factory note root pitch, other per-note pitch scaling, PEG/key scaling and the remaining AWM2 register setup remain open. The new bend path currently applies to the reference RuntimeBundle renderer, not a complete factory voice renderer.
