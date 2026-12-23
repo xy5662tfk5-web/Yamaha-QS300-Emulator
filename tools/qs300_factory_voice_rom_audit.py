@@ -61,7 +61,8 @@ def parse(archive_path):
                     "element_level": b[0x39], "pan": b[0x43],
                     "aeg_attack": b[0x47], "aeg_decay1": b[0x48],
                     "aeg_decay2": b[0x49], "aeg_release": b[0x4a],
-                    "address_offset": ((b[0x4d]&0x7f)<<7)|(b[0x4e]&0x7f)})
+                    "address_offset": ((b[0x4d]&0x7f)<<7)|(b[0x4e]&0x7f),
+                    "resonance_sensitivity": b[0x4f]-0x40})
                 ep += ELEMENT_SIZE
         records.append({"slot": i+1, "offset": f"{pos:#x}", "length": length,
             "name": name, "category": common[0x0a], "element_mask": mask,

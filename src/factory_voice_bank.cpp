@@ -138,6 +138,8 @@ bool FactoryVoiceBank::load_normalized_regions(
             element.aeg_decay2_rate = raw[0x49U];
             element.aeg_release_rate = raw[0x4AU];
             element.address_offset = decode_14bit(raw[0x4DU], raw[0x4EU]);
+            element.resonance_sensitivity =
+                static_cast<std::int16_t>(raw[0x4FU]) - 0x40;
             std::copy_n(raw, kElementBytes, element.raw.begin());
 
             if (element.note_low > element.note_high ||

@@ -69,6 +69,19 @@ int main() {
             element[0x43U] = (i == 0U) ? static_cast<std::uint8_t>(e * 7U) : 7U;
             element[0x47U] = (i == 0U && e > 0U) ? 22U : 46U;
             element[0x48U] = (i == 0U && e == 0U) ? 16U : 63U;
+            if (i == 0U && e == 0U) {
+                element[0x4DU] = 0x12U;
+                element[0x4EU] = 0x34U;
+                element[0x4FU] = 0x43U; // +3
+            } else if (i == 0U && e == 1U) {
+                element[0x4DU] = 0x7FU;
+                element[0x4EU] = 0x7FU; // maximum 14-bit offset
+                element[0x4FU] = 0x39U; // -7
+            } else if (i == 0U && e == 2U) {
+                element[0x4DU] = 0x00U;
+                element[0x4EU] = 0x7FU;
+                element[0x4FU] = 0x47U; // +7
+            }
             cursor += 0x50U;
         }
         sub_cpu[cursor++] = 0U;
@@ -101,13 +114,21 @@ int main() {
     if (voice->elements[0].number != 1U || voice->elements[0].wave_number != 215U ||
         voice->elements[0].note_low != 0U || voice->elements[0].note_high != 127U ||
         voice->elements[0].velocity_low != 1U || voice->elements[0].velocity_high != 127U ||
-        voice->elements[0].note_shift != 0 || voice->elements[0].detune_cents != 0)
+        voice->elements[0].note_shift != 0 || voice->elements[0].detune_cents != 0 ||
+        voice->elements[0].address_offset != 0x0934U ||
+        voice->elements[0].resonance_sensitivity != 3 ||
+        voice->elements[0].raw[0x4DU] != 0x12U ||
+        voice->elements[0].raw[0x4EU] != 0x34U)
         return EXIT_FAILURE;
     if (voice->elements[1].number != 2U || voice->elements[1].wave_number != 227U ||
-        voice->elements[1].note_shift != 15 || voice->elements[1].detune_cents != -5)
+        voice->elements[1].note_shift != 15 || voice->elements[1].detune_cents != -5 ||
+        voice->elements[1].address_offset != 0x3FFFU ||
+        voice->elements[1].resonance_sensitivity != -7)
         return EXIT_FAILURE;
     if (voice->elements[2].number != 3U || voice->elements[2].wave_number != 227U ||
-        voice->elements[2].note_shift != 15 || voice->elements[2].detune_cents != 7)
+        voice->elements[2].note_shift != 15 || voice->elements[2].detune_cents != 7 ||
+        voice->elements[2].address_offset != 0x007FU ||
+        voice->elements[2].resonance_sensitivity != 7)
         return EXIT_FAILURE;
     if (bank.voice(0U) != nullptr || bank.voice(129U) != nullptr) return EXIT_FAILURE;
 

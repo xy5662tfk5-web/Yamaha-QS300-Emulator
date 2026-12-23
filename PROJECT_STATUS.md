@@ -16,7 +16,7 @@ Date: 2026-12-22
 
 - C++17/CMake host-independent audio core and CI on Ubuntu plus Intel macOS.
 - RuntimeBundle structure, Wave ROM CRC, sample records and community/reference voice-zone parser.
-- `FactoryVoiceBank` C++ parser for all 128 firmware-resident Normal Voice records, preserving raw 61-byte Common and 80-byte Element blocks and decoding core fields. A separate CTest regression checks the exact table boundary, record terminators, CrystaLake Wave Numbers, key/velocity limits, transposition and detune.
+- `FactoryVoiceBank` C++ parser for all 128 firmware-resident Normal Voice records, preserving raw 61-byte Common and 80-byte Element blocks and decoding core fields, including 14-bit Element Address Offset and signed Resonance Sensitivity. A separate CTest regression checks the exact table boundary, record terminators, CrystaLake Wave Numbers, key/velocity limits, transposition and detune.
 - SWP00 sample streaming/decoding for PCM16, packed PCM12, PCM8 and compressed8 DPCM, with phase accumulation, pitch step, interpolation, looping and bounds checks.
 - Per-channel AWM2 envelope, low-pass filter, LFO, mixer and dry/reverb/chorus/variation send routing.
 - 32-slot dry AWM2 MIDI renderer, including up to four matching element zones per note, note-on/off, sustain, all-notes-off, all-sound-off and provisional voice stealing.
@@ -59,6 +59,14 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 - Factory preset 1, CrystaLake, is a 302-byte record at `0x64094`: Elements 1–3 enabled, Wave Numbers 215/227/227, all keys 0–127 and velocities 1–127. The Yamaha Wave List names these `Ow Digi 21` and `Lw Pad 2`; its Variation Type `06 00` is Delay L,R. The detailed parameter field map and raw Element bytes are in [docs/qs300-factory-voice-rom-layout.md](docs/qs300-factory-voice-rom-layout.md).
 - Reproduce with `python3 tools/qs300_factory_voice_rom_audit.py /path/to/qs300.zip`. The parser and layout report are read-only; raw ROMs remain outside Git.
 - This closes factory Voice record extraction, not factory playback. Factory Wave Number-to-descriptor/key-zone selection is now resolved in a separate C++ Wave directory and crosswalk audit. The audible renderer still uses the independent community/reference zone catalog; Address Offset, root pitch, firmware conversion into the RAM shadow/SWP00 and audible comparison remain open.
+
+### Yamaha Element parameter byte map cross-check (2026-12-23)
+
+- Compared the 80-byte Element offsets in the factory ROM parser with Yamaha's official QS300 MIDI Implementation table (Normal Voice Element, Table 2-4, printed pp. 51–52).
+- Confirmed the 14-bit Address Offset is bytes 0x4D–0x4E, with first byte bits 13..7 and second bits 6..0; byte 0x4F is a separate signed Resonance Sensitivity parameter (-7..+7, centered at 0x40).
+- The factory Element parser now exposes Resonance Sensitivity as a signed value and the ROM audit tool emits it. Tests cover a middle offset (0x0934), maximum offset (0x3FFF), low-byte-only offset (0x007F), and sensitivity endpoints.
+- Re-auditing 420 factory Elements: 52 have non-zero Address Offset; 368 are zero. Offsets span 0x004E..0x3FFF with 33 distinct non-zero values. Resonance Sensitivity spans -5..+7 in the supplied factory preset set.
+- This confirms data decoding and byte locations only. It does not claim Address Offset or Resonance Sensitivity has yet been converted to correct runtime SWP00 values.
 
 ## H8 note-index → 30-byte sample-record lookup (2026-12-23)
 

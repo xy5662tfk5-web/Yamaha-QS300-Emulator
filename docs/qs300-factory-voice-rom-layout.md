@@ -49,6 +49,31 @@ Selected element parameters:
 | AEG Decay 2 | 63 | 63 | 63 |
 | AEG Release | 20 | 17 | 17 |
 
+## Element byte map verified against Yamaha MIDI implementation table
+
+The 80-byte Element field positions used by the ROM parser match Yamaha's published "MIDI Parameter Change table (NORMAL VOICE ELEMENT)" (QS300 MIDI Data, printed pp. 51–52). In particular, Yamaha specifies:
+
+| Element byte | Parameter | Encoded meaning |
+|---:|---|---|
+| 0x00–0x01 | Wave Number | 14-bit, first byte bits 13..7, second bits 6..0 |
+| 0x02–0x05 | Note / Velocity Limits | low/high key and velocity |
+| 0x0F | Note Shift | -32..+32 semitones, center 0x40 |
+| 0x10 | Detune | -50..+50 cents, center 0x40 |
+| 0x21 | Filter Resonance | 0..63 |
+| 0x22 | Filter Velocity Sensitivity | 0..7 |
+| 0x23 | Filter Cutoff Frequency | 0..127 |
+| 0x39 | Element Level | 0..127 |
+| 0x43 | Pan | 0..15 |
+| 0x47–0x4A | AEG Attack / Decay1 / Decay2 / Release Rates | each 0..63 |
+| 0x4D–0x4E | Address Offset | 14-bit, 0..0x3FFF |
+| 0x4F | Resonance Sensitivity | -7..+7, centered at 0x40 |
+
+The parser now exposes `address_offset` as an unsigned 14-bit value and `resonance_sensitivity` as a signed value (`raw[0x4F] - 0x40`). The raw 80-byte Element block is still retained unchanged. A regression test exercises a nontrivial 14-bit value, the maximum `0x3FFF`, the low-byte-only value `0x007F`, and both sensitivity endpoints -7/+7.
+
+This validates the ROM byte decoding, not the firmware's later use of Address Offset or the conversion of Resonance Sensitivity into SWP00 filter writes. Those runtime transformations remain separate reverse-engineering tasks.
+
+Official reference: Yamaha QS300 Sound Lists and MIDI Data, Table 2-4, "MIDI Parameter Change table (NORMAL VOICE ELEMENT)", PDF page 52 (printed pp. 51–52): https://data.yamaha.com/files/download/other_assets/6/320956/QS300E2.pdf.
+
 ## Internal ROM format is not the MIDI bulk-dump byte layout
 
 Yamaha documents a fixed 381-byte bulk dump: 61-byte Common plus four 80-byte Element slots. The internal factory bank is compact: only enabled elements are stored, followed by a zero terminator. Thus CrystaLake occupies 302 bytes internally (61 + 3×80 + 1). Keep the ROM-native representation separate from any future exporter that expands it to the 381-byte MIDI format.

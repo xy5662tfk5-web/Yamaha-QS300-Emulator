@@ -30,7 +30,8 @@ struct FactoryVoiceElement {
     std::uint8_t aeg_decay1_rate{};
     std::uint8_t aeg_decay2_rate{};
     std::uint8_t aeg_release_rate{};
-    std::uint16_t address_offset{};
+    std::uint16_t address_offset{}; // 14-bit; raw Element bytes 0x4D..0x4E
+    std::int16_t resonance_sensitivity{}; // signed -7..+7; Element byte 0x4F
     std::array<std::uint8_t, 0x50> raw{};
 };
 
