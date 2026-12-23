@@ -23,7 +23,7 @@ void print_hex_word(std::uint32_t value, unsigned width) {
 }
 
 void usage() {
-    std::cerr << "Usage: qs300_factory_voice_probe <rom-directory> [voice-slot=1] [midi-note=60]\n";
+    std::cerr << "Usage: qs300_factory_voice_probe <rom-directory> [voice-slot=1] [midi-note=60] [velocity=100]\n";
 }
 }
 
@@ -77,7 +77,7 @@ int main(int argc, char** argv) {
 
     std::cout << "QS300 factory Voice " << static_cast<unsigned>(voice->slot)
               << ": " << voice->name << "\n";
-    std::cout << "  Note probe: " << note << "\n";
+    std::cout << "  Note / velocity probe: " << note << " / " << velocity << "\n";
     std::cout << "  Active Elements: " << voice->elements.size() << "\n";
     std::cout << "  Wave directory: " << waves.summary().wave_group_count
               << " Wave Numbers, " << waves.summary().descriptor_count
@@ -98,12 +98,9 @@ int main(int argc, char** argv) {
             std::cout << " (not applied: firmware address-offset conversion remains unresolved)";
         std::cout << "\n";
 
-        if (note < element.note_low || note > element.note_high) {
-            std::cout << "    not active at the probe note\n";
-            continue;
-        }
-        if (element.velocity_low > 127U || element.velocity_high < 1U) {
-            std::cout << "    no valid velocity range\n";
+        if (note < element.note_low || note > element.note_high ||
+            velocity < element.velocity_low || velocity > element.velocity_high) {
+            std::cout << "    not active at this note/velocity\n";
             continue;
         }
 
