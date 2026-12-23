@@ -78,6 +78,7 @@ python3 tools/qs300_h8_awm2_parameter_writer_audit.py "/path/to/qs300.zip"
 python3 tools/qs300_h8_parameter_shadow_audit.py "/path/to/qs300.zip"
 python3 tools/qs300_factory_voice_rom_audit.py "/path/to/qs300.zip"
 python3 tools/qs300_factory_voice_awm2_crosswalk.py "/path/to/qs300.zip" "/path/to/QS300-AWM2-SWP00-Reference-Data.zip" "/path/to/qs300_factory_voice_audit.json" --output reports/qs300_factory_voice_awm2_crosswalk.json
+python3 tools/qs300_factory_voice_awm2_crosswalk.py "/path/to/qs300.zip" "/path/to/QS300-AWM2-SWP00-Reference-Data.zip" "/path/to/qs300_factory_voice_audit.json" --output reports/qs300_factory_voice_awm2_crosswalk.json
 python3 tools/qs300_sysex_bank_audit.py --root . --output reports/qs300_sysex_bank_inventory.json
 python3 tools/qs300_native_disk_file_audit.py --root . --output reports/qs300_native_disk_file_inventory.json
 ~~~
@@ -98,11 +99,12 @@ The private reference bundle contains a 4 MiB QS300 SWP00 Wave ROM with CRC32 42
 
 ## Next milestones
 
-1. Reverse-engineer the non-zero factory Element Address Offset conversion for the 52 affected Elements; it is retained raw and not applied by the current Wave Number descriptor resolver.
-2. Trace how factory Wave Numbers 215 and 227 select AWM2 descriptors and note/root-key zones; do not reuse community key-zone assignments as factory truth.
-3. Connect the recovered factory Voice records to the existing 32-slot AWM2 renderer and replace the provisional 16-byte control profile with firmware-derived SWP00 register writes.
-4. Trace the normal Note On/Program Change path through H8/3002 and the RAM shadow, including exact channel allocation and voice stealing.
-5. Recover the complete runtime MEG offset/constant words and effect initialization from SubCPU/RAM traces, then validate wet output against MAME and hardware.
-6. Reconstruct the 24-part sequencer/pattern behavior, controller map and SysEx.
+1. Reverse-engineer the non-zero factory Element Address Offset conversion for the 52 affected Elements; the raw values are retained but not applied yet.
+2. Recover factory root pitch, note scaling, part tuning and the H8 pitch-word conversion/caller path into RAM shadow 0x611FC0.
+3. Connect the resolved factory descriptors to the 32-slot AWM2 renderer and replace provisional per-zone control profiles with firmware-derived pitch, AEG/FEG, LFO, level/pan and effect-send register writes.
+4. Trace normal Note On/Program Change reachability and exact channel allocation/voice stealing.
+5. Render CrystaLake dry at multiple notes and compare against a physical QS300 or trusted hardware recording; expand to all 128 presets after the first match.
+6. Recover the complete runtime MEG coefficient/offset image and validate Reverb, Chorus and Variation against MAME/hardware.
+7. Reconstruct the 24-part sequencer/pattern behavior, controller map and SysEx.
 
 Inspect a full User Voice bank with `build/qs300_q3v_inspect path/to/bank.q3v`. See docs/qs300-sound-engine-gap-analysis.md, docs/qs300-firmware-analysis.md, docs/qs300-factory-voice-rom-layout.md, docs/qs300-crystalake-awm2-descriptor-inventory.md, docs/qs300-factory-voice-awm2-crosswalk.md, docs/qs300-native-disk-file-findings.md, docs/qs300-q3v-bank-layout.md, docs/swp00-sample-stream.md, docs/swp00-voice-blocks.md and docs/swp00-device-core.md.
