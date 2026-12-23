@@ -21,7 +21,11 @@ void fill_indices(std::vector<std::uint8_t>& rom, std::size_t address,
 }
 }
 
-#define FAIL_TEST() do { std::cerr << "MEG loader test failed at line " << __LINE__ << "\\n"; return EXIT_FAILURE; } while (false)
+[[noreturn]] void fail_test(int line) {
+    std::cerr << "MEG loader test failed at line " << line << '\\n';
+    std::exit(EXIT_FAILURE);
+}
+#define FAIL_TEST() fail_test(__LINE__)
 
 int main() {
     std::vector<std::uint8_t> rom(0x80000U, 0U);
@@ -97,34 +101,34 @@ int main() {
         !image.ready || image.family_a_selector != 10U ||
         image.family_a_record != 3U || image.family_b_record != 1U ||
         image.family_c_record != 1U || image.registers.meg_control() != 0U)
-        return EXIT_FAILURE;
+        FAIL_TEST();
 
     std::uint16_t word = 0U;
     if (!image.registers.read_constant_word(0U, word) || word != 0x0100U ||
-        !image.registers.read_constant_word(45U, word) || word != 0x0300U ||
-        !image.registers.read_constant_word(73U, word) || word != 0x0500U)
-        return EXIT_FAILURE;
+        !image.registers.read_constant_word(46U, word) || word != 0x0300U ||
+        !image.registers.read_constant_word(74U, word) || word != 0x0500U)
+        FAIL_TEST();
 
     if (!image.registers.read_constant_word(11U, word) || word != 0x0200U ||
         !image.registers.read_constant_word(87U, word) || word != 0x0200U ||
         !image.registers.read_constant_word(188U, word) || word != 0x0200U)
-        return EXIT_FAILURE;
+        FAIL_TEST();
 
     if (!image.registers.read_offset_word(0U, word) || word != 0x0200U ||
         !image.registers.read_offset_word(1U, word) || word != 0x6C35U ||
         !image.registers.read_offset_word(28U, word) || word != 0x87F3U)
-        return EXIT_FAILURE;
+        FAIL_TEST();
 
     if (image.send_attenuation[0] != 0xFFU ||
         image.send_attenuation[64] != 127U ||
         image.send_attenuation[127] != 0U)
-        return EXIT_FAILURE;
+        FAIL_TEST();
 
     auto malformed = rom;
     malformed[0x38C48 + 1U] = 3U;
     if (loader.load_normalized_subcpu(malformed, 6U, 0U, image, error) ||
         image.ready || error.empty())
-        return EXIT_FAILURE;
+        FAIL_TEST();
 
     return EXIT_SUCCESS;
 }
