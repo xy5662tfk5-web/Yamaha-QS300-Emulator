@@ -1,4 +1,5 @@
 #include "qs300/factory_voice_bank.hpp"
+#include "qs300/factory_voice_playback_resolver.hpp"
 #include "qs300/firmware_rom_set.hpp"
 #include "qs300/swp00_wave_directory.hpp"
 
@@ -69,6 +70,20 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    qs300::FactoryVoicePlaybackResolver playback;
+    if (!playback.load(firmware, error)) {
+        std::cerr << "Factory playback resolver failed: " << error << "\n";
+        return 1;
+    }
+    qs300::FactoryVoiceNotePlan note_plan;
+    if (!playback.resolve(static_cast<std::uint8_t>(slot),
+                          static_cast<std::uint8_t>(note),
+                          static_cast<std::uint8_t>(velocity),
+                          note_plan, error)) {
+        std::cerr << "Factory note resolution failed: " << error << "\n";
+        return 1;
+    }
+
     const auto* voice = factory.voice(static_cast<std::uint8_t>(slot));
     if (voice == nullptr) {
         std::cerr << "Factory Voice slot not found\n";
@@ -82,6 +97,8 @@ int main(int argc, char** argv) {
     std::cout << "  Wave directory: " << waves.summary().wave_group_count
               << " Wave Numbers, " << waves.summary().descriptor_count
               << " descriptors; all groups cover MIDI 0..127\n";
+    std::cout << "  Factory resolver active Elements: "
+              << note_plan.element_count << "\n";
 
     for (const auto& element : voice->elements) {
         std::cout << "\n  Element " << static_cast<unsigned>(element.number)
@@ -130,6 +147,23 @@ int main(int argc, char** argv) {
             print_hex_byte(descriptor->raw[i]);
         }
         std::cout << "\n";
+    }
+
+    std::cout << "\nResolver-produced SWP00 stream fields (pitch is supplied by the H8 stage):\n";
+    for (std::size_t i = 0; i < note_plan.element_count; ++i) {
+        const auto& item = note_plan.elements[i];
+        const auto stream = item.make_stream_config(0U);
+        std::cout << "  E" << static_cast<unsigned>(item.element.number)
+                  << " -> descriptor " << item.descriptor.descriptor_index
+                  << " | anchor ";
+        print_hex_word(stream.loop_anchor_address, 6U);
+        std::cout << " | pre-loop " << stream.samples_before_loop
+                  << " | loop " << stream.loop_samples
+                  << " | format ";
+        print_hex_byte(stream.format);
+        std::cout << " | raw Address Offset ";
+        print_hex_word(item.element.address_offset, 4U);
+        std::cout << " (not applied)\n";
     }
 
     std::cout << "\nPitch conversion / envelope-to-register conversion / nonzero "
