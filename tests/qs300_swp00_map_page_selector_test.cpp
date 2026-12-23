@@ -60,7 +60,10 @@ int main() {
         tables.selector_a(127U) != 10U ||
         tables.selector_b(0U) != 18U ||
         tables.selector_b(1U) != 19U ||
-        tables.selector_b(127U) != 20U)
+        tables.selector_b(127U) != 20U ||
+        tables.class_value(128U) != 0xFFU ||
+        tables.selector_a(255U) != 0xFFU ||
+        tables.selector_b(128U) != 0xFFU)
         return EXIT_FAILURE;
 
     std::uint32_t address = 0;
