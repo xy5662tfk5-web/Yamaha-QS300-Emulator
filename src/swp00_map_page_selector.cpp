@@ -22,8 +22,8 @@ constexpr std::array<std::uint8_t, 8> kSelectorAInstruction{{
 constexpr std::array<std::uint8_t, 8> kSelectorBInstruction{{
     0x78U, 0x30U, 0x6AU, 0x2AU, 0x00U, 0x03U, 0x9BU, 0x02U
 }};
-constexpr std::array<std::uint8_t, 5> kSelectorBDefaultInstruction{{
-    0x6AU, 0x2BU, 0x00U, 0x03U, 0x9BU
+constexpr std::array<std::uint8_t, 6> kSelectorBDefaultInstruction{{
+    0x6AU, 0x2BU, 0x00U, 0x03U, 0x9BU, 0x81U
 }};
 constexpr std::array<std::uint8_t, 16> kPageBaseCalculation{{
     0x79U, 0x0BU, 0x00U, 0x80U, 0x52U, 0xB3U, 0x17U, 0xF3U,
