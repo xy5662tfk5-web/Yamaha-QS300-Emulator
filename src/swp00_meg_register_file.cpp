@@ -57,4 +57,12 @@ bool Swp00MegRegisterFile::read_constant_word(std::size_t index,
 void Swp00MegRegisterFile::reset() noexcept {
     m_offsets.fill(0U);m_constants.fill(0U);m_meg_control=0U;
 }
+void Swp00MegRegisterFile::load_words(
+    const std::array<std::uint16_t,kOffsetRegisterCount>& offsets,
+    const std::array<std::uint16_t,kConstantRegisterCount>& constants,
+    std::uint8_t meg_control) noexcept {
+    m_offsets = offsets;
+    m_constants = constants;
+    m_meg_control = meg_control;
+}
 } // namespace qs300

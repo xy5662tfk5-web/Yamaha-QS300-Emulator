@@ -2,6 +2,7 @@
 
 #include "qs300/swp00_voice_runtime.hpp"
 #include "qs300/swp00_meg_processor.hpp"
+#include "qs300/swp00_meg_firmware_loader.hpp"
 #include "qs300/factory_voice_playback_resolver.hpp"
 
 #include <array>
@@ -110,6 +111,11 @@ public:
                            const Swp00WaveDirectory& waves,
                            const std::vector<std::uint8_t>& wave_rom,
                            std::string& error);
+    bool load_factory_bank(const FactoryVoiceBank& voices,
+                           const Swp00WaveDirectory& waves,
+                           const std::vector<std::uint8_t>& wave_rom,
+                           const std::vector<std::uint8_t>& normalized_sub_cpu,
+                           std::string& error);
     bool bundle_ready() const noexcept { return m_bank.ready() || m_factory_resolver.ready(); }
     bool factory_voice_mode() const noexcept { return m_factory_resolver.ready(); }
     const ReferenceVoiceBankSummary& summary() const noexcept { return m_bank.summary(); }
@@ -175,6 +181,10 @@ private:
     ReferenceVoiceBank m_bank;
     FactoryVoicePlaybackResolver m_factory_resolver;
     std::vector<std::uint8_t> m_factory_wave_rom;
+    std::array<Swp00MegRegisterFile, 128> m_factory_meg_profiles{};
+    std::array<std::uint8_t, 128> m_factory_send_attenuation{};
+    bool m_factory_meg_profiles_ready{};
+    std::uint8_t m_factory_meg_program{};
     Swp00MegProcessor m_meg;
     std::array<VoiceSlot, 32> m_slots{};
     std::uint8_t m_bank_msb{127};

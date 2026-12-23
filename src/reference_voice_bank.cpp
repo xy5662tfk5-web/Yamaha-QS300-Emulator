@@ -481,7 +481,8 @@ bool ReferenceVoiceRenderer::load_factory_firmware(
     Swp00WaveDirectory waves;
     if (!voices.load(firmware, error) || !waves.load(firmware, error))
         return false;
-    return load_factory_bank(voices, waves, firmware.wave_rom(), error);
+    return load_factory_bank(voices, waves, firmware.wave_rom(),
+                             firmware.sub_cpu_rom(), error);
 }
 
 bool ReferenceVoiceRenderer::load_factory_bank(
@@ -508,6 +509,52 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     m_bank.clear();
     m_factory_resolver = std::move(candidate);
     m_factory_wave_rom = wave_rom;
+    m_factory_meg_profiles = {};
+    m_factory_send_attenuation.fill(0xFFU);
+    m_factory_meg_profiles_ready = false;
+    m_factory_meg_program = 0U;
+    return true;
+}
+
+bool ReferenceVoiceRenderer::load_factory_bank(
+    const FactoryVoiceBank& voices, const Swp00WaveDirectory& waves,
+    const std::vector<std::uint8_t>& wave_rom,
+    const std::vector<std::uint8_t>& normalized_sub_cpu,
+    std::string& error) {
+    if (normalized_sub_cpu.size() != 0x80000U) {
+        error = "QS300 normalized SubCPU ROM must be exactly 512 KiB";
+        return false;
+    }
+
+    std::array<Swp00MegRegisterFile, 128> profiles{};
+    std::array<std::uint8_t, 128> send_curve{};
+    Swp00MegFirmwareLoader loader;
+    bool first = true;
+    for (std::size_t i = 0; i < profiles.size(); ++i) {
+        const auto* voice = voices.voice(static_cast<std::uint8_t>(i + 1U));
+        if (voice == nullptr) {
+            error = "QS300 factory Voice bank is missing a program slot";
+            return false;
+        }
+        Swp00MegFirmwareImage image;
+        if (!loader.load_normalized_subcpu(normalized_sub_cpu,
+                                            voice->variation_type_msb,
+                                            voice->variation_type_lsb,
+                                            image, error))
+            return false;
+        profiles[i] = image.registers;
+        if (first) {
+            send_curve = image.send_attenuation;
+            first = false;
+        }
+    }
+
+    if (!load_factory_bank(voices, waves, wave_rom, error))
+        return false;
+
+    m_factory_meg_profiles = profiles;
+    m_factory_send_attenuation = send_curve;
+    m_factory_meg_profiles_ready = true;
     return true;
 }
 
@@ -525,6 +572,12 @@ void ReferenceVoiceRenderer::set_program(std::uint8_t bank_msb,
     m_bank_msb = bank_msb;
     m_bank_lsb = bank_lsb;
     m_program = static_cast<std::uint8_t>(std::clamp<unsigned>(program, 1U, 128U));
+    if (m_factory_resolver.ready() && m_factory_meg_profiles_ready &&
+        m_factory_meg_program != m_program) {
+        if (m_meg.load_registers(
+                m_factory_meg_profiles[static_cast<std::size_t>(m_program - 1U)]))
+            m_factory_meg_program = m_program;
+    }
 }
 
 bool ReferenceVoiceRenderer::load_meg_registers(
@@ -877,6 +930,10 @@ std::size_t ReferenceVoiceRenderer::factory_note_on(
             0x0800U, cents + bend_cents);
 
         auto registers = factory_element_registers(plan, element_plan.element);
+        if (m_factory_meg_profiles_ready) {
+            registers[10] = m_factory_send_attenuation[plan.reverb_send];
+            registers[12] = m_factory_send_attenuation[plan.chorus_send];
+        }
         registers = apply_control_overrides(registers, m_cutoff, m_resonance, m_attack);
 
         auto& slot = allocate_slot();
@@ -1049,6 +1106,7 @@ void ReferenceVoiceRenderer::reset() noexcept {
     m_pitch_bend_sensitivity.fill(2U);
     m_pitch_wheel.fill(0x2000U);
     m_meg.reset();
+    m_factory_meg_program = 0U;
     m_sample_counter = 0;
     m_age_counter = 0;
 }

@@ -22,6 +22,7 @@ add_library(qs300_core STATIC
     src/swp00_voice_runtime.cpp
     src/swp00_device_core.cpp
     src/swp00_meg_register_file.cpp
+    src/swp00_meg_firmware_loader.cpp
     src/swp00_meg_processor.cpp
 )
 target_include_directories(qs300_core PUBLIC include)
@@ -87,6 +88,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_swp00_part_state_slot_map_test tests/qs300_swp00_part_state_slot_map_test.cpp)
     target_link_libraries(qs300_swp00_part_state_slot_map_test PRIVATE qs300_core)
     add_test(NAME qs300_swp00_part_state_slot_map_test COMMAND qs300_swp00_part_state_slot_map_test)
+
+    add_executable(qs300_meg_firmware_loader_test tests/qs300_meg_firmware_loader_test.cpp)
+    target_link_libraries(qs300_meg_firmware_loader_test PRIVATE qs300_core)
+    add_test(NAME qs300_meg_firmware_loader_test COMMAND qs300_meg_firmware_loader_test)
 endif()
 
 if(QS300_BUILD_JUCE_PLUGIN)

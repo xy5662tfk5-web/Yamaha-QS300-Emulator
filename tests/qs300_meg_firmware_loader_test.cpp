@@ -1,0 +1,102 @@
+#include "qs300/swp00_meg_firmware_loader.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+namespace {
+void write_be16(std::vector<std::uint8_t>& rom, std::size_t address,
+                std::uint16_t value) {
+    rom[address] = static_cast<std::uint8_t>(value >> 8U);
+    rom[address + 1U] = static_cast<std::uint8_t>(value & 0xFFU);
+}
+
+void fill_indices(std::vector<std::uint8_t>& rom, std::size_t address,
+                  std::size_t count, std::uint8_t first) {
+    for (std::size_t i = 0; i < count; ++i)
+        rom[address + i] = static_cast<std::uint8_t>(first + i);
+}
+}
+
+int main() {
+    std::vector<std::uint8_t> rom(0x80000U, 0U);
+    rom[0x6FF6E + 6U * 10U] = 10U;
+    rom[0x38BD2 + 10U] = 3U;
+    rom[0x38BDF + 1U] = 1U;
+    rom[0x38BEE + 1U] = 1U;
+
+    fill_indices(rom, 0x72E0C, 45U, 0U);
+    fill_indices(rom, 0x72E39, 27U, 0U);
+    fill_indices(rom, 0x72E54, 28U, 45U);
+    fill_indices(rom, 0x72E70, 10U, 27U);
+    fill_indices(rom, 0x72E7A, 79U, 73U);
+    fill_indices(rom, 0x72EC9, 27U, 37U);
+    fill_indices(rom, 0x72EE4, 23U, 152U);
+
+    rom[0x38C48 + 1U] = 1U;
+    rom[0x38C48 + 28U] = 2U;
+
+    constexpr std::size_t a = 0x70B94U + 3U * 0x90U;
+    constexpr std::size_t b = 0x70DD4U + 1U * 0x4CU;
+    constexpr std::size_t c = 0x70FE8U + 1U * 0xD4U;
+    for (std::size_t i = 0; i < 45U; ++i)
+        write_be16(rom, a + i * 2U, static_cast<std::uint16_t>(0x100U + i));
+    for (std::size_t i = 0; i < 27U; ++i)
+        write_be16(rom, a + 90U + i * 2U, static_cast<std::uint16_t>(0x200U + i));
+    for (std::size_t i = 0; i < 28U; ++i)
+        write_be16(rom, b + i * 2U, static_cast<std::uint16_t>(0x300U + i));
+    for (std::size_t i = 0; i < 10U; ++i)
+        write_be16(rom, b + 56U + i * 2U, static_cast<std::uint16_t>(0x400U + i));
+    for (std::size_t i = 0; i < 79U; ++i)
+        write_be16(rom, c + i * 2U, static_cast<std::uint16_t>(0x500U + i));
+    for (std::size_t i = 0; i < 27U; ++i)
+        write_be16(rom, c + 158U + i * 2U, static_cast<std::uint16_t>(0x600U + i));
+
+    for (std::size_t i = 0; i < 128U; ++i)
+        rom[0x2E602U + i] = static_cast<std::uint8_t>(127U - i);
+
+    // The post-pass table supplies the three output-ramp indexes.
+    rom[0x730CC] = 11U;
+    rom[0x730CD] = 87U;
+    rom[0x730CE] = 188U;
+
+    qs300::Swp00MegFirmwareLoader loader;
+    qs300::Swp00MegFirmwareImage image;
+    std::string error;
+    if (!loader.load_normalized_subcpu(rom, 6U, 0U, image, error) ||
+        !image.ready || image.family_a_selector != 10U ||
+        image.family_a_record != 3U || image.family_b_record != 1U ||
+        image.family_c_record != 1U || image.registers.meg_control() != 0U)
+        return EXIT_FAILURE;
+
+    std::uint16_t word = 0U;
+    if (!image.registers.read_constant_word(0U, word) || word != 0x0100U ||
+        !image.registers.read_constant_word(45U, word) || word != 0x0300U ||
+        !image.registers.read_constant_word(73U, word) || word != 0x0500U)
+        return EXIT_FAILURE;
+
+    if (!image.registers.read_constant_word(11U, word) || word != 0x0200U ||
+        !image.registers.read_constant_word(87U, word) || word != 0x0200U ||
+        !image.registers.read_constant_word(188U, word) || word != 0x0200U)
+        return EXIT_FAILURE;
+
+    if (!image.registers.read_offset_word(0U, word) || word != 0x0200U ||
+        !image.registers.read_offset_word(1U, word) || word != 0x6C35U ||
+        !image.registers.read_offset_word(28U, word) || word != 0x87F3U)
+        return EXIT_FAILURE;
+
+    if (image.send_attenuation[0] != 127U ||
+        image.send_attenuation[64] != 63U ||
+        image.send_attenuation[127] != 0U)
+        return EXIT_FAILURE;
+
+    auto malformed = rom;
+    malformed[0x38C48 + 1U] = 3U;
+    if (loader.load_normalized_subcpu(malformed, 6U, 0U, image, error) ||
+        image.ready || error.empty())
+        return EXIT_FAILURE;
+
+    return EXIT_SUCCESS;
+}
