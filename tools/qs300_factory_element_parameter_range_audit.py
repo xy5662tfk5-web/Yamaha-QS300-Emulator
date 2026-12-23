@@ -22,6 +22,7 @@ SCALAR_RANGES = {
     "note_shift": (-32, 32),
     "detune_cents": (-50, 50),
     "pitch_scaling_rate": (0, 5),
+    "pitch_scaling_center": (0, 127),
     "pitch_eg_depth": (0, 3),
     "peg_depth_velocity_level_sensitivity": (-7, 7),
     "peg_depth_velocity_rate_sensitivity": (-7, 7),
