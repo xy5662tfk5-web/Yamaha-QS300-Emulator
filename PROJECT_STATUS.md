@@ -60,6 +60,17 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 - Reproduce with `python3 tools/qs300_factory_voice_rom_audit.py /path/to/qs300.zip`. The parser and layout report are read-only; raw ROMs remain outside Git.
 - This closes factory Voice record extraction, not factory playback. Factory Wave Number-to-descriptor/key-zone selection is now resolved in a separate C++ Wave directory and crosswalk audit. The audible renderer still uses the independent community/reference zone catalog; Address Offset, root pitch, firmware conversion into the RAM shadow/SWP00 and audible comparison remain open.
 
+## H8 note-index → 30-byte sample-record lookup (2026-12-23)
+
+- The SubCPU ROM contains a 353 × 30-byte record pool at `0x3B6EA`, ending exactly at `0x3E048`.
+- The lookup region `0x3E048..0x3F747` is 23 pages × 128 big-endian 16-bit byte offsets. `0xFFFF` is an empty slot; every other offset is aligned to 30 bytes and lies in the record pool.
+- All 23 pages contain 1,359 non-empty entries in total. Every one of the 353 record slots is referenced at least once; no pool record is unused.
+- H8 code at `0x09F52..0x09F78` loads map base `0x3E048`, record base `0x3B6EA`, reads the 8-bit index from `ER6+0x6F`, multiplies by two, fetches a BE16 relative byte offset and stores the resolved pointer at SubCPU RAM `0x6115CA`.
+- The separate verified routine at `0x0B21E` loads that pointer and copies record offsets `+0x13/+0x14/+0x16/+0x18/+0x1A` into the SWP00 parameter shadow. This connects a runtime-selected sample record to the previously verified parameter writer.
+- Added `Swp00NoteRecordMap`, CTest, and `qs300_note_record_probe`. The C++ reader validates fixed boundaries, 30-byte alignment, bounds, all 353 record references and retains each record raw.
+- The meaning of the 23-page selector and upstream Voice/Element/velocity selection is still unresolved. The byte at `ER6+0x6F` is used as an index but its upstream source/meaning is not known. The record prefix (0–18) and byte 29 remain opaque; only the later sample-metadata copy fields are verified.
+- Detail: [docs/qs300-h8-note-record-lookup.md](docs/qs300-h8-note-record-lookup.md).
+
 ## Factory Wave Number → AWM2 descriptor resolver (2026-12-23)
 
 - Added C++ `Swp00WaveDirectory` reading the normalized SubCPU ROM pointer table at `0x43E98` (247 big-endian pointer entries) and the 1,141 16-byte descriptor records beginning at `0x3F748`.
