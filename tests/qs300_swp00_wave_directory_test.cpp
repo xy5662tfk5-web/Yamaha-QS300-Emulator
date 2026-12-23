@@ -79,14 +79,15 @@ int main() {
         selected->wave_number != 215U ||
         selected->descriptor_index != 1019U ||
         selected->key_low != 64U || selected->key_high != 95U ||
-        !selected->terminal_key_marker ||
+        selected->terminal_key_marker ||
         selected->samples_before_loop != 32U ||
         selected->loop_samples != 0x1234U ||
         selected->loop_anchor_address != 0x12345U ||
         selected->format_control != 0x80U)
         return EXIT_FAILURE;
 
-    if (directory.select(215U, 127U) == nullptr ||
+    const auto* final_zone = directory.select(215U, 127U);
+    if (final_zone == nullptr || !final_zone->terminal_key_marker ||
         directory.select(246U, 60U) != nullptr ||
         directory.select(215U, 128U) != nullptr ||
         directory.descriptor(1141U) != nullptr)
