@@ -16,6 +16,19 @@ void set_name(std::uint8_t* target, const std::string& name) {
     for (std::size_t i = 0; i < name.size() && i < 10U; ++i)
         target[i] = static_cast<std::uint8_t>(name[i]);
 }
+
+void put_be16(std::vector<std::uint8_t>& bytes, std::size_t offset,
+              std::uint16_t value) {
+    bytes[offset] = static_cast<std::uint8_t>(value >> 8U);
+    bytes[offset + 1U] = static_cast<std::uint8_t>(value & 0xFFU);
+}
+
+void put_be24(std::vector<std::uint8_t>& bytes, std::size_t offset,
+              std::uint32_t value) {
+    bytes[offset] = static_cast<std::uint8_t>((value >> 16U) & 0xFFU);
+    bytes[offset + 1U] = static_cast<std::uint8_t>((value >> 8U) & 0xFFU);
+    bytes[offset + 2U] = static_cast<std::uint8_t>(value & 0xFFU);
+}
 }
 
 int main() {
@@ -270,8 +283,8 @@ int main() {
         note_plan.elements[0].address_offset_applied())
         return EXIT_FAILURE;
 
-    if (!resolver.resolve(1U, 60U, 0U, note_plan, error) ||
-        note_plan.element_count != 0U || !error.empty())
+    if (resolver.resolve(1U, 60U, 0U, note_plan, error) ||
+        note_plan.element_count != 0U || error.empty())
         return EXIT_FAILURE;
     if (resolver.resolve(0U, 60U, 100U, note_plan, error) ||
         resolver.resolve(129U, 60U, 100U, note_plan, error))
