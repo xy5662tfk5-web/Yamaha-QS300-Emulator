@@ -22,7 +22,7 @@ void fill_indices(std::vector<std::uint8_t>& rom, std::size_t address,
 }
 
 [[noreturn]] void fail_test(int line) {
-    std::cerr << "MEG loader test failed at line " << line << '\\n';
+    std::cerr << "MEG loader test failed at line " << line << '\n';
     std::exit(EXIT_FAILURE);
 }
 #define FAIL_TEST() fail_test(__LINE__)
