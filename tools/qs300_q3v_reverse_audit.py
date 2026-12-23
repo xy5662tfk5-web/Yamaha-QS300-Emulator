@@ -508,6 +508,14 @@ def main() -> int:
               f'names={counts["matching_names"]}, '
               f'common={counts["exact_common_blocks"]}, '
               f'elements={counts["exact_element_blocks"]}')
+        probe = item.get("q3v_layout_probe")
+        if probe:
+            assignment = probe["validation"]["global_pool_assignment"]
+            print(f'  global Element assignment: '
+                  f'{assignment["globally_assigned_element_instances"]}/'
+                  f'{assignment["element_instances_with_pool_candidates"]} matched; '
+                  f'{assignment["element_instances_without_pool_candidates"]} no candidate; '
+                  f'unique={assignment["assignment_is_unique_under_one_to_one_constraint"]}')
     print(f'Wrote {args.output}')
     return 0
 
