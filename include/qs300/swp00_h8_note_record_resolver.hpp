@@ -36,6 +36,8 @@ struct Swp00H8NoteRecordResult {
     std::uint32_t primary_record_address{};
     std::uint32_t secondary_record_address{};
     std::uint32_t effect_send_record_address{};
+    // Send bytes from the primary ROM record. They are the active effect-send
+    // inputs only when effect_send_source_is_primary_record is true.
     std::uint8_t record_reverb_send{};
     std::uint8_t record_chorus_send{};
     std::uint8_t record_variation_send{};

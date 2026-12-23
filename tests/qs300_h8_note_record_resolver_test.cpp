@@ -36,18 +36,32 @@ std::vector<std::uint8_t> make_test_rom() {
                 page * qs300::Swp00NoteRecordMap::kPageBytes + key * 2U, offset);
         }
     }
-    // Give page 10 / key 60 a distinct record index and visible send bytes.
-    constexpr std::size_t test_record_index = 123U;
-    constexpr std::uint16_t test_offset = static_cast<std::uint16_t>(
-        test_record_index * qs300::Swp00NoteRecordMap::kRecordSize);
+    // Give page 10 and page 21 key 60 distinct records. This verifies
+    // that PartState+0xC6 is a literal page number rather than a doubled index.
+    constexpr std::size_t page10_index = 123U;
+    constexpr std::size_t page21_index = 234U;
+    const auto page10_offset = static_cast<std::uint16_t>(
+        page10_index * qs300::Swp00NoteRecordMap::kRecordSize);
+    const auto page21_offset = static_cast<std::uint16_t>(
+        page21_index * qs300::Swp00NoteRecordMap::kRecordSize);
     put_be16(rom, qs300::Swp00NoteRecordMap::kMapBase +
-        10U * qs300::Swp00NoteRecordMap::kPageBytes + 60U * 2U, test_offset);
-    const auto record = qs300::Swp00NoteRecordMap::kRecordBase + test_offset;
-    rom[record + 5U] = 17U;
-    rom[record + 6U] = 29U;
-    rom[record + 7U] = 41U;
-    rom[record + 0x10U] = 0U;
-    rom[record + 0x11U] = 7U;
+        10U * qs300::Swp00NoteRecordMap::kPageBytes + 60U * 2U, page10_offset);
+    put_be16(rom, qs300::Swp00NoteRecordMap::kMapBase +
+        21U * qs300::Swp00NoteRecordMap::kPageBytes + 60U * 2U, page21_offset);
+    const auto page10_record =
+        qs300::Swp00NoteRecordMap::kRecordBase + page10_offset;
+    const auto page21_record =
+        qs300::Swp00NoteRecordMap::kRecordBase + page21_offset;
+    rom[page10_record + 5U] = 17U;
+    rom[page10_record + 6U] = 29U;
+    rom[page10_record + 7U] = 41U;
+    rom[page10_record + 0x10U] = 0U;
+    rom[page10_record + 0x11U] = 7U;
+    rom[page21_record + 5U] = 71U;
+    rom[page21_record + 6U] = 82U;
+    rom[page21_record + 7U] = 93U;
+    rom[page21_record + 0x10U] = 0U;
+    rom[page21_record + 0x11U] = 9U;
     return rom;
 }
 }
@@ -60,7 +74,7 @@ int main() {
 
     qs300::Swp00H8NoteRecordResolver resolver;
     qs300::Swp00H8NoteRecordInput input{};
-    input.map_page_selector_code = 21U; // H8 selector byte >> 1 => page 10.
+    input.map_page_selector_code = 21U;
     input.normalized_midi_key = 60U;
     input.velocity = 100U;
     input.velocity_sensitivity_depth = 127U;
@@ -72,10 +86,10 @@ int main() {
 
     qs300::Swp00H8NoteRecordResult result;
     REQUIRE(resolver.resolve(map, input, result));
-    REQUIRE(result.primary_record_found && result.map_page == 10U);
-    REQUIRE(result.record_index == 123U);
+    REQUIRE(result.primary_record_found && result.map_page == 21U);
+    REQUIRE(result.record_index == 234U);
     REQUIRE(result.relative_offset ==
-        123U * qs300::Swp00NoteRecordMap::kRecordSize);
+        234U * qs300::Swp00NoteRecordMap::kRecordSize);
     REQUIRE(result.primary_record_address ==
         qs300::Swp00NoteRecordMap::kRecordBase + result.relative_offset);
     REQUIRE(result.adjusted_velocity ==
@@ -84,10 +98,23 @@ int main() {
         qs300::Swp00H8RecordPointerKind::PerKeyRecordTable);
     REQUIRE(result.secondary_record_address == 0x123400U + (60U - 13U) * 16U);
     REQUIRE(result.selected_record_has_extended_metadata);
-    REQUIRE(result.selected_record_metadata_index == 7U);
-    REQUIRE(result.record_reverb_send == 17U);
-    REQUIRE(result.record_chorus_send == 29U);
-    REQUIRE(result.record_variation_send == 41U);
+    REQUIRE(result.selected_record_metadata_index == 9U);
+    REQUIRE(result.record_reverb_send == 71U);
+    REQUIRE(result.record_chorus_send == 82U);
+    REQUIRE(result.record_variation_send == 93U);
+
+    // Page 10 is selected literally. In the per-key branch 0x611562 gates
+    // the 13..91 range while 0x611564 supplies the actual offset key.
+    input.map_page_selector_code = 10U;
+    REQUIRE(resolver.resolve(map, input, result));
+    REQUIRE(result.map_page == 10U && result.record_index == 123U);
+    input.map_page_selector_code = 21U;
+    input.normalized_midi_key = 70U;
+    input.alternate_key = 60U;
+    REQUIRE(resolver.resolve(map, input, result));
+    REQUIRE(result.map_page == 21U);
+    REQUIRE(result.secondary_record_address == 0x123400U + (70U - 13U) * 16U);
+    input.normalized_midi_key = 60U;
 
     // Exact H8 velocity boundaries: offset below/above center and clamps.
     REQUIRE(qs300::Swp00H8NoteRecordResolver::adjust_velocity(100U,127U,0U) == 70U);
@@ -112,6 +139,7 @@ int main() {
     REQUIRE(result.secondary_pointer_kind ==
         qs300::Swp00H8RecordPointerKind::PrimaryNoteMapRecord);
     REQUIRE(result.secondary_record_address == result.primary_record_address);
+    REQUIRE(!result.effect_send_uses_primary_record);
     REQUIRE(result.effect_send_source_is_primary_record);
 
     // Mode 1, flag != 1, out-of-range key uses the fixed RAM fallback.
@@ -175,11 +203,16 @@ int main() {
 
     // A 0xFFFF page/key entry is a no-record event, not a fabricated address.
     put_be16(rom, qs300::Swp00NoteRecordMap::kMapBase +
-        10U * qs300::Swp00NoteRecordMap::kPageBytes + 60U * 2U, 0xFFFFU);
+        21U * qs300::Swp00NoteRecordMap::kPageBytes + 60U * 2U, 0xFFFFU);
     qs300::Swp00NoteRecordMap no_record_map;
     REQUIRE(no_record_map.load_normalized_subcpu(rom, error));
+    input.map_page_selector_code = 21U;
+    input.normalized_midi_key = 60U;
     REQUIRE(resolver.resolve(no_record_map, input, result));
     REQUIRE(!result.primary_record_found && result.relative_offset == 0xFFFFU);
     REQUIRE(result.primary_record_address == 0U);
+    REQUIRE(result.effect_send_record_address == 0U);
+    REQUIRE(!result.effect_send_uses_primary_record);
+    REQUIRE(!result.effect_send_source_is_primary_record);
     return EXIT_SUCCESS;
 }

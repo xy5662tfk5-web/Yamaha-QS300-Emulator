@@ -45,10 +45,10 @@ bool Swp00H8NoteRecordResolver::resolve(
         input.velocity, input.velocity_sensitivity_depth,
         input.velocity_sensitivity_offset);
 
-    // H8 moves the PartState+0xC6 selector byte into R5H and shifts the
-    // 16-bit pair right once before adding the key index.
-    result.map_page = static_cast<std::uint8_t>(
-        input.map_page_selector_code >> 1U);
+    // H8 zeroes ER5, loads PartState+0xC6 into R5H, shifts the 16-bit R5
+    // pair right, adds the key, then shifts the 32-bit ER5 left. The shifts
+    // combine to selector*0x100 + key*2; the selector is not halved.
+    result.map_page = input.map_page_selector_code;
     if (static_cast<std::size_t>(result.map_page) >=
         Swp00NoteRecordMap::kPageCount) {
         result.error = "QS300 H8 note-record page selector resolves outside 23 ROM pages";
@@ -63,8 +63,11 @@ bool Swp00H8NoteRecordResolver::resolve(
         result.relative_offset = 0xFFFFU;
         result.secondary_pointer_kind =
             Swp00H8RecordPointerKind::PrimaryNoteMapRecord;
-        result.effect_send_uses_primary_record =
-            input.global_mode == 1U && input.part_flag_7 == 1U;
+        // The no-record branch exits before 0x6115B6 selection and before
+        // the note effect-send routine runs.
+        result.effect_send_uses_primary_record = false;
+        result.effect_send_source_is_primary_record = false;
+        result.effect_send_record_address = 0U;
         return true;
     }
 
@@ -101,8 +104,12 @@ bool Swp00H8NoteRecordResolver::resolve(
         result.secondary_pointer_kind =
             Swp00H8RecordPointerKind::PerKeyRecordTable;
         result.alternate_key_in_fixed_range = true;
-        result.secondary_record_address = input.per_key_record_table +
-            static_cast<std::uint32_t>(input.alternate_key - 13U) * 16U;
+        // 0x611562 gates this branch, but H8 reloads 0x611564 to calculate
+        // the pointer offset. These are separate note-related bytes.
+        const auto key_delta = static_cast<std::uint16_t>(
+            static_cast<std::uint16_t>(input.normalized_midi_key) - 13U);
+        const auto byte_offset = static_cast<std::uint32_t>(key_delta) * 16U;
+        result.secondary_record_address = input.per_key_record_table + byte_offset;
     } else if (input.global_mode == 1U) {
         result.secondary_pointer_kind =
             Swp00H8RecordPointerKind::FixedRecordAt2198;
