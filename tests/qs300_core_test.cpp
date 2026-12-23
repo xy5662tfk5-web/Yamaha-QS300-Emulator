@@ -124,6 +124,25 @@ int main() {
             firmwarePitchRenderer.transpose_pitch_word_from_firmware(0x0800U, -1200.0) != 0xF800U)
             return EXIT_FAILURE;
 
+        qs300::Swp00H8PitchCurve h8Curve{};
+        for (std::size_t i = 0; i < h8Curve.size(); ++i) {
+            const auto offset = pitchTableAddress + i * 2U;
+            h8Curve[i] = static_cast<std::uint16_t>(
+                (static_cast<std::uint16_t>(normalizedSubCpu[offset]) << 8U) |
+                static_cast<std::uint16_t>(normalizedSubCpu[offset + 1U]));
+        }
+        // Direct H8 converter 0x09B14: this is intentionally tested
+        // separately from the reference renderer's base-pitch transposer.
+        if (qs300::swp00_h8_pitch_word_from_cents(0, 0U, h8Curve) != 0x1400U ||
+            qs300::swp00_h8_pitch_word_from_cents(100, 0U, h8Curve) != 0x143DU ||
+            qs300::swp00_h8_pitch_word_from_cents(-100, 0U, h8Curve) != 0x078DU ||
+            qs300::swp00_h8_pitch_word_from_cents(1200, 0U, h8Curve) != 0x2400U ||
+            qs300::swp00_h8_pitch_word_from_cents(-1200, 0U, h8Curve) != 0xF800U ||
+            qs300::swp00_h8_pitch_word_from_cents(-12000, 0U, h8Curve) != 0x8200U ||
+            qs300::swp00_h8_pitch_word_from_cents(9600, 0U, h8Curve) != 0x7400U ||
+            qs300::swp00_h8_pitch_word_from_cents(3600, 0xC0U, h8Curve) != 0x3400U)
+            return EXIT_FAILURE;
+
         auto invalidPitchRom = normalizedSubCpu;
         invalidPitchRom[pitchTableAddress + 200U] ^= 0x01U;
         qs300::ReferenceVoiceRenderer invalidPitchRenderer;
