@@ -19,7 +19,7 @@ std::int16_t swp00_h8_pitch_bend_cents(std::uint8_t sensitivity_code,
 
     const auto wheel = std::min<std::uint16_t>(pitch_wheel, 0x3FFFU);
     auto wheel_delta = static_cast<std::int32_t>(wheel) - 0x2000;
-    if (wheel_delta >= 0x1FFEU)
+    if (wheel_delta >= 0x1FFE)
         wheel_delta = 0x2000;
 
     const auto product = static_cast<std::int32_t>(signed_range_product) * wheel_delta;
