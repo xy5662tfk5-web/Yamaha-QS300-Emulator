@@ -1,0 +1,34 @@
+name: QS300 H8 Disassembly Tool
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/qs300-h8-disasm/**"
+      - ".github/workflows/qs300-h8-disasm-tool.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qs300-h8-disasm-tool-main
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Test H8 decoder wrapper
+        run: cargo test --manifest-path tools/qs300-h8-disasm/Cargo.toml --locked
+      - name: Build release utility
+        run: cargo build --release --manifest-path tools/qs300-h8-disasm/Cargo.toml --locked
+      - name: Upload utility
+        uses: actions/upload-artifact@v4
+        with:
+          name: qs300-h8-disasm-linux-x86_64
+          path: tools/qs300-h8-disasm/target/release/qs300-h8-disasm
+          if-no-files-found: error
+          retention-days: 14
