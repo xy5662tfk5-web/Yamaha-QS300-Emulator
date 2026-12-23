@@ -18,6 +18,7 @@ add_library(qs300_core STATIC
     src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
     src/swp00_h8_pitch.cpp
+    src/swp00_h8_effect_send.cpp
     src/swp00_voice_blocks.cpp
     src/swp00_voice_runtime.cpp
     src/swp00_device_core.cpp
@@ -92,6 +93,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_meg_firmware_loader_test tests/qs300_meg_firmware_loader_test.cpp)
     target_link_libraries(qs300_meg_firmware_loader_test PRIVATE qs300_core)
     add_test(NAME qs300_meg_firmware_loader_test COMMAND qs300_meg_firmware_loader_test)
+
+    add_executable(qs300_h8_effect_send_test tests/qs300_h8_effect_send_test.cpp)
+    target_link_libraries(qs300_h8_effect_send_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_effect_send_test COMMAND qs300_h8_effect_send_test)
 endif()
 
 if(QS300_BUILD_JUCE_PLUGIN)

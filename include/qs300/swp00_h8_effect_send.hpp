@@ -1,0 +1,79 @@
+#pragma once
+
+#include "qs300/firmware_rom_set.hpp"
+
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace qs300 {
+
+// H8 object/sample-record inputs captured at routine 0x1270A. The scale
+// bytes are the effective R5/R4/E5 values after the routine's earlier
+// branch logic; no Program/Element interpretation is assumed here.
+struct Swp00H8EffectSendInput {
+    std::uint8_t dry_attenuation_index{};       // ER6 + 0x11
+    std::uint8_t reverb_scale{};                // effective R5, normally ER6 + 0x13
+    std::uint8_t chorus_scale{};                // effective R4, normally ER6 + 0x12
+    std::uint8_t variation_scale{};             // E5, normally ER6 + 0x14
+    std::uint8_t note_reverb_send{};             // selected sample record + 0x05
+    std::uint8_t note_chorus_send{};             // selected sample record + 0x06
+    std::uint8_t note_variation_send{};          // selected sample record + 0x07
+    std::uint8_t variation_correction_index{};   // ER3 + 0x41
+    std::uint8_t object_mode{};                  // ER6 + 0xE3
+    std::uint8_t global_mode_selector{};         // RAM 0x611C43
+    std::uint8_t global_send_mode{};              // RAM 0x611C42
+    bool state_600372_is_zero{};
+    bool state_600373_is_zero{};
+    bool force_dry_mute{};                       // earlier branch writes 0xFF to 0x611FB6
+};
+
+struct Swp00H8EffectSendOutput {
+    std::uint8_t dry_attenuation{};               // RAM 0x611FB6
+    std::uint8_t reverb_attenuation{};            // RAM 0x611FB5
+    std::uint8_t chorus_attenuation{};            // RAM 0x611FB7
+    std::uint8_t variation_attenuation{};         // RAM 0x611FB8
+    std::uint8_t reverb_curve_index{};
+    std::uint8_t chorus_curve_index{};
+    std::uint8_t variation_curve_index{};
+    std::uint8_t variation_correction{};
+};
+
+class Swp00H8EffectSendCalculator final {
+public:
+    static constexpr std::size_t kRomBytes = 0x80000U;
+    static constexpr std::size_t kDryCurveAddress = 0x2E582U;
+    static constexpr std::size_t kWetCurveAddress = 0x2E602U;
+    static constexpr std::size_t kVariationCorrectionAddress = 0x2F1C3U;
+    static constexpr std::size_t kCurveSize = 128U;
+
+    bool load(const FirmwareRomSet& firmware, std::string& error);
+    bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
+                                std::string& error);
+    void clear() noexcept;
+    bool ready() const noexcept { return m_ready; }
+
+    // Mirrors H8 0x1270A..0x129BC: MULXU.W, SHLL.W, MOV.B R0H,
+    // ROM lookup, byte addition and carry saturation. No float math.
+    bool calculate(const Swp00H8EffectSendInput& input,
+                   Swp00H8EffectSendOutput& output,
+                   std::string& error) const;
+
+    const std::array<std::uint8_t, kCurveSize>& dry_curve() const noexcept { return m_dry_curve; }
+    const std::array<std::uint8_t, kCurveSize>& wet_curve() const noexcept { return m_wet_curve; }
+    const std::array<std::uint8_t, kCurveSize>& variation_correction_curve() const noexcept { return m_variation_correction; }
+
+private:
+    bool m_ready{};
+    std::array<std::uint8_t, kCurveSize> m_dry_curve{};
+    std::array<std::uint8_t, kCurveSize> m_wet_curve{};
+    std::array<std::uint8_t, kCurveSize> m_variation_correction{};
+
+    static std::uint8_t multiply_scale_index(std::uint8_t sample_send,
+                                              std::uint8_t scale) noexcept;
+    static std::uint8_t add_saturate(std::uint8_t base,
+                                     std::uint8_t correction) noexcept;
+};
+
+} // namespace qs300
