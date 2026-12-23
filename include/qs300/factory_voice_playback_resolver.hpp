@@ -23,6 +23,19 @@ struct FactoryVoiceElementPlan {
     // must come from the pitch translator; no guessed root pitch is inserted.
     Swp00StreamConfig make_stream_config(std::uint16_t pitch_word) const noexcept;
 
+    // H8 routine 0x0B94A reads descriptor bytes 1/2 as sample root key and
+    // signed fine tune, then adds the factory Element Detune field.
+    std::uint8_t sample_root_key() const noexcept { return descriptor.raw[1]; }
+    std::int8_t sample_fine_tune_cents() const noexcept {
+        return static_cast<std::int8_t>(descriptor.raw[2]);
+    }
+    std::int32_t pitch_cents_from_sample_root(std::uint8_t midi_note) const noexcept {
+        return (static_cast<std::int32_t>(midi_note) -
+                static_cast<std::int32_t>(sample_root_key())) * 100 +
+               static_cast<std::int32_t>(sample_fine_tune_cents()) +
+               static_cast<std::int32_t>(element.detune_cents);
+    }
+
     // The factory Element's 14-bit Address Offset is retained in element.
     // Firmware conversion/application is not yet established.
     bool address_offset_applied() const noexcept { return false; }
