@@ -15,6 +15,7 @@ add_library(qs300_core STATIC
     src/swp00_note_record_map.cpp
     src/swp00_map_page_selector.cpp
     src/swp00_part_state_slot_map.cpp
+    src/swp00_h8_part_note_page_resolver.cpp
     src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
     src/swp00_h8_pitch.cpp
@@ -90,6 +91,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_swp00_part_state_slot_map_test tests/qs300_swp00_part_state_slot_map_test.cpp)
     target_link_libraries(qs300_swp00_part_state_slot_map_test PRIVATE qs300_core)
     add_test(NAME qs300_swp00_part_state_slot_map_test COMMAND qs300_swp00_part_state_slot_map_test)
+
+    add_executable(qs300_h8_part_note_page_resolver_test tests/qs300_h8_part_note_page_resolver_test.cpp)
+    target_link_libraries(qs300_h8_part_note_page_resolver_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_part_note_page_resolver_test COMMAND qs300_h8_part_note_page_resolver_test)
 
     add_executable(qs300_meg_firmware_loader_test tests/qs300_meg_firmware_loader_test.cpp)
     target_link_libraries(qs300_meg_firmware_loader_test PRIVATE qs300_core)
