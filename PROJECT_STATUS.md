@@ -174,3 +174,13 @@ The MEG unit test selects all four Variation branches using dry-unity and zero-w
 8. Compare deterministic dry/wet renders with a physical QS300 before claiming hardware-equivalent fidelity.
 
 Keep ROM dumps and private extracted tables outside the public repository.
+
+## Factory Voice → per-note AWM2 playback-plan resolver (2026-12-23)
+
+- Added `FactoryVoicePlaybackResolver` to connect the verified 128-entry factory Normal Voice bank with the 246-group / 1,141-entry SWP00 Wave Number directory.
+- `resolve(voice_slot, midi_note, velocity)` returns up to four active factory Elements, preserving each complete raw 80-byte Element record and the exact key-split AWM2 descriptor selected for that note.
+- `FactoryVoiceElementPlan::make_stream_config(pitch_word)` transfers loop anchor, pre-loop sample count, loop length, initial phase and format/control into the existing `Swp00StreamConfig`. Pitch must be supplied by the H8 pitch translator; no root pitch is guessed.
+- The factory voice probe now uses the resolver and reports the plan-derived SWP00 stream fields.
+- C++ regression coverage verifies a three-element CrystaLake note (WN215 + WN227 + WN227), key-zone lookup and stream configuration.
+- Local validation against the supplied fingerprint-verified ROM scanned 48,867 factory Element/key combinations with no missing Wave Number descriptor; 118 distinct Wave Numbers are used across the 420 active factory Elements.
+- **Remaining before audible factory playback:** determine root pitch and its H8 conversion, apply non-zero Address Offset, derive the 16 AWM2 channel-register values from factory Element parameters and trace the normal-playback call/part allocation. This resolver is a data-selection bridge, not a factory audio renderer.
