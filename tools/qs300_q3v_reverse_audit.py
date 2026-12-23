@@ -119,6 +119,57 @@ def collect_voice_dumps(zip_paths: list[Path]) -> list[dict[str, Any]]:
     return dumps
 
 
+def assign_pool_slots_globally(voices: list[dict[str, Any]]) -> dict[str, Any]:
+    """Resolve duplicate raw Element matches using a bank-wide one-to-one assignment."""
+    instances: list[tuple[int, int, list[int]]] = []
+    for voice_index, voice in enumerate(voices):
+        for element_index, element in enumerate(voice["elements"]):
+            slots = sorted(set(element.get("pool_slots", [])))
+            if slots:
+                instances.append((voice_index, element_index, slots))
+
+    def solve(banned: tuple[int, int] | None = None) -> tuple[int, dict[int, int]]:
+        owner_by_slot: dict[int, int] = {}
+        def visit(instance_index: int, seen: set[int]) -> bool:
+            for pool_slot in instances[instance_index][2]:
+                if banned == (instance_index, pool_slot) or pool_slot in seen:
+                    continue
+                seen.add(pool_slot)
+                previous = owner_by_slot.get(pool_slot)
+                if previous is None or visit(previous, seen):
+                    owner_by_slot[pool_slot] = instance_index
+                    return True
+            return False
+        order = sorted(range(len(instances)),
+                       key=lambda index: (len(instances[index][2]), index))
+        matched = 0
+        for instance_index in order:
+            if visit(instance_index, set()):
+                matched += 1
+        return matched, {instance_index: pool_slot
+                         for pool_slot, instance_index in owner_by_slot.items()}
+
+    matched, assignment = solve()
+    ambiguous_alternatives = 0
+    for instance_index, pool_slot in assignment.items():
+        alternative_count, _ = solve((instance_index, pool_slot))
+        if alternative_count == matched:
+            ambiguous_alternatives += 1
+    for instance_index, (voice_index, element_index, _) in enumerate(instances):
+        voices[voice_index]["elements"][element_index]["resolved_pool_slot"] = assignment.get(instance_index)
+
+    total_instances = sum(len(voice["elements"]) for voice in voices)
+    return {
+        "element_instances_with_pool_candidates": len(instances),
+        "element_instances_without_pool_candidates": total_instances - len(instances),
+        "globally_assigned_element_instances": matched,
+        "distinct_pool_slots_assigned": len(set(assignment.values())),
+        "one_to_one_assignment": matched == len(assignment),
+        "assignment_is_unique_under_one_to_one_constraint": matched == len(instances) and ambiguous_alternatives == 0,
+        "instances_with_an_alternative_assignment": ambiguous_alternatives,
+    }
+
+
 def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str, Any] | None:
     if not data.startswith(b"YQ3VIC") or len(data) < 0x880 + 128 * COMMON_SIZE:
         return None
@@ -253,6 +304,8 @@ def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str
                 if trailer_offset + 3 <= len(data) else None,
         })
 
+    global_pool_assignment = assign_pool_slots_globally(best_per_common_slot_matches)
+
     # Preserve the original raw SysEx-to-pool observations for compatibility
     # with earlier reports, but add a deduplicated best-variant view above.
     resolved = []
@@ -332,6 +385,7 @@ def q3v_layout_probe(data: bytes, known_dumps: list[dict[str, Any]]) -> dict[str
             "best_variant_ambiguous_element_instances": ambiguous_element_instances,
             "distinct_pool_slots_hit_by_best_variants": len(used_pool_slots),
             "best_variant_matching_is_content_only_not_pointer_recovery": True,
+            "global_pool_assignment": global_pool_assignment,
         },
         "common_records": voices,
         "observed_sysex_to_element_pool_refs": resolved,
