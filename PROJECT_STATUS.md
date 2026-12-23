@@ -65,6 +65,7 @@ This validates ROM identity and the supplied bundle's internal catalog consisten
 - Expanded the C++ Element model from a handful of core fields to the full Yamaha Table 2-4 byte map (0x00..0x4F): LFO, PEG, filter scaling/FEG, level scaling, velocity curve, pan, AEG, Address Offset and Resonance Sensitivity.
 - Signed bipolar fields are exposed relative to 0x40; multi-stage rates, levels, key-scaling breakpoints and offsets are retained as typed arrays. The original 80-byte block is still preserved byte-for-byte.
 - The ROM audit now emits the corresponding typed fields for every active factory Element. Deterministic tests cover arrays, signed fields, AEG decay levels and 14-bit Address Offset boundaries.
+- The companion range-audit tool checks all typed fields against Yamaha's per-parameter limits. The supplied ROM's 420 active Elements pass with zero violations.
 - This is complete factory parameter extraction only. No speculative conversion into SWP00 registers or DSP audio parameters has been added.
 
 ### Yamaha Element parameter byte map cross-check (2026-12-23)

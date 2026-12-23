@@ -90,6 +90,14 @@ Signed fields follow the published offset encodings (for example, the sensitivit
 
 Regression coverage includes grouped PEG/FEG arrays, scaling breakpoint/offset arrays, AEG data, a middle 14-bit Address Offset (0x0934), maximum Address Offset (0x3FFF), low-byte-only Address Offset (0x007F), and both Resonance Sensitivity endpoints.
 
+The read-only \`qs300_factory_voice_rom_audit.py\` emits these typed fields for all factory Elements. The companion \`qs300_factory_element_parameter_range_audit.py\` checks each scalar and array against the Yamaha Table 2-4 limits, including the position-dependent breakpoints (00..7C, 01..7D, 02..7E, 03..7F). The supplied ROM has 420 active factory Elements; all checked values pass with zero violations.
+
+Run the range audit with:
+
+\`\`\`sh
+python3 tools/qs300_factory_element_parameter_range_audit.py /path/to/qs300.zip
+\`\`\`
+
 Official reference: Yamaha QS300 Sound Lists and MIDI Data, Table 2-4, "MIDI Parameter Change table (NORMAL VOICE ELEMENT)", PDF page 52 (printed pp. 51–52): https://data.yamaha.com/files/download/other_assets/6/320956/QS300E2.pdf.
 
 ## Internal ROM format is not the MIDI bulk-dump byte layout
