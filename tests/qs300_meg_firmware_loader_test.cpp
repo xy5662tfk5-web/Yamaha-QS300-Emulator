@@ -30,13 +30,37 @@ int main() {
     rom[0x38BDF + 1U] = 1U;
     rom[0x38BEE + 1U] = 1U;
 
-    fill_indices(rom, 0x72E0C, 45U, 0U);
+    // Keep the three post-pass output-ramp indexes (0x0B, 0x57, 0xBC)
+    // out of all normal coefficient maps so the H8 0x27B18 transform can
+    // prove that untouched zero words are initialized to 0x0200.
+    std::array<std::uint8_t, 45> a_constants{};
+    std::array<std::uint8_t, 28> b_constants{};
+    std::array<std::uint8_t, 79> c_constants{};
+    std::array<std::uint8_t, 23> default_constants{};
+    std::size_t out = 0U;
+    for (std::uint8_t i = 0U; i < 46U; ++i)
+        if (i != 11U) a_constants[out++] = i;
+    out = 0U;
+    for (std::uint8_t i = 46U; i < 74U; ++i)
+        b_constants[out++] = i;
+    out = 0U;
+    for (std::uint8_t i = 74U; i < 154U; ++i)
+        if (i != 87U) c_constants[out++] = i;
+    out = 0U;
+    for (std::uint8_t i = 154U; i < 177U; ++i)
+        default_constants[out++] = i;
+    for (std::size_t i = 0; i < a_constants.size(); ++i)
+        rom[0x72E0CU + i] = a_constants[i];
+    for (std::size_t i = 0; i < b_constants.size(); ++i)
+        rom[0x72E54U + i] = b_constants[i];
+    for (std::size_t i = 0; i < c_constants.size(); ++i)
+        rom[0x72E7AU + i] = c_constants[i];
+    for (std::size_t i = 0; i < default_constants.size(); ++i)
+        rom[0x72EE4U + i] = default_constants[i];
+
     fill_indices(rom, 0x72E39, 27U, 0U);
-    fill_indices(rom, 0x72E54, 28U, 45U);
     fill_indices(rom, 0x72E70, 10U, 27U);
-    fill_indices(rom, 0x72E7A, 79U, 73U);
     fill_indices(rom, 0x72EC9, 27U, 37U);
-    fill_indices(rom, 0x72EE4, 23U, 152U);
 
     rom[0x38C48 + 1U] = 1U;
     rom[0x38C48 + 28U] = 2U;
