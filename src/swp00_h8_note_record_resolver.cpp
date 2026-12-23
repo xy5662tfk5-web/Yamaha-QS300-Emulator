@@ -30,7 +30,7 @@ std::uint8_t Swp00H8NoteRecordResolver::adjust_velocity(
 
 bool Swp00H8NoteRecordResolver::resolve(
     const Swp00NoteRecordMap& map, const Swp00H8NoteRecordInput& input,
-    Swp00H8NoteRecordResult& result) const noexcept {
+    Swp00H8NoteRecordResult& result) const {
     result = {};
     if (!map.ready()) {
         result.error = "QS300 note-record map is not loaded";
@@ -115,6 +115,11 @@ bool Swp00H8NoteRecordResolver::resolve(
 
     result.selected_record_has_extended_metadata = record->raw[0x10U] != 0xFFU;
     result.selected_record_metadata_index = record->raw[0x11U];
+    result.record_reverb_send = record->raw[0x05U];
+    result.record_chorus_send = record->raw[0x06U];
+    result.record_variation_send = record->raw[0x07U];
+    result.effect_send_record_address = result.effect_send_uses_primary_record
+        ? result.primary_record_address : result.secondary_record_address;
     return true;
 }
 
