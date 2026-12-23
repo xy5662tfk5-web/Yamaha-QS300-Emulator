@@ -74,6 +74,44 @@ The pointer at `0x61165C` is subsequently read at PCs `0x6A66`, `0x6B32` and `0x
 
 Reproduction: `python3 tools/qs300_h8_map_page_selector_audit.py /path/to/qs300.zip`. The read-only audit verifies the ROM fingerprint, code-window SHA-1, each 128-byte table hash, instruction bytes, selector value ranges and the page-base calculation. It does not attach semantic labels such as Program, Voice or Element to the table indices.
 
+## Selector tables and dynamic map-page base
+
+The SubCPU ROM has a second H8 path that prepares a dynamic note-record-map page pointer. The code window `0x0691E..0x069CF` has SHA-1 `4ca7205ad63983ff2dc5353562198d9780a24fdb`.
+
+Three adjacent 128-byte tables are read by this routine:
+
+| Table | ROM offset | Values and observed shape |
+|---|---:|---|
+| Intermediate class dispatch | `0x39A02` | values 0–9; 119 entries are 0, with sparse values 1–9 |
+| Selector table A | `0x39A82` | values 10–17 and 21; 120 entries are 10 |
+| Selector table B | `0x39B02` | values 18–20; 126 entries are 20 |
+
+Specific non-default entries:
+- `0x39A02`: index 8→1, 16→2, 24→3, 25→4, 32→5, 40→6, 48→7, 56→9, 127→8.
+- `0x39A82`: index 1→21, 8→11, 16→12, 24→13, 25→14, 32→15, 40→16, 48→17.
+- `0x39B02`: index 0→18 and index 1→19; all remaining entries are 20.
+
+Verified ROM reads:
+- PC `0x693C` reads from `0x39A02 + ER3` into R2L.
+- PC `0x6954` reads from `0x39A82 + ER3` into R2L.
+- PC `0x6972` reads from `0x39B02 + ER3` into R2L.
+- PC `0x6984` reads the fixed byte at `0x39B81`, which is 20.
+- The resulting selector is extended and written to RAM `0x61165A` at PCs `0x695E`, `0x697C` and `0x698C`.
+
+At PC `0x69B2`, the H8 loads the selector from RAM `0x61165A`. The instruction sequence at `0x69B8..0x69C7` sets the high half of ER3 to `0x0080`, multiplies the low half by `0x0080`, sign-extends the result, shifts left once, and adds `0x3E048`. PC `0x69CA` stores the computed page-base address in RAM `0x61165C`. In other words:
+
+```
+map_page_base = 0x3E048 + selector * 0x100
+```
+
+The computed pointer at `0x61165C` is read again at PCs `0x6A66`, `0x6B32` and `0x6DCA`, confirming it is used as a dynamic lookup-map base.
+
+Selector table B is noteworthy: its common value is 20 (126 of 128 entries), and map page 20 at `0x3F448` is completely empty. This is consistent with a default/no-record path, but the table's complete branch semantics are not yet proven. The observed selector tables produce page IDs 10–21; they do not explain all pages 0–9 and 22. The intermediate class table has values 0–9, but its semantic owner and relationship to the two selector tables are still unresolved.
+
+The new C++ `Swp00MapPageSelectorTables` reads all three tables, validates the H8 instruction signatures and exposes the selector values without assigning Program/Voice/Element names. It also provides the verified `map_page_base(selector)` address calculation for selectors 0–22. It does not choose which table/branch applies to a particular voice.
+
+Reproduce the ROM audit with `python3 tools/qs300_h8_map_page_selector_audit.py /path/to/qs300.zip`.
+
 ## Pool usage audit
 
 All 23 pages were parsed:
