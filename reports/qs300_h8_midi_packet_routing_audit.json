@@ -1,0 +1,26 @@
+{
+  "schema": "QS300_H8_MIDI_PACKET_ROUTING_AUDIT_V1",
+  "rom_fingerprints": {
+    "xq055e0.ic04": {"size": 1048576, "crc32": "abdbcc1f", "sha1": "998c3cd5b14d407cb0e1fcdea9a9f585cf73fe5a"},
+    "xq320e0.ic24": {"size": 1048576, "crc32": "5fe1a151", "sha1": "7e06716795fdd24e33a922a1f3fe77e6082b2abb"},
+    "xq056e0.ic09": {"size": 524288, "crc32": "ff0ed0f9", "sha1": "be80b5e7c701db708e435c2c825d562cf20a284e"}
+  },
+  "assembled_maincpu": {"size": 2097152, "crc32": "938e8f14", "sha1": "094f1a606ac2394a81e07b6cbbc187a997ee1081"},
+  "maincpu_packet_examples": {
+    "cc4": {"pc": "0x003BB8", "sha1": "e41eef0967fde914a259ccda8c56e93b627daeab", "packet_template": "B8 04 01 02", "send_count": 4, "slot": 24},
+    "cc_dynamic_controller": {"pc": "0x003BE6", "sha1": "c9b0959b382ad2e1af4caa656673d60b84760ee5", "packet_template": "B8 <dynamic-controller> 7F 02", "send_count": 4, "slot": 24},
+    "cc32_dynamic_value": {"pc": "0x003C14", "sha1": "b495545d95777978c9f52d71c3bf174a8fb18e18", "packet_template": "B8 20 <dynamic-value> 02", "send_count": 4, "slot": 24},
+    "program_change": {"pc": "0x003C42", "sha1": "c39c4aae5df2662ce80336c1e768e51d2e0a2424", "packet_template": "C8 <dynamic-program> 02", "send_count": 3, "slot": 24}
+  },
+  "subcpu_parser_sites": ["0x0241A", "0x02448", "0x02450", "0x02482", "0x0249E", "0x024A6", "0x024AC"],
+  "midi_length_table": {"offset": "0x2F844", "bytes": "03 03 03 03 02 02 03 00"},
+  "route_examples": [
+    {"status": "0xB8", "tag": "0x02", "normalized_index": 24, "slot": 24, "state_record": "0x60E0AE"},
+    {"status": "0xC8", "tag": "0x02", "normalized_index": 24, "slot": 24, "state_record": "0x60E0AE"}
+  ],
+  "limits": [
+    "MainCPU code windows verified; enclosing caller reachability not asserted.",
+    "Tag 0x02 is shown by the selected MainCPU examples; 0x03/0x04 only by the SubCPU transform.",
+    "Yamaha-level meaning of tags and factory Voice/Element selection remain unresolved."
+  ]
+}

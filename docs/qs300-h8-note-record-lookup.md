@@ -130,7 +130,7 @@ The additional byte read into R4L at `0x249E` is separate from the MIDI status/d
 | `0x03` | `0x1F` |
 | any other value | `MIDI status & 0x0F` |
 
-The firmware stores the tag in RAM `0x611F03`. Its broader meaning is still under investigation; do not label it as a MIDI status, Program or Voice field.
+Paired MainCPU/SubCPU evidence confirms that the byte stored at RAM 0x611F03 is a packet trailer consumed after the standard MIDI event, not a MIDI status or data byte. Its Yamaha-level part/mode label remains unknown; see docs/qs300-h8-midi-packet-routing.md.
 
 ### Forward and reverse slot permutations
 
@@ -142,7 +142,7 @@ The forward routine writes the selected slot to RAM `0x611561), calculates `0x60
 
 The C++ `Swp00PartStateSlotMap` now implements both directions. CTest covers MIDI status nibble extraction, all routing-tag branches, the two tables and malformed-table rejection. The ROM audit validates the H8 instructions, queue byte provenance and all forward/reverse table references.
 
-**Interpretation boundary:** the MIDI channel nibble is now identified. The additional routing tag's purpose and the way this part state feeds factory Voice/Element selection remain unresolved.
+**Interpretation boundary:** the MIDI channel nibble and the additional byte's packet-trailer role are now identified. The Yamaha-level meaning of trailer values and the way this part state feeds factory Voice/Element selection remain unresolved.
 
 ## Pool usage audit
 
