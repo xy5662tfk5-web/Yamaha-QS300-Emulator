@@ -238,6 +238,27 @@ int main() {
     }
 
     {
+        const std::vector<std::uint8_t> rom{
+            0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70,
+            0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70,
+            0x00, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70
+        };
+        qs300::Swp00StreamConfig cfg;
+        cfg.loop_anchor_address = 0U;
+        cfg.loop_samples = 16U;
+        cfg.format = 0x80U;
+        cfg.pitch = 0x0800U;
+        qs300::Swp00SampleStream stream(cfg);
+        stream.key_on();
+        if (!stream.next(rom.data(), rom.size()) ||
+            stream.sample_position() != 1)
+            return EXIT_FAILURE;
+        stream.set_pitch(0x1800U);
+        if (!stream.next(rom.data(), rom.size()) ||
+            stream.sample_position() != 3)
+            return EXIT_FAILURE;
+    }
+    {
         const std::vector<std::uint8_t> rom{0,0,0x80,0x7F,0,0};
         qs300::Swp00StreamConfig cfg; cfg.loop_anchor_address=2; cfg.format=0x80;
         qs300::Swp00SampleStream stream(cfg); stream.key_on();
