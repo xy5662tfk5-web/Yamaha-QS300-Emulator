@@ -8,6 +8,7 @@ Independent C++17 research project for emulating the Yamaha QS300, kept separate
 - C++ `FactoryVoiceBank` parser for the 128 compact factory Normal Voice records from the verified Main/SubCPU ROM regions; preserves all raw Common/Element bytes and exposes decoded Wave Number, key/velocity limits, pitch shift/detune, filter, level, pan and AEG fields.
 - C++ `Swp00WaveDirectory` resolves Wave Number + MIDI note to the exact 16-byte AWM2 descriptor from the SubCPU ROM, validating all 246 Wave Number groups, 1,141 descriptors and contiguous MIDI 0–127 key maps.
 - C++ `Swp00NoteRecordMap` resolves the H8 note-index + map-page lookup into the 353-entry, 30-byte sample-record pool; it validates all 23 pages, 1,359 active entries and complete record-pool use, while preserving record bytes raw.
+- C++ `Swp00MapPageSelectorTables` reads the H8's three 128-byte selector/class tables and verifies the page-base formula `0x3E048 + selector × 0x100`; upstream Program/Voice/Element semantics remain unresolved.
 - C++ `Q3VBankImage` structural reader for the 32-KiB `YQ3VIC V1.00` full User Voice bank: extracts 128 Common records, 280 raw 80-byte Element-pool records, and preserves the 16-byte per-slot extension and 3-byte trailer without guessing their meaning. The `qs300_q3v_inspect` tool inspects full Q3V banks; the archive CI runs it against extracted 32-KiB Q3V files.
 - SWP00 streaming block for PCM16, packed PCM12, PCM8 and compressed8 DPCM.
 - Sample and community/reference voice-zone parser for the private QS300 Wave ROM catalog.
