@@ -2,6 +2,7 @@
 
 #include "qs300/swp00_voice_runtime.hpp"
 #include "qs300/swp00_meg_processor.hpp"
+#include "qs300/factory_voice_playback_resolver.hpp"
 
 #include <array>
 #include <cstddef>
@@ -104,7 +105,13 @@ class ReferenceVoiceRenderer final {
 public:
     ReferenceVoiceRenderer() noexcept;
     bool load_bundle(const std::filesystem::path& directory, std::string& error);
-    bool bundle_ready() const noexcept { return m_bank.ready(); }
+    bool load_factory_firmware(const FirmwareRomSet& firmware, std::string& error);
+    bool load_factory_bank(const FactoryVoiceBank& voices,
+                           const Swp00WaveDirectory& waves,
+                           const std::vector<std::uint8_t>& wave_rom,
+                           std::string& error);
+    bool bundle_ready() const noexcept { return m_bank.ready() || m_factory_resolver.ready(); }
+    bool factory_voice_mode() const noexcept { return m_factory_resolver.ready(); }
     const ReferenceVoiceBankSummary& summary() const noexcept { return m_bank.summary(); }
     std::string program_name(std::uint8_t bank_msb, std::uint8_t bank_lsb,
                              std::uint8_t program) const;
@@ -145,6 +152,12 @@ public:
                                                double cents) noexcept;
 
 private:
+    std::size_t factory_note_on(std::uint8_t midi_channel, std::uint8_t key,
+                                std::uint8_t velocity, double sample_rate) noexcept;
+    static std::array<std::uint8_t, 16> factory_element_registers(
+        const FactoryVoiceNotePlan& voice,
+        const FactoryVoiceElement& element) noexcept;
+
     struct VoiceSlot {
         Swp00VoiceRuntime runtime;
         std::uint32_t age{};
@@ -160,6 +173,8 @@ private:
     void update_channel_pitch_bend(std::uint8_t midi_channel) noexcept;
 
     ReferenceVoiceBank m_bank;
+    FactoryVoicePlaybackResolver m_factory_resolver;
+    std::vector<std::uint8_t> m_factory_wave_rom;
     Swp00MegProcessor m_meg;
     std::array<VoiceSlot, 32> m_slots{};
     std::uint8_t m_bank_msb{127};

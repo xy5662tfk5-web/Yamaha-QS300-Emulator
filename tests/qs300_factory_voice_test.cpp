@@ -1,6 +1,7 @@
 #include "qs300/factory_voice_bank.hpp"
 #include "qs300/factory_voice_playback_resolver.hpp"
 #include "qs300/swp00_wave_directory.hpp"
+#include "qs300/reference_voice_bank.hpp"
 
 #include <cstdint>
 #include <cstdlib>
@@ -233,6 +234,8 @@ int main() {
         for (std::size_t zone = 0; zone < zone_count; ++zone) {
             const auto offset = qs300::Swp00WaveDirectory::kDescriptorBase +
                                 descriptor_index * qs300::Swp00WaveDirectory::kDescriptorBytes;
+            wave_rom[offset + 1U] = 60U; // sample root key
+            wave_rom[offset + 2U] = 0U;  // sample fine tune
             wave_rom[offset + 4U] = 0x00U;
             wave_rom[offset + 5U] = 0x20U;
             put_be24(wave_rom, offset + 6U, 0x001234U);
@@ -285,6 +288,25 @@ int main() {
 
     if (resolver.resolve(1U, 60U, 0U, note_plan, error) ||
         note_plan.element_count != 0U || error.empty())
+        return EXIT_FAILURE;
+
+    // End-to-end factory preset audio path: the ROM-derived Voice record
+    // selects three Elements, each resolves to its original AWM2 Wave
+    // descriptor, and all three streams reach the SWP00 channel mixer.
+    std::vector<std::uint8_t> factory_wave_rom(0x400000U, 0x50U);
+    qs300::ReferenceVoiceRenderer factory_renderer;
+    if (!factory_renderer.load_factory_bank(bank, wave_directory,
+                                             factory_wave_rom, error) ||
+        !factory_renderer.factory_voice_mode() ||
+        factory_renderer.program_name(0U, 0U, 1U) != "CrystaLake")
+        return EXIT_FAILURE;
+    factory_renderer.set_program(0U, 0U, 1U);
+    if (factory_renderer.note_on(0U, 60U, 100U, 44100.0) != 3U)
+        return EXIT_FAILURE;
+    const auto factory_frame = factory_renderer.render_sample();
+    if ((factory_frame.active_channels & 0x07U) != 0x07U ||
+        (factory_frame.fault_channels & 0x07U) != 0U ||
+        (factory_frame.dry_left == 0 && factory_frame.dry_right == 0))
         return EXIT_FAILURE;
     if (resolver.resolve(0U, 60U, 100U, note_plan, error) ||
         resolver.resolve(129U, 60U, 100U, note_plan, error))

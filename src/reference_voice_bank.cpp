@@ -464,16 +464,58 @@ bool ReferenceVoiceRenderer::load_bundle(const std::filesystem::path& directory,
     if (!candidate.load_directory(directory, error)) {
         reset();
         m_bank.clear();
+        m_factory_resolver.clear();
+        m_factory_wave_rom.clear();
         return false;
     }
     reset();
+    m_factory_resolver.clear();
+    m_factory_wave_rom.clear();
     m_bank = std::move(candidate);
+    return true;
+}
+
+bool ReferenceVoiceRenderer::load_factory_firmware(
+    const FirmwareRomSet& firmware, std::string& error) {
+    FactoryVoiceBank voices;
+    Swp00WaveDirectory waves;
+    if (!voices.load(firmware, error) || !waves.load(firmware, error))
+        return false;
+    return load_factory_bank(voices, waves, firmware.wave_rom(), error);
+}
+
+bool ReferenceVoiceRenderer::load_factory_bank(
+    const FactoryVoiceBank& voices, const Swp00WaveDirectory& waves,
+    const std::vector<std::uint8_t>& wave_rom, std::string& error) {
+    error.clear();
+    if (!voices.ready()) {
+        error = "QS300 factory Voice bank is not ready";
+        return false;
+    }
+    if (!waves.ready()) {
+        error = "QS300 AWM2 Wave directory is not ready";
+        return false;
+    }
+    if (wave_rom.size() != 0x400000U) {
+        error = "QS300 factory SWP00 Wave ROM must be exactly 4 MiB";
+        return false;
+    }
+    FactoryVoicePlaybackResolver candidate;
+    if (!candidate.load(voices, waves, error))
+        return false;
+
+    reset();
+    m_bank.clear();
+    m_factory_resolver = std::move(candidate);
+    m_factory_wave_rom = wave_rom;
     return true;
 }
 
 std::string ReferenceVoiceRenderer::program_name(std::uint8_t bank_msb,
                                                  std::uint8_t bank_lsb,
                                                  std::uint8_t program) const {
+    if (m_factory_resolver.ready())
+        return m_factory_resolver.voice_name(program);
     return m_bank.program_name(bank_msb, bank_lsb, program);
 }
 
@@ -695,6 +737,8 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
                                              std::uint8_t key,
                                              std::uint8_t velocity,
                                              double sample_rate) noexcept {
+    if (m_factory_resolver.ready())
+        return factory_note_on(midi_channel, key, velocity, sample_rate);
     if (!m_bank.ready() || velocity == 0U || midi_channel >= 16U)
         return 0;
 
@@ -742,6 +786,106 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
         slot.midi_channel = midi_channel;
         slot.midi_note = key;
         slot.base_pitch_word = zone->root_pitch_word;
+        slot.base_cents = cents;
+        slot.key_down = true;
+        slot.sustain_held = false;
+        ++started;
+    }
+    return started;
+}
+
+
+std::array<std::uint8_t, 16> ReferenceVoiceRenderer::factory_element_registers(
+    const FactoryVoiceNotePlan& voice,
+    const FactoryVoiceElement& element) noexcept {
+    // This is the first audible factory-Element register translation. The
+    // sample descriptor, key split, root key and detune are ROM-derived and
+    // exact; full Yamaha PEG/FEG/key-scaling -> SWP00 conversion remains open.
+    std::array<std::uint8_t, 16> registers{};
+
+    const auto cutoff = std::min<std::uint8_t>(element.filter_cutoff, 127U);
+    const auto resonance = std::min<std::uint8_t>(element.filter_resonance, 127U);
+    const auto cutoff_code = static_cast<std::uint16_t>(
+        (static_cast<std::uint32_t>(cutoff) * 0x07FFU + 63U) / 127U);
+    const auto resonance_code = static_cast<std::uint16_t>(
+        ((127U - resonance) * 31U + 63U) / 127U);
+    const auto filter_info = static_cast<std::uint16_t>(
+        (resonance_code << 11U) | cutoff_code);
+    registers[0] = static_cast<std::uint8_t>(filter_info >> 8U);
+    registers[1] = static_cast<std::uint8_t>(filter_info & 0xFFU);
+
+    registers[2] = 0U; // no unverified FEG-to-filter sweep conversion
+    registers[3] = static_cast<std::uint8_t>(
+        ((element.lfo_fmd & 0x07U) << 5U) | (element.lfo_amd & 0x1FU));
+    registers[4] = (element.lfo_amd == 0U && element.lfo_pmd == 0U)
+        ? 0x80U : static_cast<std::uint8_t>(element.lfo_speed & 0x7FU);
+    registers[5] = static_cast<std::uint8_t>(element.lfo_pmd & 0x7FU);
+
+    registers[6] = static_cast<std::uint8_t>(
+        0x80U | (127U - std::min<std::uint8_t>(element.aeg_attack_rate, 127U)));
+    registers[7] = 0U;
+    registers[8] = static_cast<std::uint8_t>(
+        std::min<std::uint8_t>(element.aeg_decay2_rate, 127U));
+    registers[9] = static_cast<std::uint8_t>(
+        std::min<std::uint8_t>(element.aeg_decay2_level, 127U));
+
+    // The current MEG implementation is an audited dry bypass. Keep wet
+    // buses muted until the original QS300 MEG runtime coefficients/routing
+    // are reconstructed, rather than fabricating effect sends.
+    registers[10] = 0xFFU; // reverb
+    registers[11] = 0x00U; // dry
+    registers[12] = 0xFFU; // chorus
+    registers[13] = 0xFFU; // variation
+
+    const auto voice_level = std::min<std::uint8_t>(voice.voice_level, 127U);
+    const auto element_level = std::min<std::uint8_t>(element.element_level, 127U);
+    const auto effective_level = static_cast<std::uint32_t>(voice_level) *
+                                 static_cast<std::uint32_t>(element_level) / 127U;
+    const auto attenuation = ((127U - effective_level) * 255U + 63U) / 127U;
+    registers[14] = static_cast<std::uint8_t>(attenuation);
+    registers[15] = 0x40U; // safe centered pan until Yamaha pan-law conversion is verified
+    return registers;
+}
+
+std::size_t ReferenceVoiceRenderer::factory_note_on(
+    std::uint8_t midi_channel, std::uint8_t key, std::uint8_t velocity,
+    double sample_rate) noexcept {
+    if (!m_factory_resolver.ready() || velocity == 0U || midi_channel >= 16U)
+        return 0U;
+
+    FactoryVoiceNotePlan plan;
+    std::string error;
+    if (!m_factory_resolver.resolve(m_program, key, velocity, plan, error))
+        return 0U;
+
+    const auto rate = (std::isfinite(sample_rate) && sample_rate > 1.0)
+        ? sample_rate : 44100.0;
+    const auto rate_cents = 1200.0 * std::log2(44100.0 / rate);
+    const auto bend_cents = static_cast<double>(swp00_h8_pitch_bend_cents(
+        swp00_h8_pitch_bend_sensitivity_code(m_pitch_bend_sensitivity[midi_channel]),
+        m_pitch_wheel[midi_channel]));
+
+    std::size_t started = 0U;
+    for (std::size_t i = 0; i < plan.element_count; ++i) {
+        const auto& element_plan = plan.elements[i];
+        auto stream = element_plan.make_stream_config(0x0800U);
+        const auto cents = static_cast<double>(
+            element_plan.pitch_cents_from_sample_root(key) +
+            static_cast<std::int32_t>(element_plan.element.note_shift) * 100) +
+            rate_cents;
+        stream.pitch = transpose_pitch_word_from_firmware(
+            0x0800U, cents + bend_cents);
+
+        auto registers = factory_element_registers(plan, element_plan.element);
+        registers = apply_control_overrides(registers, m_cutoff, m_resonance, m_attack);
+
+        auto& slot = allocate_slot();
+        slot.runtime.configure(stream, registers);
+        slot.runtime.key_on();
+        slot.age = ++m_age_counter;
+        slot.midi_channel = midi_channel;
+        slot.midi_note = key;
+        slot.base_pitch_word = 0x0800U;
         slot.base_cents = cents;
         slot.key_down = true;
         slot.sustain_held = false;
@@ -846,7 +990,7 @@ void ReferenceVoiceRenderer::all_sound_off(int midi_channel) noexcept {
 
 ReferenceRenderFrame ReferenceVoiceRenderer::render_sample() noexcept {
     ReferenceRenderFrame frame{};
-    if (!m_bank.ready())
+    if (!m_bank.ready() && !m_factory_resolver.ready())
         return frame;
 
     std::int64_t dry_left = 0;
@@ -856,7 +1000,8 @@ ReferenceRenderFrame ReferenceVoiceRenderer::render_sample() noexcept {
     std::int64_t chorus_right = 0;
     std::int64_t variation_left = 0;
     std::int64_t variation_right = 0;
-    const auto& wave = m_bank.wave_rom();
+    const auto& wave = m_factory_resolver.ready()
+        ? m_factory_wave_rom : m_bank.wave_rom();
 
     for (std::size_t i = 0; i < m_slots.size(); ++i) {
         auto& slot = m_slots[i];

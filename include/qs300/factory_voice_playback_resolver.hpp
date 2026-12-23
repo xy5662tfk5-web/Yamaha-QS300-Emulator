@@ -46,6 +46,11 @@ struct FactoryVoiceNotePlan {
     std::uint8_t midi_note{};
     std::uint8_t velocity{};
     std::string voice_name;
+    std::uint8_t voice_level{};
+    std::uint8_t reverb_send{};
+    std::uint8_t chorus_send{};
+    std::uint8_t variation_type_msb{};
+    std::uint8_t variation_type_lsb{};
     std::array<FactoryVoiceElementPlan, 4> elements{};
     std::size_t element_count{};
 };
@@ -79,6 +84,7 @@ public:
     bool resolve(std::uint8_t voice_slot, std::uint8_t midi_note,
                  std::uint8_t velocity, FactoryVoiceNotePlan& plan,
                  std::string& error) const;
+    std::string voice_name(std::uint8_t voice_slot) const;
 
 private:
     bool m_ready{};

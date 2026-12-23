@@ -293,6 +293,12 @@ public:
         return false;
     }
 
+    bool factoryVoiceMode() const noexcept
+    {
+        auto* renderer = m_activeRenderer.load(std::memory_order_acquire);
+        return renderer != nullptr && renderer->factory_voice_mode();
+    }
+
     std::string selectedVoiceName() const
     {
         auto* renderer = m_activeRenderer.load(std::memory_order_acquire);
@@ -315,27 +321,46 @@ public:
         if (ok) {
             m_romPath = directory.getFullPathName();
             if (!m_runtimeBundlePath.isEmpty()) {
-                auto candidate = std::make_unique<qs300::ReferenceVoiceRenderer>();
-                std::string bundleError;
-                const bool rendererReady = candidate->load_bundle(
-                    std::filesystem::path(m_runtimeBundlePath.toStdString()), bundleError);
-                const bool pitchReady = rendererReady &&
-                    candidate->load_firmware_pitch_curve(m_roms.sub_cpu_rom(), bundleError);
-                if (pitchReady) {
-                    updateRendererProgram(*candidate);
-                    auto* raw = candidate.get();
-                    m_rendererHistory.push_back(std::move(candidate));
-                    m_activeRenderer.store(raw, std::memory_order_release);
-                    m_bundleMessage = "Community/reference voice bundle loaded; verified QS300 firmware pitch curve active. AWM2 voice controls remain provisional.";
-                } else {
-                    m_romMessage += "; pitch curve not attached to active renderer: " +
-                                    juce::String(bundleError);
-                }
-            } else {
-                m_romMessage += "; load a RuntimeBundle to enable firmware pitch correction";
+                const juce::File bundleFolder(m_runtimeBundlePath);
+                if (!loadReferenceBundle(bundleFolder))
+                    m_romMessage += "; saved RuntimeBundle could not be activated";
+            } else if (!loadFactoryVoiceMode()) {
+                m_romMessage += "; factory Voice bank could not be activated";
             }
         }
         return ok;
+    }
+
+    bool loadFactoryVoiceMode()
+    {
+        if (!m_roms.ready()) {
+            m_bundleMessage = "Load and verify the QS300 firmware ROM folder first.";
+            m_bundleState.store(-1, std::memory_order_release);
+            return false;
+        }
+
+        auto candidate = std::make_unique<qs300::ReferenceVoiceRenderer>();
+        std::string error;
+        if (!candidate->load_factory_firmware(m_roms, error)) {
+            m_bundleMessage = juce::String(error);
+            m_bundleState.store(-1, std::memory_order_release);
+            return false;
+        }
+        if (!candidate->load_firmware_pitch_curve(m_roms.sub_cpu_rom(), error)) {
+            m_bundleMessage = "Factory bank loaded but pitch curve validation failed: " +
+                              juce::String(error);
+            m_bundleState.store(-1, std::memory_order_release);
+            return false;
+        }
+
+        updateRendererProgram(*candidate);
+        auto* raw = candidate.get();
+        m_rendererHistory.push_back(std::move(candidate));
+        m_activeRenderer.store(raw, std::memory_order_release);
+        m_runtimeBundlePath.clear();
+        m_bundleMessage = "QS300 factory Normal Voices 001-128 active. Original Wave ROM/Element/key splits are connected to SWP00; PEG/FEG scaling, Address Offset and MEG effects remain incomplete.";
+        m_bundleState.store(1, std::memory_order_release);
+        return true;
     }
 
     bool loadReferenceBundle(const juce::File& directory)
@@ -920,8 +945,12 @@ private:
         juce::String line;
         if (processor.bundleState() == 1)
         {
-            line = "B" + juce::String(processor.selectedBank() + 1).paddedLeft('0', 2)
-                 + " P" + juce::String(processor.selectedProgram()).paddedLeft('0', 3);
+            if (processor.factoryVoiceMode())
+                line = "FACTORY P" +
+                       juce::String(processor.selectedProgram()).paddedLeft('0', 3);
+            else
+                line = "B" + juce::String(processor.selectedBank() + 1).paddedLeft('0', 2)
+                     + " P" + juce::String(processor.selectedProgram()).paddedLeft('0', 3);
             auto voiceName = juce::String(processor.selectedVoiceName());
             if (voiceName.isEmpty())
                 voiceName = "UNMAPPED";
@@ -956,6 +985,7 @@ private:
         menu.addItem(4, "Show ROM validation status");
         menu.addSeparator();
         menu.addItem(5, "Reset program to 001");
+        menu.addItem(6, "Switch to QS300 factory Voices 001-128");
 
         juce::Component::SafePointer<QS300Editor> safeThis(this);
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this),
@@ -972,6 +1002,8 @@ private:
                     safeThis->showRomStatus();
                 else if (result == 5)
                     safeThis->processor.setCurrentProgram(0);
+                else if (result == 6 && !safeThis->processor.loadFactoryVoiceMode())
+                    safeThis->showBundleStatus();
                 safeThis->repaint();
             });
     }

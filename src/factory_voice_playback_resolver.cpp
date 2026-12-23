@@ -92,6 +92,11 @@ bool FactoryVoicePlaybackResolver::resolve(
     plan.midi_note = midi_note;
     plan.velocity = velocity;
     plan.voice_name = voice->name;
+    plan.voice_level = voice->voice_level;
+    plan.reverb_send = voice->reverb_send;
+    plan.chorus_send = voice->chorus_send;
+    plan.variation_type_msb = voice->variation_type_msb;
+    plan.variation_type_lsb = voice->variation_type_lsb;
 
     for (const auto& element : voice->elements) {
         if (midi_note < element.note_low || midi_note > element.note_high ||
@@ -118,6 +123,12 @@ bool FactoryVoicePlaybackResolver::resolve(
         selected.descriptor = *descriptor;
     }
     return true;
+}
+
+std::string FactoryVoicePlaybackResolver::voice_name(
+    std::uint8_t voice_slot) const {
+    const auto* voice = m_voices.voice(voice_slot);
+    return voice != nullptr ? voice->name : std::string{};
 }
 
 } // namespace qs300
