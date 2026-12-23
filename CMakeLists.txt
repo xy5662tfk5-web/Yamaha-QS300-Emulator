@@ -48,6 +48,9 @@ target_link_libraries(qs300_q3v_inspect PRIVATE qs300_core)
 add_executable(qs300_factory_voice_probe tools/qs300_factory_voice_probe.cpp)
 target_link_libraries(qs300_factory_voice_probe PRIVATE qs300_core)
 
+add_executable(qs300_note_record_probe tools/qs300_note_record_probe.cpp)
+target_link_libraries(qs300_note_record_probe PRIVATE qs300_core)
+
 if(QS300_BUILD_TESTS)
     enable_testing()
     add_executable(qs300_core_test tests/qs300_core_test.cpp)
