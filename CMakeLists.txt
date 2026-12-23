@@ -17,6 +17,7 @@ add_library(qs300_core STATIC
     src/swp00_part_state_slot_map.cpp
     src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
+    src/swp00_h8_pitch.cpp
     src/swp00_voice_blocks.cpp
     src/swp00_voice_runtime.cpp
     src/swp00_device_core.cpp
