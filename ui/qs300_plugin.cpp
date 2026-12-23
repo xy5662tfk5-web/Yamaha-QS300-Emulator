@@ -489,7 +489,6 @@ public:
                 m_rpn_msb[channel] = 0x7FU;
                 m_rpn_lsb[channel] = 0x7FU;
                 renderer.set_pitch_bend(channel, 0x2000U);
-                renderer.set_pitch_bend_sensitivity(channel, 2U);
                 renderer.set_sustain(channel, false);
             }
             updateRendererProgram(renderer);
