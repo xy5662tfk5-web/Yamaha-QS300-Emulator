@@ -45,12 +45,14 @@ The descriptor-derived sample catalog also has address-offset variants for Wave 
 
 The factory CrystaLake Element records carry address offset 0, not 0x54 or 0x80. Thus the zero-offset descriptor forms are the initial candidates for this voice.
 
-## Next firmware trace
+## Updated Wave Number resolution (2026-12-23)
 
-1. Find the AWM2 directory lookup keyed by the 14-bit Wave Number.
-2. Recover the descriptor sub-selection rule that uses the MIDI note (and determine whether root note is stored in the descriptor or derived).
-3. Confirm whether one Wave Number selects one descriptor per note range, multiple alternatives, or a composite sample group.
-4. Trace the chosen descriptor fields into the RAM shadow and SWP00 registers.
-5. Validate all three CrystaLake Elements at low, middle and high notes before enabling factory presets in the renderer.
+The SubCPU Wave Number pointer table and its key-split descriptors are now decoded. Wave Number 215 selects descriptor group 1002–1007; Wave Number 227 selects 1065–1068. These groups provide complete contiguous MIDI key coverage from 0 through 127, including one final 0xFF high-key sentinel per Wave Number.
 
-Do not treat the community `voices.psv` rootKey/key-zone data as factory truth.
+For CrystaLake the exact intersections are:
+- Element 1, WN215: 1002 (0–41), 1003 (42–53), 1004 (54–77), 1005 (78–95), 1006 (96–101), 1007 (102–127).
+- Elements 2 and 3, WN227: 1065 (0–80), 1066 (81–101), 1067 (102–108), 1068 (109–127).
+
+The 16-byte descriptor fields and the calculated SWP00 data addresses are independently matched against all 1,141 descriptor rows in `qs300-samples.psv`. The C++ `Swp00WaveDirectory` now implements and validates this lookup.
+
+**Still open:** the factory Element Address Offset is retained raw and not applied; root pitch and pitch-word conversion; H8 voice/element setup and SWP00 register conversion; normal-playback caller reachability. The descriptor table does not independently establish a complete factory playback path.
