@@ -9,6 +9,7 @@ add_library(qs300_core STATIC
     src/crc32.cpp
     src/firmware_rom_set.cpp
     src/factory_voice_bank.cpp
+    src/factory_voice_playback_resolver.cpp
     src/q3v_bank_image.cpp
     src/swp00_wave_directory.cpp
     src/swp00_note_record_map.cpp
