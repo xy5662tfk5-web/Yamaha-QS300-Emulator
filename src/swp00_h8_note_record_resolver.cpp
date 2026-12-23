@@ -120,6 +120,8 @@ bool Swp00H8NoteRecordResolver::resolve(
     result.record_variation_send = record->raw[0x07U];
     result.effect_send_record_address = result.effect_send_uses_primary_record
         ? result.primary_record_address : result.secondary_record_address;
+    result.effect_send_source_is_primary_record =
+        result.effect_send_record_address == result.primary_record_address;
     return true;
 }
 
