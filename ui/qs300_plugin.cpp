@@ -60,6 +60,8 @@ public:
             for (auto& key : channel)
                 key.store(0U, std::memory_order_relaxed);
         m_keyboardMidiCollector.reset(44100.0);
+        m_rpn_msb.fill(0x7FU);
+        m_rpn_lsb.fill(0x7FU);
     }
 
     const juce::String getName() const override { return "Yamaha QS300"; }
@@ -429,7 +431,14 @@ public:
     void handleMidiMessage(const juce::MidiMessage& message,
                            qs300::ReferenceVoiceRenderer& renderer) noexcept
     {
-        if (message.isNoteOn())
+        if (message.isPitchWheel())
+        {
+            renderer.set_pitch_bend(
+                static_cast<std::uint8_t>(message.getChannel() - 1),
+                static_cast<std::uint16_t>(message.getPitchWheelValue()));
+            m_midiEvents.fetch_add(1, std::memory_order_relaxed);
+        }
+        else if (message.isNoteOn())
         {
             markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
@@ -462,10 +471,27 @@ public:
         else if (message.isController())
         {
             const auto channel = static_cast<std::uint8_t>(message.getChannel() - 1);
-            if (message.getControllerNumber() == 0)
-                selectRuntimeBankFromMidi(message.getControllerValue());
-            else if (message.getControllerNumber() == 64)
-                renderer.set_sustain(channel, message.getControllerValue() >= 64);
+            const auto number = message.getControllerNumber();
+            const auto value = static_cast<std::uint8_t>(message.getControllerValue());
+            if (number == 0)
+                selectRuntimeBankFromMidi(value);
+            else if (number == 101)
+                m_rpn_msb[channel] = value;
+            else if (number == 100)
+                m_rpn_lsb[channel] = value;
+            else if (number == 6 && m_rpn_msb[channel] == 0U &&
+                     m_rpn_lsb[channel] == 0U)
+                renderer.set_pitch_bend_sensitivity(channel, value);
+            else if (number == 64)
+                renderer.set_sustain(channel, value >= 64U);
+            else if (number == 121)
+            {
+                m_rpn_msb[channel] = 0x7FU;
+                m_rpn_lsb[channel] = 0x7FU;
+                renderer.set_pitch_bend(channel, 0x2000U);
+                renderer.set_pitch_bend_sensitivity(channel, 2U);
+                renderer.set_sustain(channel, false);
+            }
             updateRendererProgram(renderer);
         }
         else if (message.isProgramChange())
@@ -524,6 +550,8 @@ private:
     qs300::FirmwareRomSet m_roms;
     juce::MidiMessageCollector m_keyboardMidiCollector;
     std::array<std::array<std::atomic<unsigned int>, 128>, 16> m_activeKeys{};
+    std::array<std::uint8_t, 16> m_rpn_msb{};
+    std::array<std::uint8_t, 16> m_rpn_lsb{};
     std::vector<std::unique_ptr<qs300::ReferenceVoiceRenderer>> m_rendererHistory;
     std::atomic<qs300::ReferenceVoiceRenderer*> m_activeRenderer{nullptr};
     std::atomic<double> m_sampleRate{44100.0};
