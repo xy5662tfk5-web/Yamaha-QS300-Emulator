@@ -107,7 +107,8 @@ void Swp00NoteRecordMap::clear() noexcept {
 bool Swp00NoteRecordMap::lookup(std::uint8_t map_page,
                                 std::uint8_t key_index,
                                 std::uint16_t& record_index) const noexcept {
-    if (!m_ready || static_cast<std::size_t>(map_page) >= kPageCount)
+    if (!m_ready || static_cast<std::size_t>(map_page) >= kPageCount ||
+        static_cast<std::size_t>(key_index) >= kEntriesPerPage)
         return false;
     const auto slot = static_cast<std::size_t>(map_page) * kEntriesPerPage +
                       static_cast<std::size_t>(key_index);
