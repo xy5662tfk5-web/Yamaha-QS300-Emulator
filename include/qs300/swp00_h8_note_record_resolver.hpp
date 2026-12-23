@@ -35,6 +35,10 @@ struct Swp00H8NoteRecordResult {
     std::uint16_t relative_offset{};
     std::uint32_t primary_record_address{};
     std::uint32_t secondary_record_address{};
+    std::uint32_t effect_send_record_address{};
+    std::uint8_t record_reverb_send{};
+    std::uint8_t record_chorus_send{};
+    std::uint8_t record_variation_send{};
     Swp00H8RecordPointerKind secondary_pointer_kind{
         Swp00H8RecordPointerKind::PrimaryNoteMapRecord};
     bool primary_record_found{};
@@ -52,7 +56,7 @@ class Swp00H8NoteRecordResolver final {
 public:
     bool resolve(const Swp00NoteRecordMap& map,
                  const Swp00H8NoteRecordInput& input,
-                 Swp00H8NoteRecordResult& result) const noexcept;
+                 Swp00H8NoteRecordResult& result) const;
 
     static std::uint8_t adjust_velocity(std::uint8_t velocity,
                                         std::uint8_t sensitivity_depth,
