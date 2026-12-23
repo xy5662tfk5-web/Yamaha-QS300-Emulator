@@ -44,13 +44,16 @@ public:
     const Swp00MapPageSelectorSummary& summary() const noexcept { return m_summary; }
 
     std::uint8_t class_value(std::uint8_t index) const noexcept {
-        return m_class_table[index];
+        return static_cast<std::size_t>(index) < kTableBytes
+            ? m_class_table[index] : 0xFFU;
     }
     std::uint8_t selector_a(std::uint8_t index) const noexcept {
-        return m_selector_a[index];
+        return static_cast<std::size_t>(index) < kTableBytes
+            ? m_selector_a[index] : 0xFFU;
     }
     std::uint8_t selector_b(std::uint8_t index) const noexcept {
-        return m_selector_b[index];
+        return static_cast<std::size_t>(index) < kTableBytes
+            ? m_selector_b[index] : 0xFFU;
     }
 
     const std::array<std::uint8_t, kTableBytes>& class_table() const noexcept {
