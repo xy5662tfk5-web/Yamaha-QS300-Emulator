@@ -2,12 +2,18 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 #include <vector>
 
 namespace {
-void require(bool value) { if (!value) std::exit(EXIT_FAILURE); }
+#define REQUIRE(condition) do { \
+    if (!(condition)) { \
+        std::fprintf(stderr, "H8 effect-send test failed at line %d\\n", __LINE__); \
+        return EXIT_FAILURE; \
+    } \
+} while (false)
 std::uint8_t reference_index(std::uint8_t send, std::uint8_t scale) {
     const auto product = static_cast<std::uint16_t>(
         static_cast<std::uint16_t>(send) * static_cast<std::uint16_t>(scale));
@@ -27,8 +33,8 @@ int main() {
     }
     qs300::Swp00H8EffectSendCalculator calculator;
     std::string error;
-    require(calculator.load_normalized_subcpu(rom, error));
-    require(calculator.ready() && calculator.dry_curve()[0] == 0xFFU &&
+    REQUIRE(calculator.load_normalized_subcpu(rom, error));
+    REQUIRE(calculator.ready() && calculator.dry_curve()[0] == 0xFFU &&
             calculator.wet_curve()[127] == 0U);
 
     qs300::Swp00H8EffectSendInput input{};
@@ -46,17 +52,17 @@ int main() {
     input.state_600373_is_zero = true;
 
     qs300::Swp00H8EffectSendOutput output{};
-    require(calculator.calculate(input, output, error));
+    REQUIRE(calculator.calculate(input, output, error));
     const auto rvIndex = reference_index(64U, 50U);
     const auto chIndex = reference_index(96U, 40U);
     const auto vaIndex = reference_index(32U, 64U);
-    require(output.reverb_curve_index == rvIndex && output.chorus_curve_index == chIndex &&
+    REQUIRE(output.reverb_curve_index == rvIndex && output.chorus_curve_index == chIndex &&
             output.variation_curve_index == vaIndex);
-    require(output.dry_attenuation == 245U);
-    require(output.reverb_attenuation == static_cast<std::uint8_t>(255U - rvIndex));
-    require(output.chorus_attenuation == static_cast<std::uint8_t>(255U - chIndex + 15U));
-    require(output.variation_attenuation == static_cast<std::uint8_t>(255U - vaIndex));
-    require(output.variation_correction == 15U);
+    REQUIRE(output.dry_attenuation == 245U);
+    REQUIRE(output.reverb_attenuation == static_cast<std::uint8_t>(255U - rvIndex));
+    REQUIRE(output.chorus_attenuation == static_cast<std::uint8_t>(255U - chIndex + 15U));
+    REQUIRE(output.variation_attenuation == static_cast<std::uint8_t>(255U - vaIndex));
+    REQUIRE(output.variation_correction == 15U);
 
     // Special mode uses ER6+0x14 directly. Variation correction is independent
     // and obeys the three H8 state tests.
@@ -64,34 +70,34 @@ int main() {
     input.variation_scale = 72U;
     input.state_600372_is_zero = true;
     input.state_600373_is_zero = false;
-    require(calculator.calculate(input, output, error));
-    require(output.variation_curve_index == 72U);
-    require(output.variation_attenuation == static_cast<std::uint8_t>(255U - 72U + 15U));
+    REQUIRE(calculator.calculate(input, output, error));
+    REQUIRE(output.variation_curve_index == 72U);
+    REQUIRE(output.variation_attenuation == static_cast<std::uint8_t>(255U - 72U + 15U));
 
     input.object_mode = 1U;
-    require(calculator.calculate(input, output, error));
-    require(output.variation_attenuation == static_cast<std::uint8_t>(255U - 72U));
+    REQUIRE(calculator.calculate(input, output, error));
+    REQUIRE(output.variation_attenuation == static_cast<std::uint8_t>(255U - 72U));
 
     input.object_mode = 2U;
     input.state_600373_is_zero = false;
     input.force_dry_mute = true;
-    require(calculator.calculate(input, output, error));
-    require(output.chorus_attenuation == static_cast<std::uint8_t>(255U - chIndex));
-    require(output.dry_attenuation == 0xFFU);
+    REQUIRE(calculator.calculate(input, output, error));
+    REQUIRE(output.chorus_attenuation == static_cast<std::uint8_t>(255U - chIndex));
+    REQUIRE(output.dry_attenuation == 0xFFU);
 
     auto saturatedRom = rom;
     saturatedRom[0x2F1C3U + 127U] = 0xFFU;
     qs300::Swp00H8EffectSendCalculator saturated;
-    require(saturated.load_normalized_subcpu(saturatedRom, error));
+    REQUIRE(saturated.load_normalized_subcpu(saturatedRom, error));
     input.variation_correction_index = 127U;
     input.state_600372_is_zero = true;
-    require(saturated.calculate(input, output, error));
-    require(output.variation_attenuation == 0xFFU);
+    REQUIRE(saturated.calculate(input, output, error));
+    REQUIRE(output.variation_attenuation == 0xFFU);
 
     auto malformed = rom;
     malformed[0x2E602U + 10U] = 0xFFU;
     qs300::Swp00H8EffectSendCalculator rejected;
-    require(!rejected.load_normalized_subcpu(malformed, error));
-    require(!rejected.ready() && !error.empty());
+    REQUIRE(!rejected.load_normalized_subcpu(malformed, error));
+    REQUIRE(!rejected.ready() && !error.empty());
     return EXIT_SUCCESS;
 }
