@@ -36,4 +36,49 @@ std::uint8_t swp00_h8_pitch_bend_sensitivity_code(
     return static_cast<std::uint8_t>(0x40U + bounded);
 }
 
+std::uint16_t swp00_h8_pitch_word_from_cents(
+    std::int16_t cents, std::uint8_t mode_flags,
+    const Swp00H8PitchCurve& curve) noexcept {
+    // H8 routine 0x09B14 divides cents by 1200. For positive values it
+    // stores quotient+1 and indexes the descending curve at 1200-remainder;
+    // for negative values it stores -quotient and indexes by abs remainder.
+    const auto signed_cents = static_cast<std::int32_t>(cents);
+    const auto magnitude = static_cast<std::uint32_t>(
+        signed_cents < 0 ? -signed_cents : signed_cents);
+    const auto quotient = static_cast<std::int32_t>(magnitude / 1200U);
+    const auto remainder = static_cast<std::uint16_t>(magnitude % 1200U);
+
+    std::int32_t exponent = 0;
+    std::size_t curve_index = 0;
+    if (signed_cents < 0) {
+        exponent = -quotient;
+        curve_index = remainder;
+    } else {
+        exponent = quotient + 1;
+        curve_index = static_cast<std::size_t>(1200U - remainder);
+    }
+
+    auto mantissa = curve[curve_index];
+    // At 0x09B42..0x09B52 the H8 code repeatedly shifts the mantissa
+    // right while the exponent is below -8, then bypasses the high clamp.
+    while (exponent < -8) {
+        mantissa = static_cast<std::uint16_t>(mantissa >> 1U);
+        ++exponent;
+    }
+
+    // 0x09B54 tests R2L & 0xC0. The special mode clamps exponents >=4
+    // to 3; otherwise values >8 are clamped to 7. Exponent 8 is retained.
+    if ((mode_flags & 0xC0U) == 0xC0U) {
+        if (exponent >= 4)
+            exponent = 3;
+    } else if (exponent > 8) {
+        exponent = 7;
+    }
+
+    const auto exponent_nibble = static_cast<std::uint16_t>(
+        static_cast<std::uint32_t>(exponent) & 0x0FU);
+    return static_cast<std::uint16_t>(
+        static_cast<std::uint16_t>(exponent_nibble << 12U) | mantissa);
+}
+
 } // namespace qs300
