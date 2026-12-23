@@ -86,6 +86,31 @@ std::uint8_t Swp00H8EffectSendCalculator::add_saturate(
     return static_cast<std::uint8_t>(std::min<std::uint16_t>(sum, 0x00FFU));
 }
 
+
+bool Swp00H8EffectSendCalculator::calculate_from_primary_record(
+    const Swp00H8EffectSendInput& context,
+    const Swp00H8NoteRecordResult& selected_record,
+    Swp00H8EffectSendOutput& output,
+    std::string& error) const {
+    if (!selected_record.primary_record_found) {
+        output = {};
+        error = "H8 note lookup did not select a primary 30-byte sample record";
+        return false;
+    }
+    if (!selected_record.effect_send_source_is_primary_record) {
+        output = {};
+        error = "H8 selects the secondary 0x6115B6 object for effect sends; "
+                "resolve that object before using primary-record send bytes";
+        return false;
+    }
+
+    auto input = context;
+    input.note_reverb_send = selected_record.record_reverb_send;
+    input.note_chorus_send = selected_record.record_chorus_send;
+    input.note_variation_send = selected_record.record_variation_send;
+    return calculate(input, output, error);
+}
+
 bool Swp00H8EffectSendCalculator::calculate(
     const Swp00H8EffectSendInput& input, Swp00H8EffectSendOutput& output,
     std::string& error) const {
