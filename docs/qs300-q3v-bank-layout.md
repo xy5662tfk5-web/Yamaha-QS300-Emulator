@@ -89,15 +89,18 @@ The preliminary EIGVOICE result is especially strong:
 - 128/128 Common records matched to SysEx candidates.
 - 270/270 active Elements have exact raw pool content matches.
 - A one-to-one assignment exists for all 270 active Elements.
-- The matching experiment found no alternative full assignment when any
-  selected edge was forbidden; the assignment is therefore unique under the
-  current candidate graph and one-to-one assumption.
+- The one-to-one assignment is complete, but it is **not unique**: the current
+  candidate graph still permits 17 alternative assignments. The selected
+  `resolved_pool_slot` values are one deterministic valid assignment, not proof
+  of Yamaha's original per-Element pointer values.
 - 10 of the 280 candidate pool slots remain unused.
 
 This does **not** prove that Yamaha's on-disk pointer encoding has been decoded.
-It establishes a reproducible content-based reconstruction for EIGVOICE, using
-an independently captured SysEx corpus. The assignment is only as complete as
-the matching SysEx variants available for each Common record. BB2000 and Gospel
+It establishes a reproducible, complete one-to-one content assignment for
+EIGVOICE using an independently captured SysEx corpus. It does not yet recover
+the original ordering among byte-identical duplicate pool records. The
+assignment is only as complete as the matching SysEx variants available for
+each Common record. BB2000 and Gospel
 have incomplete candidate coverage in the current corpus and must remain
 partially unresolved.
 
