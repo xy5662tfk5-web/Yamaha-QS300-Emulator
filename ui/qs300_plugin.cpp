@@ -230,11 +230,9 @@ public:
                     if (romFolder.isDirectory())
                         (void)loadFirmwareDirectory(romFolder);
                 }
-                if (m_runtimeBundlePath.isNotEmpty()) {
-                    const juce::File bundleFolder(m_runtimeBundlePath);
-                    if (bundleFolder.isDirectory())
-                        (void)loadReferenceBundle(bundleFolder);
-                }
+                // Restored projects must not silently replace the verified
+                // factory bank with a previously auditioned community bundle.
+                // RuntimeBundle loading is an explicit user action from the panel menu.
             }
         }
     }
@@ -320,13 +318,8 @@ public:
                           : juce::String(error);
         if (ok) {
             m_romPath = directory.getFullPathName();
-            if (!m_runtimeBundlePath.isEmpty()) {
-                const juce::File bundleFolder(m_runtimeBundlePath);
-                if (!loadReferenceBundle(bundleFolder))
-                    m_romMessage += "; saved RuntimeBundle could not be activated";
-            } else if (!loadFactoryVoiceMode()) {
+            if (!loadFactoryVoiceMode())
                 m_romMessage += "; factory Voice bank could not be activated";
-            }
         }
         return ok;
     }
@@ -357,7 +350,6 @@ public:
         auto* raw = candidate.get();
         m_rendererHistory.push_back(std::move(candidate));
         m_activeRenderer.store(raw, std::memory_order_release);
-        m_runtimeBundlePath.clear();
         m_bundleMessage = "QS300 factory Normal Voices 001-128 active. Original Wave ROM/Element/key splits are connected to SWP00; PEG/FEG scaling, Address Offset and MEG effects remain incomplete.";
         m_bundleState.store(1, std::memory_order_release);
         return true;
