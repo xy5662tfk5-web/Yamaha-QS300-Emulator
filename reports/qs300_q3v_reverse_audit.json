@@ -14006,7 +14006,16 @@
           "best_variant_active_elements_without_pool_match": 9,
           "best_variant_ambiguous_element_instances": 8,
           "distinct_pool_slots_hit_by_best_variants": 99,
-          "best_variant_matching_is_content_only_not_pointer_recovery": true
+          "best_variant_matching_is_content_only_not_pointer_recovery": true,
+          "global_pool_assignment": {
+            "element_instances_with_pool_candidates": 94,
+            "element_instances_without_pool_candidates": 9,
+            "globally_assigned_element_instances": 93,
+            "distinct_pool_slots_assigned": 93,
+            "one_to_one_assignment": true,
+            "assignment_is_unique_under_one_to_one_constraint": false,
+            "instances_with_an_alternative_assignment": 9
+          }
         },
         "common_records": [
           {
@@ -19525,7 +19534,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   120
-                ]
+                ],
+                "resolved_pool_slot": 120
               },
               {
                 "element": 2,
@@ -19561,14 +19571,16 @@
                 "wave_number": 227,
                 "pool_slots": [
                   129
-                ]
+                ],
+                "resolved_pool_slot": 129
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   147
-                ]
+                ],
+                "resolved_pool_slot": 147
               }
             ],
             "ambiguous_element_matches": [],
@@ -19600,28 +19612,32 @@
                 "wave_number": 95,
                 "pool_slots": [
                   31
-                ]
+                ],
+                "resolved_pool_slot": 31
               },
               {
                 "element": 2,
                 "wave_number": 195,
                 "pool_slots": [
                   74
-                ]
+                ],
+                "resolved_pool_slot": 74
               },
               {
                 "element": 3,
                 "wave_number": 95,
                 "pool_slots": [
                   206
-                ]
+                ],
+                "resolved_pool_slot": 206
               },
               {
                 "element": 4,
                 "wave_number": 195,
                 "pool_slots": [
                   249
-                ]
+                ],
+                "resolved_pool_slot": 249
               }
             ],
             "ambiguous_element_matches": [],
@@ -19655,14 +19671,16 @@
                 "wave_number": 180,
                 "pool_slots": [
                   28
-                ]
+                ],
+                "resolved_pool_slot": 28
               },
               {
                 "element": 2,
                 "wave_number": 180,
                 "pool_slots": [
                   29
-                ]
+                ],
+                "resolved_pool_slot": 29
               }
             ],
             "ambiguous_element_matches": [],
@@ -19694,21 +19712,24 @@
                 "wave_number": 111,
                 "pool_slots": [
                   138
-                ]
+                ],
+                "resolved_pool_slot": 138
               },
               {
                 "element": 2,
                 "wave_number": 94,
                 "pool_slots": [
                   148
-                ]
+                ],
+                "resolved_pool_slot": 148
               },
               {
                 "element": 3,
                 "wave_number": 94,
                 "pool_slots": [
                   149
-                ]
+                ],
+                "resolved_pool_slot": 149
               }
             ],
             "ambiguous_element_matches": [],
@@ -19741,14 +19762,16 @@
                 "wave_number": 20,
                 "pool_slots": [
                   21
-                ]
+                ],
+                "resolved_pool_slot": 21
               },
               {
                 "element": 2,
                 "wave_number": 24,
                 "pool_slots": [
                   185
-                ]
+                ],
+                "resolved_pool_slot": 185
               }
             ],
             "ambiguous_element_matches": [],
@@ -19780,14 +19803,16 @@
                 "wave_number": 98,
                 "pool_slots": [
                   162
-                ]
+                ],
+                "resolved_pool_slot": 162
               },
               {
                 "element": 2,
                 "wave_number": 98,
                 "pool_slots": [
                   202
-                ]
+                ],
+                "resolved_pool_slot": 202
               }
             ],
             "ambiguous_element_matches": [],
@@ -19819,21 +19844,24 @@
                 "wave_number": 199,
                 "pool_slots": [
                   175
-                ]
+                ],
+                "resolved_pool_slot": 175
               },
               {
                 "element": 2,
                 "wave_number": 199,
                 "pool_slots": [
                   186
-                ]
+                ],
+                "resolved_pool_slot": 186
               },
               {
                 "element": 3,
                 "wave_number": 102,
                 "pool_slots": [
                   188
-                ]
+                ],
+                "resolved_pool_slot": 188
               }
             ],
             "ambiguous_element_matches": [],
@@ -19866,14 +19894,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   41
-                ]
+                ],
+                "resolved_pool_slot": 41
               },
               {
                 "element": 2,
                 "wave_number": 196,
                 "pool_slots": [
                   200
-                ]
+                ],
+                "resolved_pool_slot": 200
               }
             ],
             "ambiguous_element_matches": [],
@@ -19905,14 +19935,16 @@
                 "wave_number": 180,
                 "pool_slots": [
                   39
-                ]
+                ],
+                "resolved_pool_slot": 39
               },
               {
                 "element": 2,
                 "wave_number": 180,
                 "pool_slots": [
                   160
-                ]
+                ],
+                "resolved_pool_slot": 160
               }
             ],
             "ambiguous_element_matches": [],
@@ -19944,14 +19976,16 @@
                 "wave_number": 227,
                 "pool_slots": [
                   45
-                ]
+                ],
+                "resolved_pool_slot": 45
               },
               {
                 "element": 2,
                 "wave_number": 198,
                 "pool_slots": [
                   55
-                ]
+                ],
+                "resolved_pool_slot": 55
               }
             ],
             "ambiguous_element_matches": [],
@@ -19983,14 +20017,16 @@
                 "wave_number": 97,
                 "pool_slots": [
                   110
-                ]
+                ],
+                "resolved_pool_slot": 110
               },
               {
                 "element": 2,
                 "wave_number": 97,
                 "pool_slots": [
                   265
-                ]
+                ],
+                "resolved_pool_slot": 265
               }
             ],
             "ambiguous_element_matches": [],
@@ -20022,14 +20058,16 @@
                 "wave_number": 40,
                 "pool_slots": [
                   108
-                ]
+                ],
+                "resolved_pool_slot": 108
               },
               {
                 "element": 2,
                 "wave_number": 40,
                 "pool_slots": [
                   117
-                ]
+                ],
+                "resolved_pool_slot": 117
               }
             ],
             "ambiguous_element_matches": [],
@@ -20061,14 +20099,16 @@
                 "wave_number": 20,
                 "pool_slots": [
                   79
-                ]
+                ],
+                "resolved_pool_slot": 79
               },
               {
                 "element": 2,
                 "wave_number": 147,
                 "pool_slots": [
                   211
-                ]
+                ],
+                "resolved_pool_slot": 211
               }
             ],
             "ambiguous_element_matches": [],
@@ -20100,7 +20140,8 @@
                 "wave_number": 147,
                 "pool_slots": [
                   75
-                ]
+                ],
+                "resolved_pool_slot": 75
               }
             ],
             "ambiguous_element_matches": [],
@@ -20131,7 +20172,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   113
-                ]
+                ],
+                "resolved_pool_slot": 113
               },
               {
                 "element": 2,
@@ -20139,7 +20181,8 @@
                 "pool_slots": [
                   125,
                   145
-                ]
+                ],
+                "resolved_pool_slot": 145
               }
             ],
             "ambiguous_element_matches": [
@@ -20149,7 +20192,8 @@
                 "pool_slots": [
                   125,
                   145
-                ]
+                ],
+                "resolved_pool_slot": 145
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -20181,7 +20225,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   65
-                ]
+                ],
+                "resolved_pool_slot": 65
               }
             ],
             "ambiguous_element_matches": [],
@@ -20212,14 +20257,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   26
-                ]
+                ],
+                "resolved_pool_slot": 26
               },
               {
                 "element": 2,
                 "wave_number": 195,
                 "pool_slots": [
                   104
-                ]
+                ],
+                "resolved_pool_slot": 104
               }
             ],
             "ambiguous_element_matches": [],
@@ -20251,7 +20298,8 @@
                 "wave_number": 94,
                 "pool_slots": [
                   143
-                ]
+                ],
+                "resolved_pool_slot": 143
               },
               {
                 "element": 2,
@@ -20259,7 +20307,8 @@
                 "pool_slots": [
                   125,
                   145
-                ]
+                ],
+                "resolved_pool_slot": 125
               }
             ],
             "ambiguous_element_matches": [
@@ -20269,7 +20318,8 @@
                 "pool_slots": [
                   125,
                   145
-                ]
+                ],
+                "resolved_pool_slot": 125
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -20301,7 +20351,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   120
-                ]
+                ],
+                "resolved_pool_slot": null
               },
               {
                 "element": 2,
@@ -20369,7 +20420,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   130
-                ]
+                ],
+                "resolved_pool_slot": 130
               }
             ],
             "ambiguous_element_matches": [],
@@ -20400,14 +20452,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   135
-                ]
+                ],
+                "resolved_pool_slot": 135
               },
               {
                 "element": 2,
                 "wave_number": 195,
                 "pool_slots": [
                   144
-                ]
+                ],
+                "resolved_pool_slot": 144
               }
             ],
             "ambiguous_element_matches": [],
@@ -20439,14 +20493,16 @@
                 "wave_number": 195,
                 "pool_slots": [
                   88
-                ]
+                ],
+                "resolved_pool_slot": 88
               },
               {
                 "element": 2,
                 "wave_number": 195,
                 "pool_slots": [
                   132
-                ]
+                ],
+                "resolved_pool_slot": 132
               },
               {
                 "element": 3,
@@ -20454,7 +20510,8 @@
                 "pool_slots": [
                   146,
                   193
-                ]
+                ],
+                "resolved_pool_slot": 146
               },
               {
                 "element": 4,
@@ -20462,7 +20519,8 @@
                 "pool_slots": [
                   150,
                   248
-                ]
+                ],
+                "resolved_pool_slot": 150
               }
             ],
             "ambiguous_element_matches": [
@@ -20472,7 +20530,8 @@
                 "pool_slots": [
                   146,
                   193
-                ]
+                ],
+                "resolved_pool_slot": 146
               },
               {
                 "element": 4,
@@ -20480,7 +20539,8 @@
                 "pool_slots": [
                   150,
                   248
-                ]
+                ],
+                "resolved_pool_slot": 150
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -20515,14 +20575,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   107
-                ]
+                ],
+                "resolved_pool_slot": 107
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   152
-                ]
+                ],
+                "resolved_pool_slot": 152
               }
             ],
             "ambiguous_element_matches": [],
@@ -20554,7 +20616,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   89
-                ]
+                ],
+                "resolved_pool_slot": 89
               },
               {
                 "element": 2,
@@ -20562,7 +20625,8 @@
                 "pool_slots": [
                   131,
                   215
-                ]
+                ],
+                "resolved_pool_slot": 131
               }
             ],
             "ambiguous_element_matches": [
@@ -20572,7 +20636,8 @@
                 "pool_slots": [
                   131,
                   215
-                ]
+                ],
+                "resolved_pool_slot": 131
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -20636,7 +20701,8 @@
                 "wave_number": 102,
                 "pool_slots": [
                   13
-                ]
+                ],
+                "resolved_pool_slot": 13
               }
             ],
             "ambiguous_element_matches": [],
@@ -20694,14 +20760,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   48
-                ]
+                ],
+                "resolved_pool_slot": 48
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   49
-                ]
+                ],
+                "resolved_pool_slot": 49
               }
             ],
             "ambiguous_element_matches": [],
@@ -20733,14 +20801,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   50
-                ]
+                ],
+                "resolved_pool_slot": 50
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   53
-                ]
+                ],
+                "resolved_pool_slot": 53
               }
             ],
             "ambiguous_element_matches": [],
@@ -20772,28 +20842,32 @@
                 "wave_number": 95,
                 "pool_slots": [
                   54
-                ]
+                ],
+                "resolved_pool_slot": 54
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   56
-                ]
+                ],
+                "resolved_pool_slot": 56
               },
               {
                 "element": 3,
                 "wave_number": 95,
                 "pool_slots": [
                   176
-                ]
+                ],
+                "resolved_pool_slot": 176
               },
               {
                 "element": 4,
                 "wave_number": 95,
                 "pool_slots": [
                   178
-                ]
+                ],
+                "resolved_pool_slot": 178
               }
             ],
             "ambiguous_element_matches": [],
@@ -20827,7 +20901,8 @@
                 "wave_number": 71,
                 "pool_slots": [
                   57
-                ]
+                ],
+                "resolved_pool_slot": 57
               }
             ],
             "ambiguous_element_matches": [],
@@ -20858,7 +20933,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   61
-                ]
+                ],
+                "resolved_pool_slot": 61
               }
             ],
             "ambiguous_element_matches": [],
@@ -20889,14 +20965,16 @@
                 "wave_number": 228,
                 "pool_slots": [
                   64
-                ]
+                ],
+                "resolved_pool_slot": 64
               },
               {
                 "element": 2,
                 "wave_number": 212,
                 "pool_slots": [
                   66
-                ]
+                ],
+                "resolved_pool_slot": 66
               }
             ],
             "ambiguous_element_matches": [],
@@ -20928,7 +21006,8 @@
                 "wave_number": 102,
                 "pool_slots": [
                   63
-                ]
+                ],
+                "resolved_pool_slot": 63
               }
             ],
             "ambiguous_element_matches": [],
@@ -20959,7 +21038,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   67
-                ]
+                ],
+                "resolved_pool_slot": 67
               }
             ],
             "ambiguous_element_matches": [],
@@ -20990,14 +21070,16 @@
                 "wave_number": 236,
                 "pool_slots": [
                   70
-                ]
+                ],
+                "resolved_pool_slot": 70
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   127
-                ]
+                ],
+                "resolved_pool_slot": 127
               }
             ],
             "ambiguous_element_matches": [],
@@ -21029,14 +21111,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   7
-                ]
+                ],
+                "resolved_pool_slot": 7
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   94
-                ]
+                ],
+                "resolved_pool_slot": 94
               }
             ],
             "ambiguous_element_matches": [],
@@ -21068,21 +21152,24 @@
                 "wave_number": 95,
                 "pool_slots": [
                   164
-                ]
+                ],
+                "resolved_pool_slot": 164
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   169
-                ]
+                ],
+                "resolved_pool_slot": 169
               },
               {
                 "element": 3,
                 "wave_number": 95,
                 "pool_slots": [
                   170
-                ]
+                ],
+                "resolved_pool_slot": 170
               }
             ],
             "ambiguous_element_matches": [],
@@ -21115,7 +21202,8 @@
                 "wave_number": 180,
                 "pool_slots": [
                   77
-                ]
+                ],
+                "resolved_pool_slot": 77
               }
             ],
             "ambiguous_element_matches": [],
@@ -21146,7 +21234,8 @@
                 "wave_number": 227,
                 "pool_slots": [
                   78
-                ]
+                ],
+                "resolved_pool_slot": 78
               }
             ],
             "ambiguous_element_matches": [],
@@ -21177,14 +21266,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   17
-                ]
+                ],
+                "resolved_pool_slot": 17
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   58
-                ]
+                ],
+                "resolved_pool_slot": 58
               }
             ],
             "ambiguous_element_matches": [],
@@ -21216,21 +21307,24 @@
                 "wave_number": 95,
                 "pool_slots": [
                   83
-                ]
+                ],
+                "resolved_pool_slot": 83
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   86
-                ]
+                ],
+                "resolved_pool_slot": 86
               },
               {
                 "element": 3,
                 "wave_number": 227,
                 "pool_slots": [
                   151
-                ]
+                ],
+                "resolved_pool_slot": 151
               }
             ],
             "ambiguous_element_matches": [],
@@ -21263,7 +21357,8 @@
                 "wave_number": 227,
                 "pool_slots": [
                   82
-                ]
+                ],
+                "resolved_pool_slot": 82
               }
             ],
             "ambiguous_element_matches": [],
@@ -21294,7 +21389,8 @@
                 "wave_number": 236,
                 "pool_slots": [
                   46
-                ]
+                ],
+                "resolved_pool_slot": 46
               }
             ],
             "ambiguous_element_matches": [],
@@ -21325,14 +21421,16 @@
                 "wave_number": 230,
                 "pool_slots": [
                   90
-                ]
+                ],
+                "resolved_pool_slot": 90
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   100
-                ]
+                ],
+                "resolved_pool_slot": 100
               }
             ],
             "ambiguous_element_matches": [],
@@ -21364,21 +21462,24 @@
                 "wave_number": 227,
                 "pool_slots": [
                   24
-                ]
+                ],
+                "resolved_pool_slot": 24
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   166
-                ]
+                ],
+                "resolved_pool_slot": 166
               },
               {
                 "element": 3,
                 "wave_number": 102,
                 "pool_slots": [
                   181
-                ]
+                ],
+                "resolved_pool_slot": 181
               }
             ],
             "ambiguous_element_matches": [],
@@ -21443,7 +21544,8 @@
                 "wave_number": 228,
                 "pool_slots": [
                   111
-                ]
+                ],
+                "resolved_pool_slot": 111
               }
             ],
             "ambiguous_element_matches": [],
@@ -21474,14 +21576,16 @@
                 "wave_number": 94,
                 "pool_slots": [
                   37
-                ]
+                ],
+                "resolved_pool_slot": 37
               },
               {
                 "element": 2,
                 "wave_number": 94,
                 "pool_slots": [
                   221
-                ]
+                ],
+                "resolved_pool_slot": 221
               }
             ],
             "ambiguous_element_matches": [],
@@ -21514,7 +21618,8 @@
                 "pool_slots": [
                   73,
                   124
-                ]
+                ],
+                "resolved_pool_slot": 73
               },
               {
                 "element": 2,
@@ -21522,7 +21627,8 @@
                 "pool_slots": [
                   116,
                   159
-                ]
+                ],
+                "resolved_pool_slot": 116
               },
               {
                 "element": 3,
@@ -21530,7 +21636,8 @@
                 "pool_slots": [
                   213,
                   236
-                ]
+                ],
+                "resolved_pool_slot": 213
               }
             ],
             "ambiguous_element_matches": [
@@ -21540,7 +21647,8 @@
                 "pool_slots": [
                   73,
                   124
-                ]
+                ],
+                "resolved_pool_slot": 73
               },
               {
                 "element": 2,
@@ -21548,7 +21656,8 @@
                 "pool_slots": [
                   116,
                   159
-                ]
+                ],
+                "resolved_pool_slot": 116
               },
               {
                 "element": 3,
@@ -21556,7 +21665,8 @@
                 "pool_slots": [
                   213,
                   236
-                ]
+                ],
+                "resolved_pool_slot": 213
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -21591,7 +21701,8 @@
                 "wave_number": 94,
                 "pool_slots": [
                   5
-                ]
+                ],
+                "resolved_pool_slot": 5
               }
             ],
             "ambiguous_element_matches": [],
@@ -33450,7 +33561,16 @@
           "best_variant_active_elements_without_pool_match": 0,
           "best_variant_ambiguous_element_instances": 17,
           "distinct_pool_slots_hit_by_best_variants": 270,
-          "best_variant_matching_is_content_only_not_pointer_recovery": true
+          "best_variant_matching_is_content_only_not_pointer_recovery": true,
+          "global_pool_assignment": {
+            "element_instances_with_pool_candidates": 270,
+            "element_instances_without_pool_candidates": 0,
+            "globally_assigned_element_instances": 270,
+            "distinct_pool_slots_assigned": 270,
+            "one_to_one_assignment": true,
+            "assignment_is_unique_under_one_to_one_constraint": false,
+            "instances_with_an_alternative_assignment": 17
+          }
         },
         "common_records": [
           {
@@ -46586,21 +46706,24 @@
                 "wave_number": 83,
                 "pool_slots": [
                   118
-                ]
+                ],
+                "resolved_pool_slot": 118
               },
               {
                 "element": 2,
                 "wave_number": 225,
                 "pool_slots": [
                   171
-                ]
+                ],
+                "resolved_pool_slot": 171
               },
               {
                 "element": 3,
                 "wave_number": 240,
                 "pool_slots": [
                   221
-                ]
+                ],
+                "resolved_pool_slot": 221
               }
             ],
             "ambiguous_element_matches": [],
@@ -46633,14 +46756,16 @@
                 "wave_number": 76,
                 "pool_slots": [
                   120
-                ]
+                ],
+                "resolved_pool_slot": 120
               },
               {
                 "element": 2,
                 "wave_number": 78,
                 "pool_slots": [
                   126
-                ]
+                ],
+                "resolved_pool_slot": 126
               }
             ],
             "ambiguous_element_matches": [],
@@ -46672,21 +46797,24 @@
                 "wave_number": 55,
                 "pool_slots": [
                   129
-                ]
+                ],
+                "resolved_pool_slot": 129
               },
               {
                 "element": 2,
                 "wave_number": 218,
                 "pool_slots": [
                   139
-                ]
+                ],
+                "resolved_pool_slot": 139
               },
               {
                 "element": 3,
                 "wave_number": 56,
                 "pool_slots": [
                   173
-                ]
+                ],
+                "resolved_pool_slot": 173
               }
             ],
             "ambiguous_element_matches": [],
@@ -46720,7 +46848,8 @@
                 "pool_slots": [
                   28,
                   34
-                ]
+                ],
+                "resolved_pool_slot": 34
               }
             ],
             "ambiguous_element_matches": [
@@ -46730,7 +46859,8 @@
                 "pool_slots": [
                   28,
                   34
-                ]
+                ],
+                "resolved_pool_slot": 34
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -46761,28 +46891,32 @@
                 "wave_number": 177,
                 "pool_slots": [
                   31
-                ]
+                ],
+                "resolved_pool_slot": 31
               },
               {
                 "element": 2,
                 "wave_number": 184,
                 "pool_slots": [
                   35
-                ]
+                ],
+                "resolved_pool_slot": 35
               },
               {
                 "element": 3,
                 "wave_number": 179,
                 "pool_slots": [
                   74
-                ]
+                ],
+                "resolved_pool_slot": 74
               },
               {
                 "element": 4,
                 "wave_number": 127,
                 "pool_slots": [
                   147
-                ]
+                ],
+                "resolved_pool_slot": 147
               }
             ],
             "ambiguous_element_matches": [],
@@ -46817,14 +46951,16 @@
                 "pool_slots": [
                   28,
                   34
-                ]
+                ],
+                "resolved_pool_slot": 28
               },
               {
                 "element": 2,
                 "wave_number": 184,
                 "pool_slots": [
                   29
-                ]
+                ],
+                "resolved_pool_slot": 29
               }
             ],
             "ambiguous_element_matches": [
@@ -46834,7 +46970,8 @@
                 "pool_slots": [
                   28,
                   34
-                ]
+                ],
+                "resolved_pool_slot": 28
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -46866,7 +47003,8 @@
                 "wave_number": 184,
                 "pool_slots": [
                   138
-                ]
+                ],
+                "resolved_pool_slot": 138
               }
             ],
             "ambiguous_element_matches": [],
@@ -46897,21 +47035,24 @@
                 "wave_number": 26,
                 "pool_slots": [
                   148
-                ]
+                ],
+                "resolved_pool_slot": 148
               },
               {
                 "element": 2,
                 "wave_number": 26,
                 "pool_slots": [
                   149
-                ]
+                ],
+                "resolved_pool_slot": 149
               },
               {
                 "element": 3,
                 "wave_number": 156,
                 "pool_slots": [
                   167
-                ]
+                ],
+                "resolved_pool_slot": 167
               }
             ],
             "ambiguous_element_matches": [],
@@ -46944,14 +47085,16 @@
                 "wave_number": 55,
                 "pool_slots": [
                   21
-                ]
+                ],
+                "resolved_pool_slot": 21
               },
               {
                 "element": 2,
                 "wave_number": 55,
                 "pool_slots": [
                   174
-                ]
+                ],
+                "resolved_pool_slot": 174
               }
             ],
             "ambiguous_element_matches": [],
@@ -46983,28 +47126,32 @@
                 "wave_number": 231,
                 "pool_slots": [
                   20
-                ]
+                ],
+                "resolved_pool_slot": 20
               },
               {
                 "element": 2,
                 "wave_number": 82,
                 "pool_slots": [
                   185
-                ]
+                ],
+                "resolved_pool_slot": 185
               },
               {
                 "element": 3,
                 "wave_number": 92,
                 "pool_slots": [
                   191
-                ]
+                ],
+                "resolved_pool_slot": 191
               },
               {
                 "element": 4,
                 "wave_number": 108,
                 "pool_slots": [
                   201
-                ]
+                ],
+                "resolved_pool_slot": 201
               }
             ],
             "ambiguous_element_matches": [],
@@ -47038,28 +47185,32 @@
                 "wave_number": 236,
                 "pool_slots": [
                   22
-                ]
+                ],
+                "resolved_pool_slot": 22
               },
               {
                 "element": 2,
                 "wave_number": 54,
                 "pool_slots": [
                   223
-                ]
+                ],
+                "resolved_pool_slot": 223
               },
               {
                 "element": 3,
                 "wave_number": 54,
                 "pool_slots": [
                   229
-                ]
+                ],
+                "resolved_pool_slot": 229
               },
               {
                 "element": 4,
                 "wave_number": 54,
                 "pool_slots": [
                   230
-                ]
+                ],
+                "resolved_pool_slot": 230
               }
             ],
             "ambiguous_element_matches": [],
@@ -47093,28 +47244,32 @@
                 "wave_number": 95,
                 "pool_slots": [
                   163
-                ]
+                ],
+                "resolved_pool_slot": 163
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   202
-                ]
+                ],
+                "resolved_pool_slot": 202
               },
               {
                 "element": 3,
                 "wave_number": 95,
                 "pool_slots": [
                   204
-                ]
+                ],
+                "resolved_pool_slot": 204
               },
               {
                 "element": 4,
                 "wave_number": 95,
                 "pool_slots": [
                   222
-                ]
+                ],
+                "resolved_pool_slot": 222
               }
             ],
             "ambiguous_element_matches": [],
@@ -47148,14 +47303,16 @@
                 "wave_number": 243,
                 "pool_slots": [
                   162
-                ]
+                ],
+                "resolved_pool_slot": 162
               },
               {
                 "element": 2,
                 "wave_number": 127,
                 "pool_slots": [
                   172
-                ]
+                ],
+                "resolved_pool_slot": 172
               }
             ],
             "ambiguous_element_matches": [],
@@ -47187,7 +47344,8 @@
                 "wave_number": 228,
                 "pool_slots": [
                   175
-                ]
+                ],
+                "resolved_pool_slot": 175
               }
             ],
             "ambiguous_element_matches": [],
@@ -47218,28 +47376,32 @@
                 "wave_number": 227,
                 "pool_slots": [
                   41
-                ]
+                ],
+                "resolved_pool_slot": 41
               },
               {
                 "element": 2,
                 "wave_number": 223,
                 "pool_slots": [
                   200
-                ]
+                ],
+                "resolved_pool_slot": 200
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   231
-                ]
+                ],
+                "resolved_pool_slot": 231
               },
               {
                 "element": 4,
                 "wave_number": 230,
                 "pool_slots": [
                   233
-                ]
+                ],
+                "resolved_pool_slot": 233
               }
             ],
             "ambiguous_element_matches": [],
@@ -47273,28 +47435,32 @@
                 "wave_number": 231,
                 "pool_slots": [
                   11
-                ]
+                ],
+                "resolved_pool_slot": 11
               },
               {
                 "element": 2,
                 "wave_number": 70,
                 "pool_slots": [
                   205
-                ]
+                ],
+                "resolved_pool_slot": 205
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   238
-                ]
+                ],
+                "resolved_pool_slot": 238
               },
               {
                 "element": 4,
                 "wave_number": 236,
                 "pool_slots": [
                   239
-                ]
+                ],
+                "resolved_pool_slot": 239
               }
             ],
             "ambiguous_element_matches": [],
@@ -47328,28 +47494,32 @@
                 "wave_number": 236,
                 "pool_slots": [
                   10
-                ]
+                ],
+                "resolved_pool_slot": 10
               },
               {
                 "element": 2,
                 "wave_number": 243,
                 "pool_slots": [
                   190
-                ]
+                ],
+                "resolved_pool_slot": 190
               },
               {
                 "element": 3,
                 "wave_number": 118,
                 "pool_slots": [
                   240
-                ]
+                ],
+                "resolved_pool_slot": 240
               },
               {
                 "element": 4,
                 "wave_number": 236,
                 "pool_slots": [
                   241
-                ]
+                ],
+                "resolved_pool_slot": 241
               }
             ],
             "ambiguous_element_matches": [],
@@ -47383,14 +47553,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   12
-                ]
+                ],
+                "resolved_pool_slot": 12
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   187
-                ]
+                ],
+                "resolved_pool_slot": 187
               }
             ],
             "ambiguous_element_matches": [],
@@ -47423,7 +47595,8 @@
                 "pool_slots": [
                   52,
                   93
-                ]
+                ],
+                "resolved_pool_slot": 93
               },
               {
                 "element": 2,
@@ -47431,7 +47604,8 @@
                 "pool_slots": [
                   153,
                   184
-                ]
+                ],
+                "resolved_pool_slot": 184
               }
             ],
             "ambiguous_element_matches": [
@@ -47441,7 +47615,8 @@
                 "pool_slots": [
                   52,
                   93
-                ]
+                ],
+                "resolved_pool_slot": 93
               },
               {
                 "element": 2,
@@ -47449,7 +47624,8 @@
                 "pool_slots": [
                   153,
                   184
-                ]
+                ],
+                "resolved_pool_slot": 184
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -47482,14 +47658,16 @@
                 "wave_number": 224,
                 "pool_slots": [
                   3
-                ]
+                ],
+                "resolved_pool_slot": 3
               },
               {
                 "element": 2,
                 "wave_number": 219,
                 "pool_slots": [
                   189
-                ]
+                ],
+                "resolved_pool_slot": 189
               }
             ],
             "ambiguous_element_matches": [],
@@ -47521,21 +47699,24 @@
                 "wave_number": 102,
                 "pool_slots": [
                   1
-                ]
+                ],
+                "resolved_pool_slot": 1
               },
               {
                 "element": 2,
                 "wave_number": 221,
                 "pool_slots": [
                   242
-                ]
+                ],
+                "resolved_pool_slot": 242
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   243
-                ]
+                ],
+                "resolved_pool_slot": 243
               }
             ],
             "ambiguous_element_matches": [],
@@ -47568,21 +47749,24 @@
                 "wave_number": 243,
                 "pool_slots": [
                   2
-                ]
+                ],
+                "resolved_pool_slot": 2
               },
               {
                 "element": 2,
                 "wave_number": 243,
                 "pool_slots": [
                   244
-                ]
+                ],
+                "resolved_pool_slot": 244
               },
               {
                 "element": 3,
                 "wave_number": 230,
                 "pool_slots": [
                   245
-                ]
+                ],
+                "resolved_pool_slot": 245
               }
             ],
             "ambiguous_element_matches": [],
@@ -47615,7 +47799,8 @@
                 "wave_number": 195,
                 "pool_slots": [
                   36
-                ]
+                ],
+                "resolved_pool_slot": 36
               }
             ],
             "ambiguous_element_matches": [],
@@ -47646,7 +47831,8 @@
                 "wave_number": 236,
                 "pool_slots": [
                   39
-                ]
+                ],
+                "resolved_pool_slot": 39
               }
             ],
             "ambiguous_element_matches": [],
@@ -47677,21 +47863,24 @@
                 "wave_number": 147,
                 "pool_slots": [
                   40
-                ]
+                ],
+                "resolved_pool_slot": 40
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   160
-                ]
+                ],
+                "resolved_pool_slot": 160
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   246
-                ]
+                ],
+                "resolved_pool_slot": 246
               }
             ],
             "ambiguous_element_matches": [],
@@ -47724,21 +47913,24 @@
                 "wave_number": 71,
                 "pool_slots": [
                   42
-                ]
+                ],
+                "resolved_pool_slot": 42
               },
               {
                 "element": 2,
                 "wave_number": 71,
                 "pool_slots": [
                   182
-                ]
+                ],
+                "resolved_pool_slot": 182
               },
               {
                 "element": 3,
                 "wave_number": 231,
                 "pool_slots": [
                   206
-                ]
+                ],
+                "resolved_pool_slot": 206
               }
             ],
             "ambiguous_element_matches": [],
@@ -47771,28 +47963,32 @@
                 "wave_number": 227,
                 "pool_slots": [
                   44
-                ]
+                ],
+                "resolved_pool_slot": 44
               },
               {
                 "element": 2,
                 "wave_number": 53,
                 "pool_slots": [
                   207
-                ]
+                ],
+                "resolved_pool_slot": 207
               },
               {
                 "element": 3,
                 "wave_number": 53,
                 "pool_slots": [
                   208
-                ]
+                ],
+                "resolved_pool_slot": 208
               },
               {
                 "element": 4,
                 "wave_number": 230,
                 "pool_slots": [
                   247
-                ]
+                ],
+                "resolved_pool_slot": 247
               }
             ],
             "ambiguous_element_matches": [],
@@ -47826,28 +48022,32 @@
                 "wave_number": 227,
                 "pool_slots": [
                   45
-                ]
+                ],
+                "resolved_pool_slot": 45
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   55
-                ]
+                ],
+                "resolved_pool_slot": 55
               },
               {
                 "element": 3,
                 "wave_number": 129,
                 "pool_slots": [
                   248
-                ]
+                ],
+                "resolved_pool_slot": 248
               },
               {
                 "element": 4,
                 "wave_number": 191,
                 "pool_slots": [
                   249
-                ]
+                ],
+                "resolved_pool_slot": 249
               }
             ],
             "ambiguous_element_matches": [],
@@ -47881,14 +48081,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   110
-                ]
+                ],
+                "resolved_pool_slot": 110
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   209
-                ]
+                ],
+                "resolved_pool_slot": 209
               }
             ],
             "ambiguous_element_matches": [],
@@ -47920,14 +48122,16 @@
                 "wave_number": 40,
                 "pool_slots": [
                   109
-                ]
+                ],
+                "resolved_pool_slot": 109
               },
               {
                 "element": 2,
                 "wave_number": 40,
                 "pool_slots": [
                   210
-                ]
+                ],
+                "resolved_pool_slot": 210
               }
             ],
             "ambiguous_element_matches": [],
@@ -47959,21 +48163,24 @@
                 "wave_number": 129,
                 "pool_slots": [
                   108
-                ]
+                ],
+                "resolved_pool_slot": 108
               },
               {
                 "element": 2,
                 "wave_number": 53,
                 "pool_slots": [
                   117
-                ]
+                ],
+                "resolved_pool_slot": 117
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   211
-                ]
+                ],
+                "resolved_pool_slot": 211
               }
             ],
             "ambiguous_element_matches": [],
@@ -48006,14 +48213,16 @@
                 "wave_number": 227,
                 "pool_slots": [
                   79
-                ]
+                ],
+                "resolved_pool_slot": 79
               },
               {
                 "element": 2,
                 "wave_number": 195,
                 "pool_slots": [
                   212
-                ]
+                ],
+                "resolved_pool_slot": 212
               }
             ],
             "ambiguous_element_matches": [],
@@ -48046,7 +48255,8 @@
                 "pool_slots": [
                   23,
                   196
-                ]
+                ],
+                "resolved_pool_slot": 196
               },
               {
                 "element": 2,
@@ -48054,7 +48264,8 @@
                 "pool_slots": [
                   215,
                   225
-                ]
+                ],
+                "resolved_pool_slot": 225
               }
             ],
             "ambiguous_element_matches": [
@@ -48064,7 +48275,8 @@
                 "pool_slots": [
                   23,
                   196
-                ]
+                ],
+                "resolved_pool_slot": 196
               },
               {
                 "element": 2,
@@ -48072,7 +48284,8 @@
                 "pool_slots": [
                   215,
                   225
-                ]
+                ],
+                "resolved_pool_slot": 225
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -48105,28 +48318,32 @@
                 "wave_number": 125,
                 "pool_slots": [
                   75
-                ]
+                ],
+                "resolved_pool_slot": 75
               },
               {
                 "element": 2,
                 "wave_number": 152,
                 "pool_slots": [
                   250
-                ]
+                ],
+                "resolved_pool_slot": 250
               },
               {
                 "element": 3,
                 "wave_number": 230,
                 "pool_slots": [
                   251
-                ]
+                ],
+                "resolved_pool_slot": 251
               },
               {
                 "element": 4,
                 "wave_number": 230,
                 "pool_slots": [
                   252
-                ]
+                ],
+                "resolved_pool_slot": 252
               }
             ],
             "ambiguous_element_matches": [],
@@ -48160,21 +48377,24 @@
                 "wave_number": 95,
                 "pool_slots": [
                   113
-                ]
+                ],
+                "resolved_pool_slot": 113
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   125
-                ]
+                ],
+                "resolved_pool_slot": 125
               },
               {
                 "element": 3,
                 "wave_number": 95,
                 "pool_slots": [
                   253
-                ]
+                ],
+                "resolved_pool_slot": 253
               }
             ],
             "ambiguous_element_matches": [],
@@ -48207,28 +48427,32 @@
                 "wave_number": 125,
                 "pool_slots": [
                   128
-                ]
+                ],
+                "resolved_pool_slot": 128
               },
               {
                 "element": 2,
                 "wave_number": 153,
                 "pool_slots": [
                   254
-                ]
+                ],
+                "resolved_pool_slot": 254
               },
               {
                 "element": 3,
                 "wave_number": 53,
                 "pool_slots": [
                   255
-                ]
+                ],
+                "resolved_pool_slot": 255
               },
               {
                 "element": 4,
                 "wave_number": 53,
                 "pool_slots": [
                   256
-                ]
+                ],
+                "resolved_pool_slot": 256
               }
             ],
             "ambiguous_element_matches": [],
@@ -48262,14 +48486,16 @@
                 "wave_number": 210,
                 "pool_slots": [
                   142
-                ]
+                ],
+                "resolved_pool_slot": 142
               },
               {
                 "element": 2,
                 "wave_number": 53,
                 "pool_slots": [
                   257
-                ]
+                ],
+                "resolved_pool_slot": 257
               }
             ],
             "ambiguous_element_matches": [],
@@ -48301,14 +48527,16 @@
                 "wave_number": 236,
                 "pool_slots": [
                   43
-                ]
+                ],
+                "resolved_pool_slot": 43
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   258
-                ]
+                ],
+                "resolved_pool_slot": 258
               }
             ],
             "ambiguous_element_matches": [],
@@ -48340,14 +48568,16 @@
                 "wave_number": 69,
                 "pool_slots": [
                   65
-                ]
+                ],
+                "resolved_pool_slot": 65
               },
               {
                 "element": 2,
                 "wave_number": 203,
                 "pool_slots": [
                   259
-                ]
+                ],
+                "resolved_pool_slot": 259
               }
             ],
             "ambiguous_element_matches": [],
@@ -48379,21 +48609,24 @@
                 "wave_number": 228,
                 "pool_slots": [
                   26
-                ]
+                ],
+                "resolved_pool_slot": 26
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   104
-                ]
+                ],
+                "resolved_pool_slot": 104
               },
               {
                 "element": 3,
                 "wave_number": 196,
                 "pool_slots": [
                   260
-                ]
+                ],
+                "resolved_pool_slot": 260
               }
             ],
             "ambiguous_element_matches": [],
@@ -48426,21 +48659,24 @@
                 "wave_number": 227,
                 "pool_slots": [
                   143
-                ]
+                ],
+                "resolved_pool_slot": 143
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   145
-                ]
+                ],
+                "resolved_pool_slot": 145
               },
               {
                 "element": 3,
                 "wave_number": 37,
                 "pool_slots": [
                   261
-                ]
+                ],
+                "resolved_pool_slot": 261
               }
             ],
             "ambiguous_element_matches": [],
@@ -48473,14 +48709,16 @@
                 "wave_number": 197,
                 "pool_slots": [
                   121
-                ]
+                ],
+                "resolved_pool_slot": 121
               },
               {
                 "element": 2,
                 "wave_number": 197,
                 "pool_slots": [
                   122
-                ]
+                ],
+                "resolved_pool_slot": 122
               }
             ],
             "ambiguous_element_matches": [],
@@ -48512,14 +48750,16 @@
                 "wave_number": 211,
                 "pool_slots": [
                   59
-                ]
+                ],
+                "resolved_pool_slot": 59
               },
               {
                 "element": 2,
                 "wave_number": 228,
                 "pool_slots": [
                   60
-                ]
+                ],
+                "resolved_pool_slot": 60
               }
             ],
             "ambiguous_element_matches": [],
@@ -48551,14 +48791,16 @@
                 "wave_number": 210,
                 "pool_slots": [
                   130
-                ]
+                ],
+                "resolved_pool_slot": 130
               },
               {
                 "element": 2,
                 "wave_number": 212,
                 "pool_slots": [
                   262
-                ]
+                ],
+                "resolved_pool_slot": 262
               }
             ],
             "ambiguous_element_matches": [],
@@ -48590,14 +48832,16 @@
                 "wave_number": 211,
                 "pool_slots": [
                   135
-                ]
+                ],
+                "resolved_pool_slot": 135
               },
               {
                 "element": 2,
                 "wave_number": 228,
                 "pool_slots": [
                   144
-                ]
+                ],
+                "resolved_pool_slot": 144
               }
             ],
             "ambiguous_element_matches": [],
@@ -48629,14 +48873,16 @@
                 "wave_number": 212,
                 "pool_slots": [
                   88
-                ]
+                ],
+                "resolved_pool_slot": 88
               },
               {
                 "element": 2,
                 "wave_number": 228,
                 "pool_slots": [
                   132
-                ]
+                ],
+                "resolved_pool_slot": 132
               }
             ],
             "ambiguous_element_matches": [],
@@ -48668,14 +48914,16 @@
                 "wave_number": 212,
                 "pool_slots": [
                   107
-                ]
+                ],
+                "resolved_pool_slot": 107
               },
               {
                 "element": 2,
                 "wave_number": 228,
                 "pool_slots": [
                   146
-                ]
+                ],
+                "resolved_pool_slot": 146
               }
             ],
             "ambiguous_element_matches": [],
@@ -48707,14 +48955,16 @@
                 "wave_number": 210,
                 "pool_slots": [
                   89
-                ]
+                ],
+                "resolved_pool_slot": 89
               },
               {
                 "element": 2,
                 "wave_number": 212,
                 "pool_slots": [
                   131
-                ]
+                ],
+                "resolved_pool_slot": 131
               }
             ],
             "ambiguous_element_matches": [],
@@ -48746,14 +48996,16 @@
                 "wave_number": 29,
                 "pool_slots": [
                   68
-                ]
+                ],
+                "resolved_pool_slot": 68
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   69
-                ]
+                ],
+                "resolved_pool_slot": 69
               }
             ],
             "ambiguous_element_matches": [],
@@ -48785,14 +49037,16 @@
                 "wave_number": 236,
                 "pool_slots": [
                   91
-                ]
+                ],
+                "resolved_pool_slot": 91
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   150
-                ]
+                ],
+                "resolved_pool_slot": 150
               }
             ],
             "ambiguous_element_matches": [],
@@ -48824,7 +49078,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   51
-                ]
+                ],
+                "resolved_pool_slot": 51
               }
             ],
             "ambiguous_element_matches": [],
@@ -48855,21 +49110,24 @@
                 "wave_number": 94,
                 "pool_slots": [
                   13
-                ]
+                ],
+                "resolved_pool_slot": 13
               },
               {
                 "element": 2,
                 "wave_number": 94,
                 "pool_slots": [
                   152
-                ]
+                ],
+                "resolved_pool_slot": 152
               },
               {
                 "element": 3,
                 "wave_number": 195,
                 "pool_slots": [
                   165
-                ]
+                ],
+                "resolved_pool_slot": 165
               }
             ],
             "ambiguous_element_matches": [],
@@ -48902,14 +49160,16 @@
                 "wave_number": 94,
                 "pool_slots": [
                   14
-                ]
+                ],
+                "resolved_pool_slot": 14
               },
               {
                 "element": 2,
                 "wave_number": 195,
                 "pool_slots": [
                   263
-                ]
+                ],
+                "resolved_pool_slot": 263
               }
             ],
             "ambiguous_element_matches": [],
@@ -48941,21 +49201,24 @@
                 "wave_number": 228,
                 "pool_slots": [
                   15
-                ]
+                ],
+                "resolved_pool_slot": 15
               },
               {
                 "element": 2,
                 "wave_number": 228,
                 "pool_slots": [
                   264
-                ]
+                ],
+                "resolved_pool_slot": 264
               },
               {
                 "element": 3,
                 "wave_number": 195,
                 "pool_slots": [
                   265
-                ]
+                ],
+                "resolved_pool_slot": 265
               }
             ],
             "ambiguous_element_matches": [],
@@ -48988,21 +49251,24 @@
                 "wave_number": 228,
                 "pool_slots": [
                   25
-                ]
+                ],
+                "resolved_pool_slot": 25
               },
               {
                 "element": 2,
                 "wave_number": 228,
                 "pool_slots": [
                   112
-                ]
+                ],
+                "resolved_pool_slot": 112
               },
               {
                 "element": 3,
                 "wave_number": 195,
                 "pool_slots": [
                   266
-                ]
+                ],
+                "resolved_pool_slot": 266
               }
             ],
             "ambiguous_element_matches": [],
@@ -49035,7 +49301,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   30
-                ]
+                ],
+                "resolved_pool_slot": 30
               }
             ],
             "ambiguous_element_matches": [],
@@ -49068,14 +49335,16 @@
                   8,
                   32,
                   48
-                ]
+                ],
+                "resolved_pool_slot": 48
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   33
-                ]
+                ],
+                "resolved_pool_slot": 33
               },
               {
                 "element": 3,
@@ -49083,7 +49352,8 @@
                 "pool_slots": [
                   38,
                   268
-                ]
+                ],
+                "resolved_pool_slot": 268
               }
             ],
             "ambiguous_element_matches": [
@@ -49094,7 +49364,8 @@
                   8,
                   32,
                   48
-                ]
+                ],
+                "resolved_pool_slot": 48
               },
               {
                 "element": 3,
@@ -49102,7 +49373,8 @@
                 "pool_slots": [
                   38,
                   268
-                ]
+                ],
+                "resolved_pool_slot": 268
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -49137,21 +49409,24 @@
                 "wave_number": 95,
                 "pool_slots": [
                   62
-                ]
+                ],
+                "resolved_pool_slot": 62
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   101
-                ]
+                ],
+                "resolved_pool_slot": 101
               },
               {
                 "element": 3,
                 "wave_number": 95,
                 "pool_slots": [
                   140
-                ]
+                ],
+                "resolved_pool_slot": 140
               }
             ],
             "ambiguous_element_matches": [],
@@ -49186,7 +49461,8 @@
                   8,
                   32,
                   48
-                ]
+                ],
+                "resolved_pool_slot": 32
               },
               {
                 "element": 2,
@@ -49194,7 +49470,8 @@
                 "pool_slots": [
                   49,
                   267
-                ]
+                ],
+                "resolved_pool_slot": 267
               },
               {
                 "element": 3,
@@ -49202,7 +49479,8 @@
                 "pool_slots": [
                   38,
                   268
-                ]
+                ],
+                "resolved_pool_slot": 38
               }
             ],
             "ambiguous_element_matches": [
@@ -49213,7 +49491,8 @@
                   8,
                   32,
                   48
-                ]
+                ],
+                "resolved_pool_slot": 32
               },
               {
                 "element": 2,
@@ -49221,7 +49500,8 @@
                 "pool_slots": [
                   49,
                   267
-                ]
+                ],
+                "resolved_pool_slot": 267
               },
               {
                 "element": 3,
@@ -49229,7 +49509,8 @@
                 "pool_slots": [
                   38,
                   268
-                ]
+                ],
+                "resolved_pool_slot": 38
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -49267,7 +49548,8 @@
                   8,
                   32,
                   48
-                ]
+                ],
+                "resolved_pool_slot": 8
               },
               {
                 "element": 2,
@@ -49275,14 +49557,16 @@
                 "pool_slots": [
                   49,
                   267
-                ]
+                ],
+                "resolved_pool_slot": 49
               },
               {
                 "element": 3,
                 "wave_number": 95,
                 "pool_slots": [
                   269
-                ]
+                ],
+                "resolved_pool_slot": 269
               }
             ],
             "ambiguous_element_matches": [
@@ -49293,7 +49577,8 @@
                   8,
                   32,
                   48
-                ]
+                ],
+                "resolved_pool_slot": 8
               },
               {
                 "element": 2,
@@ -49301,7 +49586,8 @@
                 "pool_slots": [
                   49,
                   267
-                ]
+                ],
+                "resolved_pool_slot": 49
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -49336,28 +49622,32 @@
                 "wave_number": 147,
                 "pool_slots": [
                   50
-                ]
+                ],
+                "resolved_pool_slot": 50
               },
               {
                 "element": 2,
                 "wave_number": 147,
                 "pool_slots": [
                   53
-                ]
+                ],
+                "resolved_pool_slot": 53
               },
               {
                 "element": 3,
                 "wave_number": 147,
                 "pool_slots": [
                   270
-                ]
+                ],
+                "resolved_pool_slot": 270
               },
               {
                 "element": 4,
                 "wave_number": 147,
                 "pool_slots": [
                   271
-                ]
+                ],
+                "resolved_pool_slot": 271
               }
             ],
             "ambiguous_element_matches": [],
@@ -49391,14 +49681,16 @@
                 "wave_number": 147,
                 "pool_slots": [
                   54
-                ]
+                ],
+                "resolved_pool_slot": 54
               },
               {
                 "element": 2,
                 "wave_number": 147,
                 "pool_slots": [
                   56
-                ]
+                ],
+                "resolved_pool_slot": 56
               }
             ],
             "ambiguous_element_matches": [],
@@ -49430,14 +49722,16 @@
                 "wave_number": 147,
                 "pool_slots": [
                   57
-                ]
+                ],
+                "resolved_pool_slot": 57
               },
               {
                 "element": 2,
                 "wave_number": 147,
                 "pool_slots": [
                   176
-                ]
+                ],
+                "resolved_pool_slot": 176
               }
             ],
             "ambiguous_element_matches": [],
@@ -49469,7 +49763,8 @@
                 "wave_number": 147,
                 "pool_slots": [
                   61
-                ]
+                ],
+                "resolved_pool_slot": 61
               }
             ],
             "ambiguous_element_matches": [],
@@ -49500,14 +49795,16 @@
                 "wave_number": 147,
                 "pool_slots": [
                   64
-                ]
+                ],
+                "resolved_pool_slot": 64
               },
               {
                 "element": 2,
                 "wave_number": 228,
                 "pool_slots": [
                   66
-                ]
+                ],
+                "resolved_pool_slot": 66
               }
             ],
             "ambiguous_element_matches": [],
@@ -49539,14 +49836,16 @@
                 "wave_number": 198,
                 "pool_slots": [
                   63
-                ]
+                ],
+                "resolved_pool_slot": 63
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   178
-                ]
+                ],
+                "resolved_pool_slot": 178
               }
             ],
             "ambiguous_element_matches": [],
@@ -49578,7 +49877,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   67
-                ]
+                ],
+                "resolved_pool_slot": 67
               }
             ],
             "ambiguous_element_matches": [],
@@ -49609,14 +49909,16 @@
                 "wave_number": 236,
                 "pool_slots": [
                   70
-                ]
+                ],
+                "resolved_pool_slot": 70
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   127
-                ]
+                ],
+                "resolved_pool_slot": 127
               }
             ],
             "ambiguous_element_matches": [],
@@ -49648,7 +49950,8 @@
                 "wave_number": 53,
                 "pool_slots": [
                   71
-                ]
+                ],
+                "resolved_pool_slot": 71
               }
             ],
             "ambiguous_element_matches": [],
@@ -49679,14 +49982,16 @@
                 "wave_number": 102,
                 "pool_slots": [
                   133
-                ]
+                ],
+                "resolved_pool_slot": 133
               },
               {
                 "element": 2,
                 "wave_number": 102,
                 "pool_slots": [
                   154
-                ]
+                ],
+                "resolved_pool_slot": 154
               }
             ],
             "ambiguous_element_matches": [],
@@ -49718,7 +50023,8 @@
                 "wave_number": 37,
                 "pool_slots": [
                   72
-                ]
+                ],
+                "resolved_pool_slot": 72
               }
             ],
             "ambiguous_element_matches": [],
@@ -49749,7 +50055,8 @@
                 "wave_number": 38,
                 "pool_slots": [
                   0
-                ]
+                ],
+                "resolved_pool_slot": 0
               }
             ],
             "ambiguous_element_matches": [],
@@ -49780,14 +50087,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   7
-                ]
+                ],
+                "resolved_pool_slot": 7
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   94
-                ]
+                ],
+                "resolved_pool_slot": 94
               }
             ],
             "ambiguous_element_matches": [],
@@ -49819,21 +50128,24 @@
                 "wave_number": 95,
                 "pool_slots": [
                   164
-                ]
+                ],
+                "resolved_pool_slot": 164
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   169
-                ]
+                ],
+                "resolved_pool_slot": 169
               },
               {
                 "element": 3,
                 "wave_number": 95,
                 "pool_slots": [
                   170
-                ]
+                ],
+                "resolved_pool_slot": 170
               }
             ],
             "ambiguous_element_matches": [],
@@ -49866,7 +50178,8 @@
                 "wave_number": 180,
                 "pool_slots": [
                   77
-                ]
+                ],
+                "resolved_pool_slot": 77
               }
             ],
             "ambiguous_element_matches": [],
@@ -49897,14 +50210,16 @@
                 "wave_number": 236,
                 "pool_slots": [
                   102
-                ]
+                ],
+                "resolved_pool_slot": 102
               },
               {
                 "element": 2,
                 "wave_number": 102,
                 "pool_slots": [
                   168
-                ]
+                ],
+                "resolved_pool_slot": 168
               }
             ],
             "ambiguous_element_matches": [],
@@ -49936,7 +50251,8 @@
                 "wave_number": 227,
                 "pool_slots": [
                   78
-                ]
+                ],
+                "resolved_pool_slot": 78
               }
             ],
             "ambiguous_element_matches": [],
@@ -49967,14 +50283,16 @@
                 "wave_number": 102,
                 "pool_slots": [
                   80
-                ]
+                ],
+                "resolved_pool_slot": 80
               },
               {
                 "element": 2,
                 "wave_number": 102,
                 "pool_slots": [
                   155
-                ]
+                ],
+                "resolved_pool_slot": 155
               }
             ],
             "ambiguous_element_matches": [],
@@ -50006,7 +50324,8 @@
                 "wave_number": 102,
                 "pool_slots": [
                   81
-                ]
+                ],
+                "resolved_pool_slot": 81
               }
             ],
             "ambiguous_element_matches": [],
@@ -50038,7 +50357,8 @@
                 "pool_slots": [
                   52,
                   93
-                ]
+                ],
+                "resolved_pool_slot": 52
               },
               {
                 "element": 2,
@@ -50046,7 +50366,8 @@
                 "pool_slots": [
                   153,
                   184
-                ]
+                ],
+                "resolved_pool_slot": 153
               }
             ],
             "ambiguous_element_matches": [
@@ -50056,7 +50377,8 @@
                 "pool_slots": [
                   52,
                   93
-                ]
+                ],
+                "resolved_pool_slot": 52
               },
               {
                 "element": 2,
@@ -50064,7 +50386,8 @@
                 "pool_slots": [
                   153,
                   184
-                ]
+                ],
+                "resolved_pool_slot": 153
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -50097,14 +50420,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   19
-                ]
+                ],
+                "resolved_pool_slot": 19
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   84
-                ]
+                ],
+                "resolved_pool_slot": 84
               }
             ],
             "ambiguous_element_matches": [],
@@ -50136,14 +50461,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   17
-                ]
+                ],
+                "resolved_pool_slot": 17
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   58
-                ]
+                ],
+                "resolved_pool_slot": 58
               }
             ],
             "ambiguous_element_matches": [],
@@ -50175,21 +50502,24 @@
                 "wave_number": 95,
                 "pool_slots": [
                   83
-                ]
+                ],
+                "resolved_pool_slot": 83
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   86
-                ]
+                ],
+                "resolved_pool_slot": 86
               },
               {
                 "element": 3,
                 "wave_number": 227,
                 "pool_slots": [
                   151
-                ]
+                ],
+                "resolved_pool_slot": 151
               }
             ],
             "ambiguous_element_matches": [],
@@ -50222,7 +50552,8 @@
                 "wave_number": 227,
                 "pool_slots": [
                   82
-                ]
+                ],
+                "resolved_pool_slot": 82
               }
             ],
             "ambiguous_element_matches": [],
@@ -50253,7 +50584,8 @@
                 "wave_number": 236,
                 "pool_slots": [
                   46
-                ]
+                ],
+                "resolved_pool_slot": 46
               }
             ],
             "ambiguous_element_matches": [],
@@ -50284,14 +50616,16 @@
                 "wave_number": 230,
                 "pool_slots": [
                   90
-                ]
+                ],
+                "resolved_pool_slot": 90
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   100
-                ]
+                ],
+                "resolved_pool_slot": 100
               }
             ],
             "ambiguous_element_matches": [],
@@ -50323,7 +50657,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   92
-                ]
+                ],
+                "resolved_pool_slot": 92
               }
             ],
             "ambiguous_element_matches": [],
@@ -50354,21 +50689,24 @@
                 "wave_number": 227,
                 "pool_slots": [
                   24
-                ]
+                ],
+                "resolved_pool_slot": 24
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   166
-                ]
+                ],
+                "resolved_pool_slot": 166
               },
               {
                 "element": 3,
                 "wave_number": 102,
                 "pool_slots": [
                   181
-                ]
+                ],
+                "resolved_pool_slot": 181
               }
             ],
             "ambiguous_element_matches": [],
@@ -50401,14 +50739,16 @@
                 "wave_number": 180,
                 "pool_slots": [
                   18
-                ]
+                ],
+                "resolved_pool_slot": 18
               },
               {
                 "element": 2,
                 "wave_number": 180,
                 "pool_slots": [
                   158
-                ]
+                ],
+                "resolved_pool_slot": 158
               }
             ],
             "ambiguous_element_matches": [],
@@ -50440,7 +50780,8 @@
                 "wave_number": 228,
                 "pool_slots": [
                   111
-                ]
+                ],
+                "resolved_pool_slot": 111
               }
             ],
             "ambiguous_element_matches": [],
@@ -50471,7 +50812,8 @@
                 "wave_number": 209,
                 "pool_slots": [
                   47
-                ]
+                ],
+                "resolved_pool_slot": 47
               }
             ],
             "ambiguous_element_matches": [],
@@ -50502,14 +50844,16 @@
                 "wave_number": 200,
                 "pool_slots": [
                   96
-                ]
+                ],
+                "resolved_pool_slot": 96
               },
               {
                 "element": 2,
                 "wave_number": 198,
                 "pool_slots": [
                   159
-                ]
+                ],
+                "resolved_pool_slot": 159
               }
             ],
             "ambiguous_element_matches": [],
@@ -50541,7 +50885,8 @@
                 "wave_number": 198,
                 "pool_slots": [
                   106
-                ]
+                ],
+                "resolved_pool_slot": 106
               }
             ],
             "ambiguous_element_matches": [],
@@ -50572,7 +50917,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   9
-                ]
+                ],
+                "resolved_pool_slot": 9
               }
             ],
             "ambiguous_element_matches": [],
@@ -50603,7 +50949,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   114
-                ]
+                ],
+                "resolved_pool_slot": 114
               }
             ],
             "ambiguous_element_matches": [],
@@ -50634,7 +50981,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   115
-                ]
+                ],
+                "resolved_pool_slot": 115
               }
             ],
             "ambiguous_element_matches": [],
@@ -50665,7 +51013,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   37
-                ]
+                ],
+                "resolved_pool_slot": 37
               }
             ],
             "ambiguous_element_matches": [],
@@ -50696,7 +51045,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   95
-                ]
+                ],
+                "resolved_pool_slot": 95
               }
             ],
             "ambiguous_element_matches": [],
@@ -50727,21 +51077,24 @@
                 "wave_number": 1,
                 "pool_slots": [
                   73
-                ]
+                ],
+                "resolved_pool_slot": 73
               },
               {
                 "element": 2,
                 "wave_number": 1,
                 "pool_slots": [
                   116
-                ]
+                ],
+                "resolved_pool_slot": 116
               },
               {
                 "element": 3,
                 "wave_number": 9,
                 "pool_slots": [
                   119
-                ]
+                ],
+                "resolved_pool_slot": 119
               }
             ],
             "ambiguous_element_matches": [],
@@ -50774,7 +51127,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   16
-                ]
+                ],
+                "resolved_pool_slot": 16
               }
             ],
             "ambiguous_element_matches": [],
@@ -50805,7 +51159,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   27
-                ]
+                ],
+                "resolved_pool_slot": 27
               }
             ],
             "ambiguous_element_matches": [],
@@ -50836,7 +51191,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   123
-                ]
+                ],
+                "resolved_pool_slot": 123
               }
             ],
             "ambiguous_element_matches": [],
@@ -50867,7 +51223,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   124
-                ]
+                ],
+                "resolved_pool_slot": 124
               }
             ],
             "ambiguous_element_matches": [],
@@ -50898,7 +51255,8 @@
                 "wave_number": 1,
                 "pool_slots": [
                   103
-                ]
+                ],
+                "resolved_pool_slot": 103
               }
             ],
             "ambiguous_element_matches": [],
@@ -50929,21 +51287,24 @@
                 "wave_number": 29,
                 "pool_slots": [
                   105
-                ]
+                ],
+                "resolved_pool_slot": 105
               },
               {
                 "element": 2,
                 "wave_number": 69,
                 "pool_slots": [
                   180
-                ]
+                ],
+                "resolved_pool_slot": 180
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   213
-                ]
+                ],
+                "resolved_pool_slot": 213
               }
             ],
             "ambiguous_element_matches": [],
@@ -50976,7 +51337,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   4
-                ]
+                ],
+                "resolved_pool_slot": 4
               }
             ],
             "ambiguous_element_matches": [],
@@ -51007,7 +51369,8 @@
                 "wave_number": 94,
                 "pool_slots": [
                   5
-                ]
+                ],
+                "resolved_pool_slot": 5
               }
             ],
             "ambiguous_element_matches": [],
@@ -51038,14 +51401,16 @@
                 "wave_number": 195,
                 "pool_slots": [
                   6
-                ]
+                ],
+                "resolved_pool_slot": 6
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   214
-                ]
+                ],
+                "resolved_pool_slot": 214
               }
             ],
             "ambiguous_element_matches": [],
@@ -51077,7 +51442,8 @@
                 "wave_number": 229,
                 "pool_slots": [
                   76
-                ]
+                ],
+                "resolved_pool_slot": 76
               }
             ],
             "ambiguous_element_matches": [],
@@ -51108,21 +51474,24 @@
                 "wave_number": 163,
                 "pool_slots": [
                   97
-                ]
+                ],
+                "resolved_pool_slot": 97
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   98
-                ]
+                ],
+                "resolved_pool_slot": 98
               },
               {
                 "element": 3,
                 "wave_number": 227,
                 "pool_slots": [
                   99
-                ]
+                ],
+                "resolved_pool_slot": 99
               }
             ],
             "ambiguous_element_matches": [],
@@ -51155,21 +51524,24 @@
                 "wave_number": 163,
                 "pool_slots": [
                   134
-                ]
+                ],
+                "resolved_pool_slot": 134
               },
               {
                 "element": 2,
                 "wave_number": 69,
                 "pool_slots": [
                   136
-                ]
+                ],
+                "resolved_pool_slot": 136
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   216
-                ]
+                ],
+                "resolved_pool_slot": 216
               }
             ],
             "ambiguous_element_matches": [],
@@ -51202,21 +51574,24 @@
                 "wave_number": 236,
                 "pool_slots": [
                   137
-                ]
+                ],
+                "resolved_pool_slot": 137
               },
               {
                 "element": 2,
                 "wave_number": 102,
                 "pool_slots": [
                   217
-                ]
+                ],
+                "resolved_pool_slot": 217
               },
               {
                 "element": 3,
                 "wave_number": 215,
                 "pool_slots": [
                   218
-                ]
+                ],
+                "resolved_pool_slot": 218
               }
             ],
             "ambiguous_element_matches": [],
@@ -51249,14 +51624,16 @@
                 "wave_number": 229,
                 "pool_slots": [
                   157
-                ]
+                ],
+                "resolved_pool_slot": 157
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   219
-                ]
+                ],
+                "resolved_pool_slot": 219
               }
             ],
             "ambiguous_element_matches": [],
@@ -51288,21 +51665,24 @@
                 "wave_number": 95,
                 "pool_slots": [
                   192
-                ]
+                ],
+                "resolved_pool_slot": 192
               },
               {
                 "element": 2,
                 "wave_number": 94,
                 "pool_slots": [
                   220
-                ]
+                ],
+                "resolved_pool_slot": 220
               },
               {
                 "element": 3,
                 "wave_number": 229,
                 "pool_slots": [
                   224
-                ]
+                ],
+                "resolved_pool_slot": 224
               }
             ],
             "ambiguous_element_matches": [],
@@ -51335,7 +51715,8 @@
                 "wave_number": 227,
                 "pool_slots": [
                   193
-                ]
+                ],
+                "resolved_pool_slot": 193
               }
             ],
             "ambiguous_element_matches": [],
@@ -51366,14 +51747,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   194
-                ]
+                ],
+                "resolved_pool_slot": 194
               },
               {
                 "element": 2,
                 "wave_number": 94,
                 "pool_slots": [
                   195
-                ]
+                ],
+                "resolved_pool_slot": 195
               }
             ],
             "ambiguous_element_matches": [],
@@ -51406,7 +51789,8 @@
                 "pool_slots": [
                   23,
                   196
-                ]
+                ],
+                "resolved_pool_slot": 23
               },
               {
                 "element": 2,
@@ -51414,7 +51798,8 @@
                 "pool_slots": [
                   215,
                   225
-                ]
+                ],
+                "resolved_pool_slot": 215
               }
             ],
             "ambiguous_element_matches": [
@@ -51424,7 +51809,8 @@
                 "pool_slots": [
                   23,
                   196
-                ]
+                ],
+                "resolved_pool_slot": 23
               },
               {
                 "element": 2,
@@ -51432,7 +51818,8 @@
                 "pool_slots": [
                   215,
                   225
-                ]
+                ],
+                "resolved_pool_slot": 215
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -51465,14 +51852,16 @@
                 "wave_number": 155,
                 "pool_slots": [
                   179
-                ]
+                ],
+                "resolved_pool_slot": 179
               },
               {
                 "element": 2,
                 "wave_number": 26,
                 "pool_slots": [
                   226
-                ]
+                ],
+                "resolved_pool_slot": 226
               }
             ],
             "ambiguous_element_matches": [],
@@ -51504,14 +51893,16 @@
                 "wave_number": 212,
                 "pool_slots": [
                   177
-                ]
+                ],
+                "resolved_pool_slot": 177
               },
               {
                 "element": 2,
                 "wave_number": 211,
                 "pool_slots": [
                   227
-                ]
+                ],
+                "resolved_pool_slot": 227
               }
             ],
             "ambiguous_element_matches": [],
@@ -51543,7 +51934,8 @@
                 "wave_number": 199,
                 "pool_slots": [
                   141
-                ]
+                ],
+                "resolved_pool_slot": 141
               }
             ],
             "ambiguous_element_matches": [],
@@ -51574,7 +51966,8 @@
                 "wave_number": 199,
                 "pool_slots": [
                   156
-                ]
+                ],
+                "resolved_pool_slot": 156
               }
             ],
             "ambiguous_element_matches": [],
@@ -51605,28 +51998,32 @@
                 "wave_number": 21,
                 "pool_slots": [
                   197
-                ]
+                ],
+                "resolved_pool_slot": 197
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   228
-                ]
+                ],
+                "resolved_pool_slot": 228
               },
               {
                 "element": 3,
                 "wave_number": 147,
                 "pool_slots": [
                   232
-                ]
+                ],
+                "resolved_pool_slot": 232
               },
               {
                 "element": 4,
                 "wave_number": 150,
                 "pool_slots": [
                   234
-                ]
+                ],
+                "resolved_pool_slot": 234
               }
             ],
             "ambiguous_element_matches": [],
@@ -51660,14 +52057,16 @@
                 "wave_number": 53,
                 "pool_slots": [
                   199
-                ]
+                ],
+                "resolved_pool_slot": 199
               },
               {
                 "element": 2,
                 "wave_number": 54,
                 "pool_slots": [
                   235
-                ]
+                ],
+                "resolved_pool_slot": 235
               }
             ],
             "ambiguous_element_matches": [],
@@ -51699,14 +52098,16 @@
                 "wave_number": 199,
                 "pool_slots": [
                   161
-                ]
+                ],
+                "resolved_pool_slot": 161
               },
               {
                 "element": 2,
                 "wave_number": 207,
                 "pool_slots": [
                   236
-                ]
+                ],
+                "resolved_pool_slot": 236
               }
             ],
             "ambiguous_element_matches": [],
@@ -51738,7 +52139,8 @@
                 "wave_number": 228,
                 "pool_slots": [
                   203
-                ]
+                ],
+                "resolved_pool_slot": 203
               }
             ],
             "ambiguous_element_matches": [],
@@ -51769,7 +52171,8 @@
                 "wave_number": 236,
                 "pool_slots": [
                   183
-                ]
+                ],
+                "resolved_pool_slot": 183
               }
             ],
             "ambiguous_element_matches": [],
@@ -51800,14 +52203,16 @@
                 "wave_number": 37,
                 "pool_slots": [
                   87
-                ]
+                ],
+                "resolved_pool_slot": 87
               },
               {
                 "element": 2,
                 "wave_number": 37,
                 "pool_slots": [
                   198
-                ]
+                ],
+                "resolved_pool_slot": 198
               }
             ],
             "ambiguous_element_matches": [],
@@ -51839,14 +52244,16 @@
                 "wave_number": 38,
                 "pool_slots": [
                   85
-                ]
+                ],
+                "resolved_pool_slot": 85
               },
               {
                 "element": 2,
                 "wave_number": 37,
                 "pool_slots": [
                   237
-                ]
+                ],
+                "resolved_pool_slot": 237
               }
             ],
             "ambiguous_element_matches": [],
@@ -60194,7 +60601,16 @@
           "best_variant_active_elements_without_pool_match": 1,
           "best_variant_ambiguous_element_instances": 2,
           "distinct_pool_slots_hit_by_best_variants": 178,
-          "best_variant_matching_is_content_only_not_pointer_recovery": true
+          "best_variant_matching_is_content_only_not_pointer_recovery": true,
+          "global_pool_assignment": {
+            "element_instances_with_pool_candidates": 178,
+            "element_instances_without_pool_candidates": 1,
+            "globally_assigned_element_instances": 178,
+            "distinct_pool_slots_assigned": 178,
+            "one_to_one_assignment": true,
+            "assignment_is_unique_under_one_to_one_constraint": false,
+            "instances_with_an_alternative_assignment": 2
+          }
         },
         "common_records": [
           {
@@ -66789,7 +67205,8 @@
                 "wave_number": 148,
                 "pool_slots": [
                   0
-                ]
+                ],
+                "resolved_pool_slot": 0
               }
             ],
             "ambiguous_element_matches": [],
@@ -66820,21 +67237,24 @@
                 "wave_number": 236,
                 "pool_slots": [
                   1
-                ]
+                ],
+                "resolved_pool_slot": 1
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   3
-                ]
+                ],
+                "resolved_pool_slot": 3
               },
               {
                 "element": 3,
                 "wave_number": 227,
                 "pool_slots": [
                   11
-                ]
+                ],
+                "resolved_pool_slot": 11
               }
             ],
             "ambiguous_element_matches": [],
@@ -66867,14 +67287,16 @@
                 "wave_number": 71,
                 "pool_slots": [
                   5
-                ]
+                ],
+                "resolved_pool_slot": 5
               },
               {
                 "element": 2,
                 "wave_number": 180,
                 "pool_slots": [
                   6
-                ]
+                ],
+                "resolved_pool_slot": 6
               }
             ],
             "ambiguous_element_matches": [],
@@ -66906,14 +67328,16 @@
                 "wave_number": 92,
                 "pool_slots": [
                   7
-                ]
+                ],
+                "resolved_pool_slot": 7
               },
               {
                 "element": 2,
                 "wave_number": 92,
                 "pool_slots": [
                   8
-                ]
+                ],
+                "resolved_pool_slot": 8
               }
             ],
             "ambiguous_element_matches": [],
@@ -66945,14 +67369,16 @@
                 "wave_number": 180,
                 "pool_slots": [
                   4
-                ]
+                ],
+                "resolved_pool_slot": 4
               },
               {
                 "element": 2,
                 "wave_number": 180,
                 "pool_slots": [
                   10
-                ]
+                ],
+                "resolved_pool_slot": 10
               }
             ],
             "ambiguous_element_matches": [],
@@ -66984,14 +67410,16 @@
                 "wave_number": 231,
                 "pool_slots": [
                   12
-                ]
+                ],
+                "resolved_pool_slot": 12
               },
               {
                 "element": 2,
                 "wave_number": 231,
                 "pool_slots": [
                   13
-                ]
+                ],
+                "resolved_pool_slot": 13
               }
             ],
             "ambiguous_element_matches": [],
@@ -67023,14 +67451,16 @@
                 "wave_number": 26,
                 "pool_slots": [
                   14
-                ]
+                ],
+                "resolved_pool_slot": 14
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   29
-                ]
+                ],
+                "resolved_pool_slot": 29
               }
             ],
             "ambiguous_element_matches": [],
@@ -67062,14 +67492,16 @@
                 "wave_number": 53,
                 "pool_slots": [
                   15
-                ]
+                ],
+                "resolved_pool_slot": 15
               },
               {
                 "element": 2,
                 "wave_number": 53,
                 "pool_slots": [
                   28
-                ]
+                ],
+                "resolved_pool_slot": 28
               }
             ],
             "ambiguous_element_matches": [],
@@ -67101,21 +67533,24 @@
                 "wave_number": 191,
                 "pool_slots": [
                   16
-                ]
+                ],
+                "resolved_pool_slot": 16
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   30
-                ]
+                ],
+                "resolved_pool_slot": 30
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   227
-                ]
+                ],
+                "resolved_pool_slot": 227
               }
             ],
             "ambiguous_element_matches": [],
@@ -67148,7 +67583,8 @@
                 "wave_number": 227,
                 "pool_slots": [
                   9
-                ]
+                ],
+                "resolved_pool_slot": 9
               }
             ],
             "ambiguous_element_matches": [],
@@ -67179,28 +67615,32 @@
                 "wave_number": 36,
                 "pool_slots": [
                   17
-                ]
+                ],
+                "resolved_pool_slot": 17
               },
               {
                 "element": 2,
                 "wave_number": 36,
                 "pool_slots": [
                   18
-                ]
+                ],
+                "resolved_pool_slot": 18
               },
               {
                 "element": 3,
                 "wave_number": 36,
                 "pool_slots": [
                   228
-                ]
+                ],
+                "resolved_pool_slot": 228
               },
               {
                 "element": 4,
                 "wave_number": 36,
                 "pool_slots": [
                   229
-                ]
+                ],
+                "resolved_pool_slot": 229
               }
             ],
             "ambiguous_element_matches": [],
@@ -67234,21 +67674,24 @@
                 "wave_number": 37,
                 "pool_slots": [
                   19
-                ]
+                ],
+                "resolved_pool_slot": 19
               },
               {
                 "element": 2,
                 "wave_number": 172,
                 "pool_slots": [
                   20
-                ]
+                ],
+                "resolved_pool_slot": 20
               },
               {
                 "element": 3,
                 "wave_number": 102,
                 "pool_slots": [
                   230
-                ]
+                ],
+                "resolved_pool_slot": 230
               }
             ],
             "ambiguous_element_matches": [],
@@ -67281,14 +67724,16 @@
                 "wave_number": 227,
                 "pool_slots": [
                   21
-                ]
+                ],
+                "resolved_pool_slot": 21
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   231
-                ]
+                ],
+                "resolved_pool_slot": 231
               }
             ],
             "ambiguous_element_matches": [],
@@ -67320,14 +67765,16 @@
                 "wave_number": 53,
                 "pool_slots": [
                   22
-                ]
+                ],
+                "resolved_pool_slot": 22
               },
               {
                 "element": 2,
                 "wave_number": 54,
                 "pool_slots": [
                   232
-                ]
+                ],
+                "resolved_pool_slot": 232
               }
             ],
             "ambiguous_element_matches": [],
@@ -67359,14 +67806,16 @@
                 "wave_number": 71,
                 "pool_slots": [
                   23
-                ]
+                ],
+                "resolved_pool_slot": 23
               },
               {
                 "element": 2,
                 "wave_number": 71,
                 "pool_slots": [
                   24
-                ]
+                ],
+                "resolved_pool_slot": 24
               }
             ],
             "ambiguous_element_matches": [],
@@ -67398,14 +67847,16 @@
                 "wave_number": 195,
                 "pool_slots": [
                   2
-                ]
+                ],
+                "resolved_pool_slot": 2
               },
               {
                 "element": 2,
                 "wave_number": 53,
                 "pool_slots": [
                   25
-                ]
+                ],
+                "resolved_pool_slot": 25
               }
             ],
             "ambiguous_element_matches": [],
@@ -67437,7 +67888,8 @@
                 "wave_number": 209,
                 "pool_slots": [
                   26
-                ]
+                ],
+                "resolved_pool_slot": 26
               }
             ],
             "ambiguous_element_matches": [],
@@ -67468,7 +67920,8 @@
                 "wave_number": 212,
                 "pool_slots": [
                   27
-                ]
+                ],
+                "resolved_pool_slot": 27
               }
             ],
             "ambiguous_element_matches": [],
@@ -67499,28 +67952,32 @@
                 "wave_number": 212,
                 "pool_slots": [
                   31
-                ]
+                ],
+                "resolved_pool_slot": 31
               },
               {
                 "element": 2,
                 "wave_number": 212,
                 "pool_slots": [
                   32
-                ]
+                ],
+                "resolved_pool_slot": 32
               },
               {
                 "element": 3,
                 "wave_number": 211,
                 "pool_slots": [
                   33
-                ]
+                ],
+                "resolved_pool_slot": 33
               },
               {
                 "element": 4,
                 "wave_number": 209,
                 "pool_slots": [
                   34
-                ]
+                ],
+                "resolved_pool_slot": 34
               }
             ],
             "ambiguous_element_matches": [],
@@ -67554,7 +68011,8 @@
                 "wave_number": 154,
                 "pool_slots": [
                   35
-                ]
+                ],
+                "resolved_pool_slot": 35
               }
             ],
             "ambiguous_element_matches": [],
@@ -67585,14 +68043,16 @@
                 "wave_number": 110,
                 "pool_slots": [
                   36
-                ]
+                ],
+                "resolved_pool_slot": 36
               },
               {
                 "element": 2,
                 "wave_number": 53,
                 "pool_slots": [
                   37
-                ]
+                ],
+                "resolved_pool_slot": 37
               }
             ],
             "ambiguous_element_matches": [],
@@ -67624,7 +68084,8 @@
                 "wave_number": 37,
                 "pool_slots": [
                   38
-                ]
+                ],
+                "resolved_pool_slot": 38
               }
             ],
             "ambiguous_element_matches": [],
@@ -67655,7 +68116,8 @@
                 "wave_number": 172,
                 "pool_slots": [
                   39
-                ]
+                ],
+                "resolved_pool_slot": 39
               }
             ],
             "ambiguous_element_matches": [],
@@ -67686,7 +68148,8 @@
                 "wave_number": 243,
                 "pool_slots": [
                   40
-                ]
+                ],
+                "resolved_pool_slot": 40
               }
             ],
             "ambiguous_element_matches": [],
@@ -67717,28 +68180,32 @@
                 "wave_number": 111,
                 "pool_slots": [
                   41
-                ]
+                ],
+                "resolved_pool_slot": 41
               },
               {
                 "element": 2,
                 "wave_number": 72,
                 "pool_slots": [
                   42
-                ]
+                ],
+                "resolved_pool_slot": 42
               },
               {
                 "element": 3,
                 "wave_number": 227,
                 "pool_slots": [
                   43
-                ]
+                ],
+                "resolved_pool_slot": 43
               },
               {
                 "element": 4,
                 "wave_number": 236,
                 "pool_slots": [
                   44
-                ]
+                ],
+                "resolved_pool_slot": 44
               }
             ],
             "ambiguous_element_matches": [],
@@ -67772,28 +68239,32 @@
                 "wave_number": 213,
                 "pool_slots": [
                   45
-                ]
+                ],
+                "resolved_pool_slot": 45
               },
               {
                 "element": 2,
                 "wave_number": 213,
                 "pool_slots": [
                   46
-                ]
+                ],
+                "resolved_pool_slot": 46
               },
               {
                 "element": 3,
                 "wave_number": 213,
                 "pool_slots": [
                   47
-                ]
+                ],
+                "resolved_pool_slot": 47
               },
               {
                 "element": 4,
                 "wave_number": 213,
                 "pool_slots": [
                   48
-                ]
+                ],
+                "resolved_pool_slot": 48
               }
             ],
             "ambiguous_element_matches": [],
@@ -67827,28 +68298,32 @@
                 "wave_number": 236,
                 "pool_slots": [
                   49
-                ]
+                ],
+                "resolved_pool_slot": 49
               },
               {
                 "element": 2,
                 "wave_number": 91,
                 "pool_slots": [
                   50
-                ]
+                ],
+                "resolved_pool_slot": 50
               },
               {
                 "element": 3,
                 "wave_number": 231,
                 "pool_slots": [
                   51
-                ]
+                ],
+                "resolved_pool_slot": 51
               },
               {
                 "element": 4,
                 "wave_number": 231,
                 "pool_slots": [
                   52
-                ]
+                ],
+                "resolved_pool_slot": 52
               }
             ],
             "ambiguous_element_matches": [],
@@ -67882,28 +68357,32 @@
                 "wave_number": 104,
                 "pool_slots": [
                   53
-                ]
+                ],
+                "resolved_pool_slot": 53
               },
               {
                 "element": 2,
                 "wave_number": 133,
                 "pool_slots": [
                   54
-                ]
+                ],
+                "resolved_pool_slot": 54
               },
               {
                 "element": 3,
                 "wave_number": 163,
                 "pool_slots": [
                   55
-                ]
+                ],
+                "resolved_pool_slot": 55
               },
               {
                 "element": 4,
                 "wave_number": 104,
                 "pool_slots": [
                   225
-                ]
+                ],
+                "resolved_pool_slot": 225
               }
             ],
             "ambiguous_element_matches": [],
@@ -67937,14 +68416,16 @@
                 "wave_number": 236,
                 "pool_slots": [
                   56
-                ]
+                ],
+                "resolved_pool_slot": 56
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   226
-                ]
+                ],
+                "resolved_pool_slot": 226
               },
               {
                 "element": 3,
@@ -67952,7 +68433,8 @@
                 "pool_slots": [
                   233,
                   234
-                ]
+                ],
+                "resolved_pool_slot": 234
               },
               {
                 "element": 4,
@@ -67960,7 +68442,8 @@
                 "pool_slots": [
                   233,
                   234
-                ]
+                ],
+                "resolved_pool_slot": 233
               }
             ],
             "ambiguous_element_matches": [
@@ -67970,7 +68453,8 @@
                 "pool_slots": [
                   233,
                   234
-                ]
+                ],
+                "resolved_pool_slot": 234
               },
               {
                 "element": 4,
@@ -67978,7 +68462,8 @@
                 "pool_slots": [
                   233,
                   234
-                ]
+                ],
+                "resolved_pool_slot": 233
               }
             ],
             "unique_pool_slots_hit_by_voice": [
@@ -68011,28 +68496,32 @@
                 "wave_number": 102,
                 "pool_slots": [
                   57
-                ]
+                ],
+                "resolved_pool_slot": 57
               },
               {
                 "element": 2,
                 "wave_number": 230,
                 "pool_slots": [
                   58
-                ]
+                ],
+                "resolved_pool_slot": 58
               },
               {
                 "element": 3,
                 "wave_number": 102,
                 "pool_slots": [
                   235
-                ]
+                ],
+                "resolved_pool_slot": 235
               },
               {
                 "element": 4,
                 "wave_number": 230,
                 "pool_slots": [
                   236
-                ]
+                ],
+                "resolved_pool_slot": 236
               }
             ],
             "ambiguous_element_matches": [],
@@ -68066,14 +68555,16 @@
                 "wave_number": 94,
                 "pool_slots": [
                   59
-                ]
+                ],
+                "resolved_pool_slot": 59
               },
               {
                 "element": 2,
                 "wave_number": 94,
                 "pool_slots": [
                   60
-                ]
+                ],
+                "resolved_pool_slot": 60
               }
             ],
             "ambiguous_element_matches": [],
@@ -68105,14 +68596,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   61
-                ]
+                ],
+                "resolved_pool_slot": 61
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   62
-                ]
+                ],
+                "resolved_pool_slot": 62
               }
             ],
             "ambiguous_element_matches": [],
@@ -68144,7 +68637,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   63
-                ]
+                ],
+                "resolved_pool_slot": 63
               }
             ],
             "ambiguous_element_matches": [],
@@ -68175,7 +68669,8 @@
                 "wave_number": 95,
                 "pool_slots": [
                   64
-                ]
+                ],
+                "resolved_pool_slot": 64
               }
             ],
             "ambiguous_element_matches": [],
@@ -68206,7 +68701,8 @@
                 "wave_number": 94,
                 "pool_slots": [
                   65
-                ]
+                ],
+                "resolved_pool_slot": 65
               }
             ],
             "ambiguous_element_matches": [],
@@ -68237,7 +68733,8 @@
                 "wave_number": 229,
                 "pool_slots": [
                   68
-                ]
+                ],
+                "resolved_pool_slot": 68
               }
             ],
             "ambiguous_element_matches": [],
@@ -68268,14 +68765,16 @@
                 "wave_number": 45,
                 "pool_slots": [
                   69
-                ]
+                ],
+                "resolved_pool_slot": 69
               },
               {
                 "element": 2,
                 "wave_number": 42,
                 "pool_slots": [
                   70
-                ]
+                ],
+                "resolved_pool_slot": 70
               }
             ],
             "ambiguous_element_matches": [],
@@ -68307,7 +68806,8 @@
                 "wave_number": 42,
                 "pool_slots": [
                   71
-                ]
+                ],
+                "resolved_pool_slot": 71
               }
             ],
             "ambiguous_element_matches": [],
@@ -68338,14 +68838,16 @@
                 "wave_number": 42,
                 "pool_slots": [
                   76
-                ]
+                ],
+                "resolved_pool_slot": 76
               },
               {
                 "element": 2,
                 "wave_number": 41,
                 "pool_slots": [
                   77
-                ]
+                ],
+                "resolved_pool_slot": 77
               }
             ],
             "ambiguous_element_matches": [],
@@ -68377,14 +68879,16 @@
                 "wave_number": 147,
                 "pool_slots": [
                   78
-                ]
+                ],
+                "resolved_pool_slot": 78
               },
               {
                 "element": 2,
                 "wave_number": 195,
                 "pool_slots": [
                   79
-                ]
+                ],
+                "resolved_pool_slot": 79
               },
               {
                 "element": 3,
@@ -68421,21 +68925,24 @@
                 "wave_number": 163,
                 "pool_slots": [
                   81
-                ]
+                ],
+                "resolved_pool_slot": 81
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   82
-                ]
+                ],
+                "resolved_pool_slot": 82
               },
               {
                 "element": 3,
                 "wave_number": 227,
                 "pool_slots": [
                   83
-                ]
+                ],
+                "resolved_pool_slot": 83
               }
             ],
             "ambiguous_element_matches": [],
@@ -68468,21 +68975,24 @@
                 "wave_number": 163,
                 "pool_slots": [
                   84
-                ]
+                ],
+                "resolved_pool_slot": 84
               },
               {
                 "element": 2,
                 "wave_number": 69,
                 "pool_slots": [
                   85
-                ]
+                ],
+                "resolved_pool_slot": 85
               },
               {
                 "element": 3,
                 "wave_number": 236,
                 "pool_slots": [
                   86
-                ]
+                ],
+                "resolved_pool_slot": 86
               }
             ],
             "ambiguous_element_matches": [],
@@ -68515,21 +69025,24 @@
                 "wave_number": 236,
                 "pool_slots": [
                   87
-                ]
+                ],
+                "resolved_pool_slot": 87
               },
               {
                 "element": 2,
                 "wave_number": 102,
                 "pool_slots": [
                   88
-                ]
+                ],
+                "resolved_pool_slot": 88
               },
               {
                 "element": 3,
                 "wave_number": 215,
                 "pool_slots": [
                   89
-                ]
+                ],
+                "resolved_pool_slot": 89
               }
             ],
             "ambiguous_element_matches": [],
@@ -68562,14 +69075,16 @@
                 "wave_number": 229,
                 "pool_slots": [
                   90
-                ]
+                ],
+                "resolved_pool_slot": 90
               },
               {
                 "element": 2,
                 "wave_number": 227,
                 "pool_slots": [
                   91
-                ]
+                ],
+                "resolved_pool_slot": 91
               }
             ],
             "ambiguous_element_matches": [],
@@ -68601,7 +69116,8 @@
                 "wave_number": 227,
                 "pool_slots": [
                   92
-                ]
+                ],
+                "resolved_pool_slot": 92
               }
             ],
             "ambiguous_element_matches": [],
@@ -68632,14 +69148,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   93
-                ]
+                ],
+                "resolved_pool_slot": 93
               },
               {
                 "element": 2,
                 "wave_number": 94,
                 "pool_slots": [
                   94
-                ]
+                ],
+                "resolved_pool_slot": 94
               }
             ],
             "ambiguous_element_matches": [],
@@ -68671,14 +69189,16 @@
                 "wave_number": 95,
                 "pool_slots": [
                   95
-                ]
+                ],
+                "resolved_pool_slot": 95
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   96
-                ]
+                ],
+                "resolved_pool_slot": 96
               }
             ],
             "ambiguous_element_matches": [],
@@ -68710,14 +69230,16 @@
                 "wave_number": 52,
                 "pool_slots": [
                   97
-                ]
+                ],
+                "resolved_pool_slot": 97
               },
               {
                 "element": 2,
                 "wave_number": 52,
                 "pool_slots": [
                   98
-                ]
+                ],
+                "resolved_pool_slot": 98
               }
             ],
             "ambiguous_element_matches": [],
@@ -68749,28 +69271,32 @@
                 "wave_number": 51,
                 "pool_slots": [
                   99
-                ]
+                ],
+                "resolved_pool_slot": 99
               },
               {
                 "element": 2,
                 "wave_number": 48,
                 "pool_slots": [
                   100
-                ]
+                ],
+                "resolved_pool_slot": 100
               },
               {
                 "element": 3,
                 "wave_number": 51,
                 "pool_slots": [
                   101
-                ]
+                ],
+                "resolved_pool_slot": 101
               },
               {
                 "element": 4,
                 "wave_number": 49,
                 "pool_slots": [
                   102
-                ]
+                ],
+                "resolved_pool_slot": 102
               }
             ],
             "ambiguous_element_matches": [],
@@ -68804,21 +69330,24 @@
                 "wave_number": 50,
                 "pool_slots": [
                   103
-                ]
+                ],
+                "resolved_pool_slot": 103
               },
               {
                 "element": 2,
                 "wave_number": 51,
                 "pool_slots": [
                   104
-                ]
+                ],
+                "resolved_pool_slot": 104
               },
               {
                 "element": 3,
                 "wave_number": 49,
                 "pool_slots": [
                   105
-                ]
+                ],
+                "resolved_pool_slot": 105
               }
             ],
             "ambiguous_element_matches": [],
@@ -68851,14 +69380,16 @@
                 "wave_number": 212,
                 "pool_slots": [
                   111
-                ]
+                ],
+                "resolved_pool_slot": 111
               },
               {
                 "element": 2,
                 "wave_number": 211,
                 "pool_slots": [
                   112
-                ]
+                ],
+                "resolved_pool_slot": 112
               }
             ],
             "ambiguous_element_matches": [],
@@ -68890,14 +69421,16 @@
                 "wave_number": 199,
                 "pool_slots": [
                   143
-                ]
+                ],
+                "resolved_pool_slot": 143
               },
               {
                 "element": 2,
                 "wave_number": 207,
                 "pool_slots": [
                   144
-                ]
+                ],
+                "resolved_pool_slot": 144
               }
             ],
             "ambiguous_element_matches": [],
@@ -68929,7 +69462,8 @@
                 "wave_number": 228,
                 "pool_slots": [
                   145
-                ]
+                ],
+                "resolved_pool_slot": 145
               }
             ],
             "ambiguous_element_matches": [],
@@ -68960,7 +69494,8 @@
                 "wave_number": 236,
                 "pool_slots": [
                   146
-                ]
+                ],
+                "resolved_pool_slot": 146
               }
             ],
             "ambiguous_element_matches": [],
@@ -68991,14 +69526,16 @@
                 "wave_number": 37,
                 "pool_slots": [
                   151
-                ]
+                ],
+                "resolved_pool_slot": 151
               },
               {
                 "element": 2,
                 "wave_number": 37,
                 "pool_slots": [
                   152
-                ]
+                ],
+                "resolved_pool_slot": 152
               }
             ],
             "ambiguous_element_matches": [],
@@ -69030,14 +69567,16 @@
                 "wave_number": 38,
                 "pool_slots": [
                   153
-                ]
+                ],
+                "resolved_pool_slot": 153
               },
               {
                 "element": 2,
                 "wave_number": 37,
                 "pool_slots": [
                   154
-                ]
+                ],
+                "resolved_pool_slot": 154
               }
             ],
             "ambiguous_element_matches": [],
@@ -69069,14 +69608,16 @@
                 "wave_number": 56,
                 "pool_slots": [
                   169
-                ]
+                ],
+                "resolved_pool_slot": 169
               },
               {
                 "element": 2,
                 "wave_number": 200,
                 "pool_slots": [
                   170
-                ]
+                ],
+                "resolved_pool_slot": 170
               }
             ],
             "ambiguous_element_matches": [],
@@ -69108,14 +69649,16 @@
                 "wave_number": 92,
                 "pool_slots": [
                   193
-                ]
+                ],
+                "resolved_pool_slot": 193
               },
               {
                 "element": 2,
                 "wave_number": 88,
                 "pool_slots": [
                   238
-                ]
+                ],
+                "resolved_pool_slot": 238
               }
             ],
             "ambiguous_element_matches": [],
@@ -69147,21 +69690,24 @@
                 "wave_number": 93,
                 "pool_slots": [
                   198
-                ]
+                ],
+                "resolved_pool_slot": 198
               },
               {
                 "element": 2,
                 "wave_number": 93,
                 "pool_slots": [
                   246
-                ]
+                ],
+                "resolved_pool_slot": 246
               },
               {
                 "element": 3,
                 "wave_number": 61,
                 "pool_slots": [
                   247
-                ]
+                ],
+                "resolved_pool_slot": 247
               }
             ],
             "ambiguous_element_matches": [],
@@ -69194,14 +69740,16 @@
                 "wave_number": 92,
                 "pool_slots": [
                   199
-                ]
+                ],
+                "resolved_pool_slot": 199
               },
               {
                 "element": 2,
                 "wave_number": 92,
                 "pool_slots": [
                   248
-                ]
+                ],
+                "resolved_pool_slot": 248
               }
             ],
             "ambiguous_element_matches": [],
@@ -69233,14 +69781,16 @@
                 "wave_number": 92,
                 "pool_slots": [
                   200
-                ]
+                ],
+                "resolved_pool_slot": 200
               },
               {
                 "element": 2,
                 "wave_number": 92,
                 "pool_slots": [
                   249
-                ]
+                ],
+                "resolved_pool_slot": 249
               }
             ],
             "ambiguous_element_matches": [],
@@ -69272,21 +69822,24 @@
                 "wave_number": 92,
                 "pool_slots": [
                   201
-                ]
+                ],
+                "resolved_pool_slot": 201
               },
               {
                 "element": 2,
                 "wave_number": 231,
                 "pool_slots": [
                   250
-                ]
+                ],
+                "resolved_pool_slot": 250
               },
               {
                 "element": 3,
                 "wave_number": 230,
                 "pool_slots": [
                   251
-                ]
+                ],
+                "resolved_pool_slot": 251
               }
             ],
             "ambiguous_element_matches": [],
@@ -69319,14 +69872,16 @@
                 "wave_number": 88,
                 "pool_slots": [
                   202
-                ]
+                ],
+                "resolved_pool_slot": 202
               },
               {
                 "element": 2,
                 "wave_number": 95,
                 "pool_slots": [
                   252
-                ]
+                ],
+                "resolved_pool_slot": 252
               }
             ],
             "ambiguous_element_matches": [],
@@ -69358,21 +69913,24 @@
                 "wave_number": 61,
                 "pool_slots": [
                   203
-                ]
+                ],
+                "resolved_pool_slot": 203
               },
               {
                 "element": 2,
                 "wave_number": 105,
                 "pool_slots": [
                   253
-                ]
+                ],
+                "resolved_pool_slot": 253
               },
               {
                 "element": 3,
                 "wave_number": 215,
                 "pool_slots": [
                   254
-                ]
+                ],
+                "resolved_pool_slot": 254
               }
             ],
             "ambiguous_element_matches": [],
@@ -69405,21 +69963,24 @@
                 "wave_number": 111,
                 "pool_slots": [
                   204
-                ]
+                ],
+                "resolved_pool_slot": 204
               },
               {
                 "element": 2,
                 "wave_number": 215,
                 "pool_slots": [
                   255
-                ]
+                ],
+                "resolved_pool_slot": 255
               },
               {
                 "element": 3,
                 "wave_number": 195,
                 "pool_slots": [
                   256
-                ]
+                ],
+                "resolved_pool_slot": 256
               }
             ],
             "ambiguous_element_matches": [],
@@ -69452,28 +70013,32 @@
                 "wave_number": 215,
                 "pool_slots": [
                   205
-                ]
+                ],
+                "resolved_pool_slot": 205
               },
               {
                 "element": 2,
                 "wave_number": 105,
                 "pool_slots": [
                   257
-                ]
+                ],
+                "resolved_pool_slot": 257
               },
               {
                 "element": 3,
                 "wave_number": 215,
                 "pool_slots": [
                   258
-                ]
+                ],
+                "resolved_pool_slot": 258
               },
               {
                 "element": 4,
                 "wave_number": 102,
                 "pool_slots": [
                   259
-                ]
+                ],
+                "resolved_pool_slot": 259
               }
             ],
             "ambiguous_element_matches": [],
@@ -69507,7 +70072,8 @@
                 "wave_number": 60,
                 "pool_slots": [
                   206
-                ]
+                ],
+                "resolved_pool_slot": 206
               }
             ],
             "ambiguous_element_matches": [],
@@ -69538,7 +70104,8 @@
                 "wave_number": 121,
                 "pool_slots": [
                   207
-                ]
+                ],
+                "resolved_pool_slot": 207
               }
             ],
             "ambiguous_element_matches": [],
@@ -69569,14 +70136,16 @@
                 "wave_number": 117,
                 "pool_slots": [
                   208
-                ]
+                ],
+                "resolved_pool_slot": 208
               },
               {
                 "element": 2,
                 "wave_number": 117,
                 "pool_slots": [
                   260
-                ]
+                ],
+                "resolved_pool_slot": 260
               }
             ],
             "ambiguous_element_matches": [],
@@ -69608,14 +70177,16 @@
                 "wave_number": 119,
                 "pool_slots": [
                   209
-                ]
+                ],
+                "resolved_pool_slot": 209
               },
               {
                 "element": 2,
                 "wave_number": 127,
                 "pool_slots": [
                   261
-                ]
+                ],
+                "resolved_pool_slot": 261
               }
             ],
             "ambiguous_element_matches": [],
@@ -69647,21 +70218,24 @@
                 "wave_number": 118,
                 "pool_slots": [
                   210
-                ]
+                ],
+                "resolved_pool_slot": 210
               },
               {
                 "element": 2,
                 "wave_number": 66,
                 "pool_slots": [
                   262
-                ]
+                ],
+                "resolved_pool_slot": 262
               },
               {
                 "element": 3,
                 "wave_number": 119,
                 "pool_slots": [
                   263
-                ]
+                ],
+                "resolved_pool_slot": 263
               }
             ],
             "ambiguous_element_matches": [],
@@ -69694,7 +70268,8 @@
                 "wave_number": 70,
                 "pool_slots": [
                   211
-                ]
+                ],
+                "resolved_pool_slot": 211
               }
             ],
             "ambiguous_element_matches": [],
@@ -69725,21 +70300,24 @@
                 "wave_number": 66,
                 "pool_slots": [
                   212
-                ]
+                ],
+                "resolved_pool_slot": 212
               },
               {
                 "element": 2,
                 "wave_number": 118,
                 "pool_slots": [
                   264
-                ]
+                ],
+                "resolved_pool_slot": 264
               },
               {
                 "element": 3,
                 "wave_number": 147,
                 "pool_slots": [
                   265
-                ]
+                ],
+                "resolved_pool_slot": 265
               }
             ],
             "ambiguous_element_matches": [],
@@ -69772,14 +70350,16 @@
                 "wave_number": 63,
                 "pool_slots": [
                   213
-                ]
+                ],
+                "resolved_pool_slot": 213
               },
               {
                 "element": 2,
                 "wave_number": 74,
                 "pool_slots": [
                   266
-                ]
+                ],
+                "resolved_pool_slot": 266
               }
             ],
             "ambiguous_element_matches": [],
@@ -69811,14 +70391,16 @@
                 "wave_number": 67,
                 "pool_slots": [
                   214
-                ]
+                ],
+                "resolved_pool_slot": 214
               },
               {
                 "element": 2,
                 "wave_number": 67,
                 "pool_slots": [
                   267
-                ]
+                ],
+                "resolved_pool_slot": 267
               }
             ],
             "ambiguous_element_matches": [],
@@ -69850,14 +70432,16 @@
                 "wave_number": 71,
                 "pool_slots": [
                   215
-                ]
+                ],
+                "resolved_pool_slot": 215
               },
               {
                 "element": 2,
                 "wave_number": 63,
                 "pool_slots": [
                   268
-                ]
+                ],
+                "resolved_pool_slot": 268
               }
             ],
             "ambiguous_element_matches": [],
@@ -69889,14 +70473,16 @@
                 "wave_number": 191,
                 "pool_slots": [
                   216
-                ]
+                ],
+                "resolved_pool_slot": 216
               },
               {
                 "element": 2,
                 "wave_number": 191,
                 "pool_slots": [
                   269
-                ]
+                ],
+                "resolved_pool_slot": 269
               }
             ],
             "ambiguous_element_matches": [],
@@ -69928,21 +70514,24 @@
                 "wave_number": 227,
                 "pool_slots": [
                   217
-                ]
+                ],
+                "resolved_pool_slot": 217
               },
               {
                 "element": 2,
                 "wave_number": 92,
                 "pool_slots": [
                   270
-                ]
+                ],
+                "resolved_pool_slot": 270
               },
               {
                 "element": 3,
                 "wave_number": 37,
                 "pool_slots": [
                   271
-                ]
+                ],
+                "resolved_pool_slot": 271
               }
             ],
             "ambiguous_element_matches": [],
@@ -69975,14 +70564,16 @@
                 "wave_number": 61,
                 "pool_slots": [
                   218
-                ]
+                ],
+                "resolved_pool_slot": 218
               },
               {
                 "element": 2,
                 "wave_number": 236,
                 "pool_slots": [
                   272
-                ]
+                ],
+                "resolved_pool_slot": 272
               }
             ],
             "ambiguous_element_matches": [],
@@ -70014,14 +70605,16 @@
                 "wave_number": 55,
                 "pool_slots": [
                   219
-                ]
+                ],
+                "resolved_pool_slot": 219
               },
               {
                 "element": 2,
                 "wave_number": 230,
                 "pool_slots": [
                   273
-                ]
+                ],
+                "resolved_pool_slot": 273
               }
             ],
             "ambiguous_element_matches": [],
@@ -70053,21 +70646,24 @@
                 "wave_number": 42,
                 "pool_slots": [
                   220
-                ]
+                ],
+                "resolved_pool_slot": 220
               },
               {
                 "element": 2,
                 "wave_number": 75,
                 "pool_slots": [
                   274
-                ]
+                ],
+                "resolved_pool_slot": 274
               },
               {
                 "element": 3,
                 "wave_number": 74,
                 "pool_slots": [
                   275
-                ]
+                ],
+                "resolved_pool_slot": 275
               }
             ],
             "ambiguous_element_matches": [],
@@ -145849,7 +146445,16 @@
           "best_variant_active_elements_without_pool_match": 0,
           "best_variant_ambiguous_element_instances": 0,
           "distinct_pool_slots_hit_by_best_variants": 0,
-          "best_variant_matching_is_content_only_not_pointer_recovery": true
+          "best_variant_matching_is_content_only_not_pointer_recovery": true,
+          "global_pool_assignment": {
+            "element_instances_with_pool_candidates": 0,
+            "element_instances_without_pool_candidates": 0,
+            "globally_assigned_element_instances": 0,
+            "distinct_pool_slots_assigned": 0,
+            "one_to_one_assignment": true,
+            "assignment_is_unique_under_one_to_one_constraint": true,
+            "instances_with_an_alternative_assignment": 0
+          }
         },
         "common_records": [
           {
