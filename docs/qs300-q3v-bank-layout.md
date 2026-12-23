@@ -70,3 +70,38 @@ The reverse audit now deduplicates MIDI dumps by their 381-byte Voice payload ha
 This corrects a limitation of the first probe: it iterated over every MIDI dump, including repeated payloads and alternate payload variants with the same Common block, and it reported a miss for an early variant even when a later variant for that same Common block matched the pool. On the locally available User Voice MIDI corpus, the EIGVOICE bank has an exact Common match for all 128 slots and the best-matching payload variant accounts for all 270 active Elements (270/270). The repository-wide audit will refresh this metric against the complete ZIP corpus.
 
 This remains a **content match**, not a recovery of the Q3V's physical pointer encoding. Where an identical 80-byte Element occurs in multiple pool slots, the exact sample/parameter content is known but the original slot identity remains ambiguous. The 16-byte extension and 3-byte trailer are retained in the per-slot report but remain semantically undecoded.
+
+## Bank-wide Element pool assignment experiment (2026-12-23)
+
+The reverse audit now performs a global one-to-one assignment after matching each
+Q3V Common record to its best exact SysEx Voice candidate. This addresses a
+specific ambiguity: identical 80-byte Element records can occur in more than
+one pool slot, so an independent first-match lookup is not sufficient.
+
+For each active Element with one or more exact raw pool matches, the audit
+constructs a bipartite graph (Voice Element instances ↔ pool slots) and finds
+a maximum matching, with each pool slot usable at most once. It then tests
+whether the assignment is unique under that constraint by forbidding each
+selected edge in turn and checking whether a full matching still exists.
+
+The preliminary EIGVOICE result is especially strong:
+
+- 128/128 Common records matched to SysEx candidates.
+- 270/270 active Elements have exact raw pool content matches.
+- A one-to-one assignment exists for all 270 active Elements.
+- The matching experiment found no alternative full assignment when any
+  selected edge was forbidden; the assignment is therefore unique under the
+  current candidate graph and one-to-one assumption.
+- 10 of the 280 candidate pool slots remain unused.
+
+This does **not** prove that Yamaha's on-disk pointer encoding has been decoded.
+It establishes a reproducible content-based reconstruction for EIGVOICE, using
+an independently captured SysEx corpus. The assignment is only as complete as
+the matching SysEx variants available for each Common record. BB2000 and Gospel
+have incomplete candidate coverage in the current corpus and must remain
+partially unresolved.
+
+The generated JSON now records resolved_pool_slot for assigned Elements and
+a global_pool_assignment validation summary. This is a research/import aid;
+it is not yet a generic standalone Q3V pointer decoder and is not yet wired to
+the live audio renderer.
