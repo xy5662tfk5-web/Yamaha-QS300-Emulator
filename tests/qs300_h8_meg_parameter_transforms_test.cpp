@@ -144,13 +144,9 @@ int main() {
     REQUIRE(parameter10Out==parameter10Indices);
     qs300::Swp00H8MegEqRegisterMap eqMap{};
     REQUIRE(transforms.eq_register_map(false,eqMap,error));
-    const std::array<std::uint8_t,3> eqLowSource{{127U,126U,128U}};
-    const std::array<std::uint8_t,3> eqLowDestination{{153U,152U,154U}};
     REQUIRE(eqMap.source_constant_indices==eqLowSource);
     REQUIRE(eqMap.destination_constant_indices==eqLowDestination);
     REQUIRE(transforms.eq_register_map(true,eqMap,error));
-    const std::array<std::uint8_t,3> eqHighSource{{168U,167U,169U}};
-    const std::array<std::uint8_t,3> eqHighDestination{{156U,155U,157U}};
     REQUIRE(eqMap.source_constant_indices==eqHighSource);
     REQUIRE(eqMap.destination_constant_indices==eqHighDestination);
     std::array<std::uint8_t,4> groups{};
