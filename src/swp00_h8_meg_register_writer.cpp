@@ -99,6 +99,49 @@ bool Swp00H8MegRegisterWriter::write_constant_batch(
     return true;
 }
 
+bool Swp00H8MegRegisterWriter::write_conditional_constant_batch(
+    const std::uint8_t* index_map, std::size_t count,
+    const std::array<std::uint16_t, Swp00MegRegisterFile::kConstantRegisterCount>& shadow,
+    std::uint8_t update_guard_600043,
+    std::uint8_t update_state_600349,
+    Swp00MegRegisterFile& registers,
+    Swp00H8MegRegisterWriteResult& result,
+    std::string& error) const noexcept {
+    result = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG register writer is not loaded from firmware";
+        return false;
+    }
+    // H8 0x277A6 checks 0x600043 first, then 0x600349; either nonzero
+    // value suppresses the entire batch.
+    if (update_guard_600043 != 0U || update_state_600349 != 0U) {
+        result.skipped_by_update_guard = true;
+        return true;
+    }
+    if (count > 0xFFU || (count != 0U && index_map == nullptr)) {
+        error = "QS300 H8 conditional constant writer expects an 8-bit count and a valid index map";
+        return false;
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+        if (index_map[i] >= Swp00MegRegisterFile::kConstantRegisterCount) {
+            error = "QS300 H8 conditional constant writer index is outside the 192-word bank";
+            return false;
+        }
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto index = static_cast<std::size_t>(index_map[i]);
+        if (!write_word(registers, Swp00MegRegisterFile::kConstantBase,
+                        index, shadow[index])) {
+            result = {};
+            error = "QS300 H8 conditional constant writer could not address the SWP00 constant bank";
+            return false;
+        }
+        ++result.words_written;
+    }
+    return true;
+}
+
 bool Swp00H8MegRegisterWriter::write_offset_batch(
     const std::uint8_t* index_map, std::size_t count,
     const std::array<std::uint16_t, Swp00MegRegisterFile::kOffsetRegisterCount>& shadow,

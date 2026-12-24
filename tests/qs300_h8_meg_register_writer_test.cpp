@@ -59,6 +59,24 @@ int main() {
     REQUIRE(registers.read_constant_word(3U, word) && word == 0x1234U);
     REQUIRE(registers.read_constant_word(170U, word) && word == 0xBEEFU);
 
+    constants[6U] = 0x4567U;
+    const std::array<std::uint8_t,1U> conditionalMap{{6U}};
+    REQUIRE(writer.write_conditional_constant_batch(
+        conditionalMap.data(),conditionalMap.size(),constants,0U,1U,
+        registers,result,error));
+    REQUIRE(result.skipped_by_update_guard && result.words_written==0U);
+    REQUIRE(registers.read_constant_word(6U,word) && word==0U);
+    REQUIRE(writer.write_conditional_constant_batch(
+        conditionalMap.data(),conditionalMap.size(),constants,1U,0U,
+        registers,result,error));
+    REQUIRE(result.skipped_by_update_guard && result.words_written==0U);
+    REQUIRE(registers.read_constant_word(6U,word) && word==0U);
+    REQUIRE(writer.write_conditional_constant_batch(
+        conditionalMap.data(),conditionalMap.size(),constants,0U,0U,
+        registers,result,error));
+    REQUIRE(!result.skipped_by_update_guard && result.words_written==1U);
+    REQUIRE(registers.read_constant_word(6U,word) && word==0x4567U);
+
     std::array<std::uint16_t, Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
     offsets[1U] = 0x0100U;
     offsets[2U] = 0x0200U;

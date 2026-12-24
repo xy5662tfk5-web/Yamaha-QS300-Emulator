@@ -47,6 +47,18 @@ public:
         Swp00H8MegRegisterWriteResult& result,
         std::string& error) const noexcept;
 
+    // Mirrors H8 0x277A6 (used by Variation parameter expansion). This
+    // writer additionally exits when RAM 0x600349 is nonzero, independently
+    // of the common 0x600043 update guard.
+    bool write_conditional_constant_batch(
+        const std::uint8_t* index_map, std::size_t count,
+        const std::array<std::uint16_t, Swp00MegRegisterFile::kConstantRegisterCount>& shadow,
+        std::uint8_t update_guard_600043,
+        std::uint8_t update_state_600349,
+        Swp00MegRegisterFile& registers,
+        Swp00H8MegRegisterWriteResult& result,
+        std::string& error) const noexcept;
+
     // Mirrors H8 0x27908. Each index selects a word in the 64-word
     // 0x6001E4 shadow bank. ROM table 0x38C48 chooses no bias, +0x600054,
     // or +0x600056 before the word is written to 0x180 + 2*index.
