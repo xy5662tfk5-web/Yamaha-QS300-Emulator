@@ -76,7 +76,8 @@ int main() {
     put_be32(rom,Dispatcher::kAlternateTableAddress+0x5DU*4U,0x02F9AU);
     put_be32(rom,Dispatcher::kAlternateTableAddress+0x5EU*4U,0x02F8AU);
 
-    Swp00H8PartStateSlotMap slot_map;
+    Swp00PartStateSlotMap slot_map;
+    std::string error;
     // The 32-slot selector is independent of the command table's 0x611F03.
     // Seed its exact code/queue windows and identity forward/reverse maps.
     const std::uint8_t forward_code[]={
