@@ -1,4 +1,7 @@
 #include "qs300/swp00_h8_note_effect_pipeline.hpp"
+#include "qs300/swp00_h8_effect_runtime.hpp"
+#include "qs300/swp00_h8_part_effect_command_dispatcher.hpp"
+#include "qs300/swp00_h8_part_effect_state.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -14,11 +17,68 @@ void copy(std::vector<std::uint8_t>& rom, std::size_t offset,
           const std::uint8_t* bytes, std::size_t size) {
     for (std::size_t i = 0; i < size; ++i) rom[offset + i] = bytes[i];
 }
+void put_be32(std::vector<std::uint8_t>& rom,std::size_t offset,std::uint32_t value) {
+    rom[offset]=static_cast<std::uint8_t>(value>>24U);
+    rom[offset+1U]=static_cast<std::uint8_t>(value>>16U);
+    rom[offset+2U]=static_cast<std::uint8_t>(value>>8U);
+    rom[offset+3U]=static_cast<std::uint8_t>(value);
+}
 void put_be16(std::vector<std::uint8_t>& rom, std::size_t offset,
               std::uint16_t value) {
     rom[offset] = static_cast<std::uint8_t>(value >> 8U);
     rom[offset + 1U] = static_cast<std::uint8_t>(value & 0xFFU);
 }
+
+void seed_effect_dispatch(std::vector<std::uint8_t>& rom) {
+    using Dispatcher=qs300::Swp00H8PartEffectCommandDispatcher;
+    using State=qs300::Swp00H8PartEffectState;
+    std::copy(Dispatcher::kDispatchCode.begin(),Dispatcher::kDispatchCode.end(),
+              rom.begin()+static_cast<std::ptrdiff_t>(Dispatcher::kCodeAddress));
+
+    const std::vector<std::uint8_t> dry{
+        0x0C,0x91,0x01,0x00,0x6B,0x20,0x00,0x61,0x15,0x58,0x6E,0x81,0x00,0x11
+    };
+    const std::vector<std::uint8_t> reverb{
+        0x5E,0x02,0xA3,0xEC,0x0C,0x9E,0x01,0x00,0x6B,0x25,0x00,0x61,0x15,0x58,
+        0x6E,0xDE,0x00,0x13,0x01,0x00,0x6B,0x25,0x00,0x61,0x15,0x58,0x6E,0x5D,
+        0x00,0xE3,0xAD,0x01,0x46,0x08,0x0C,0xE8,0x5E,0x01,0x88,0xD2,0x40,0x32,
+        0x6A,0x2D,0x00,0x61,0x1C,0x42,0x46,0x2A,0x01,0x00,0x6B,0x25,0x00,0x61,
+        0x15,0x58,0x6E,0x5D,0x01,0x0D,0x6A,0x2C,0x00,0x61,0x1C,0x43,0x1C,0xCD,
+        0x46,0x14,0x6A,0xAE,0x00,0x61,0x1C,0xD3,0x0C,0xE8,0x5E,0x01,0x7B,0x28,
+        0xFD,0x01,0x6A,0xAD,0x00,0x61,0x1C,0xD2,0x5E,0x02,0xA3,0xCA,0x54,0x70
+    };
+    const std::vector<std::uint8_t> variation{
+        0x0C,0x91,0x01,0x00,0x6B,0x20,0x00,0x61,0x15,0x58,0x6E,0x81,0x00,0x14
+    };
+    const std::vector<std::uint8_t> chorus{
+        0x5E,0x02,0xA3,0xEC,0x0C,0x9E,0x01,0x00,0x6B,0x25,0x00,0x61,0x15,0x58,
+        0x6E,0xDE,0x00,0x12,0x01,0x00,0x6B,0x25,0x00,0x61,0x15,0x58,0x6E,0x5D,
+        0x00,0xE3,0xAD,0x01,0x46,0x08,0x0C,0xE8,0x5E,0x01,0x89,0x42,0x40,0x32,
+        0x6A,0x2D,0x00,0x61,0x1C,0x42,0x46,0x2A,0x01,0x00,0x6B,0x25,0x00,0x61,
+        0x15,0x58,0x6E,0x5D,0x01,0x0D,0x6A,0x2C,0x00,0x61,0x1C,0x43,0x1C,0xCD,
+        0x46,0x14,0x6A,0xAE,0x00,0x61,0x1C,0xD4,0x0C,0xE8,0x5E,0x01,0x7B,0x96,
+        0xFD,0x01,0x6A,0xAD,0x00,0x61,0x1C,0xD2,0x5E,0x02,0xA3,0xCA
+    };
+    copy(rom,State::kDrySetterAddress,dry.data(),dry.size());
+    copy(rom,State::kReverbSetterAddress,reverb.data(),reverb.size());
+    copy(rom,State::kVariationSetterAddress,variation.data(),variation.size());
+    copy(rom,State::kChorusSetterAddress,chorus.data(),chorus.size());
+
+    for(std::size_t i=0;i<Dispatcher::kTableEntries;++i) {
+        put_be32(rom,Dispatcher::kNormalTableAddress+i*4U,Dispatcher::kNoopHandler);
+        put_be32(rom,Dispatcher::kAlternateTableAddress+i*4U,Dispatcher::kNoopHandler);
+    }
+    put_be32(rom,Dispatcher::kNormalTableAddress+0x59U*4U,0x02F8AU);
+    put_be32(rom,Dispatcher::kNormalTableAddress+0x5AU*4U,0x02EF2U);
+    put_be32(rom,Dispatcher::kNormalTableAddress+0x5BU*4U,0x02F22U);
+    put_be32(rom,Dispatcher::kNormalTableAddress+0x5DU*4U,0x02F9AU);
+    put_be32(rom,Dispatcher::kNormalTableAddress+0x5EU*4U,0x02F8AU);
+    put_be32(rom,Dispatcher::kAlternateTableAddress+0x5BU*4U,0x02F22U);
+    put_be32(rom,Dispatcher::kAlternateTableAddress+0x5DU*4U,0x02F9AU);
+    put_be32(rom,Dispatcher::kAlternateTableAddress+0x5EU*4U,0x02F8AU);
+}
+
+
 }
 
 int main() {
@@ -133,6 +193,8 @@ int main() {
     rom[record_address+0x10U]=0U;
     rom[record_address+0x11U]=7U;
 
+    seed_effect_dispatch(rom);
+
     // Verified dry/wet/correction LUT regions used by the exact H8 calculator.
     for (std::size_t i=0; i<128U; ++i) {
         const auto attenuation=static_cast<std::uint8_t>(255U-(i*255U)/127U);
@@ -229,5 +291,53 @@ int main() {
     require(pipeline.resolve(slot_map,page_tables,part_snapshot,no_record_map,
                              send_calculator,input,result,error));
     require(!result.note_record_found && !result.attenuation_values_valid);
+
+    // The unified runtime loads every ROM-backed component, imports a 32-slot
+    // PartState image, calculates a note, receives a Reverb parameter command
+    // for MIDI channel 8 / route tag 02, and recalculates the same note.
+    qs300::Swp00H8EffectRuntime runtime;
+    require(runtime.load_normalized_subcpu(rom,error));
+    require(runtime.load_part_state_snapshot(part_snapshot,error));
+
+    input.global_send_mode=0U;
+    input.expanded_object_active=true;
+    part[7U]=1U;
+    part[0xE3U]=0U;
+    part[0x10DU]=3U;
+    part[0x13U]=71U;
+    require(runtime.load_part_state_snapshot(part_snapshot,error));
+
+    qs300::Swp00H8NoteEffectPipelineResult before{};
+    require(runtime.process_note(input,before,error));
+    require(before.attenuation_values_valid);
+    require(before.part.part_state.slot_index==24U);
+    require(before.attenuation.reverb_curve_index==
+        static_cast<std::uint8_t>((static_cast<std::uint16_t>(40U*71U*2U))>>8U));
+
+    qs300::Swp00H8PartEffectMode part_effect_mode{};
+    part_effect_mode.global_send_mode=0U;
+    part_effect_mode.global_mode_selector=3U;
+    qs300::Swp00H8PartEffectCommand command{0x5BU,80U,2U,0U};
+    qs300::Swp00PartStateSlotSelection command_slot{};
+    qs300::Swp00H8PartEffectCommandResult command_result{};
+    require(runtime.dispatch_parameter(0xB8U,0x02U,command,part_effect_mode,
+                                        command_slot,command_result,error));
+    require(command_slot.slot_index==24U && command_result.part_state_updated);
+    require(command_result.write.part_state_offset==0x13U);
+    require(command_result.write.update==
+        qs300::Swp00H8PartEffectUpdate::ReverbMatchingModeRefresh);
+
+    qs300::Swp00H8NoteEffectPipelineResult after{};
+    require(runtime.process_note(input,after,error));
+    require(after.attenuation_values_valid);
+    require(after.part.effect_scales.reverb_scale==80U);
+    require(after.attenuation.reverb_curve_index==
+        static_cast<std::uint8_t>((static_cast<std::uint16_t>(40U*80U*2U))>>8U));
+    require(after.attenuation.reverb_curve_index!=before.attenuation.reverb_curve_index);
+
+    qs300::Swp00H8PartStateSnapshot updated_snapshot{};
+    require(runtime.copy_part_state_snapshot(updated_snapshot,error));
+    require(updated_snapshot.records[24U][0x13U]==80U);
+    require(updated_snapshot.records[25U][0x13U]==0U);
     return EXIT_SUCCESS;
 }
