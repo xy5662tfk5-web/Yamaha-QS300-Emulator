@@ -2,6 +2,8 @@
 
 #include "qs300/swp00_map_page_selector.hpp"
 #include "qs300/swp00_part_state_slot_map.hpp"
+#include "qs300/swp00_h8_part_effect_state.hpp"
+#include "qs300/swp00_h8_note_record_resolver.hpp"
 
 #include <array>
 #include <cstddef>
@@ -25,6 +27,21 @@ struct Swp00H8PartNotePageResult {
     Swp00PartStateSlotSelection part_state{};
     Swp00MapPageSelectorContext selector_context{};
     Swp00MapPageSelection page{};
+
+    // Additional fields read from the same selected 0x120-byte PartState.
+    Swp00H8PartEffectScales effect_scales{};
+    std::uint8_t part_flag_7{};
+    std::uint8_t velocity_sensitivity_depth{};
+    std::uint8_t velocity_sensitivity_offset{};
+    std::uint32_t per_key_record_table{};
+
+    // Populate the H8 note-record lookup input using this slot's literal
+    // map-page selector, velocity sensitivity, flag and per-key pointer.
+    void populate_note_record_input(std::uint8_t normalized_midi_key,
+                                    std::uint8_t velocity,
+                                    std::uint8_t alternate_key,
+                                    std::uint8_t global_mode,
+                                    Swp00H8NoteRecordInput& input) const noexcept;
 };
 
 // Joins the verified H8 MIDI trailer-to-slot routing with the 0x06916

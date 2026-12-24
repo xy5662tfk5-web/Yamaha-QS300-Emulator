@@ -50,7 +50,37 @@ bool Swp00H8PartNotePageResolver::resolve(
         result = {};
         return false;
     }
+
+    result.part_flag_7 = record[0x07U];
+    result.velocity_sensitivity_depth = record[0x0CU];
+    result.velocity_sensitivity_offset = record[0x0DU];
+    result.effect_scales.dry_scale = record[0x11U];
+    result.effect_scales.chorus_scale = record[0x12U];
+    result.effect_scales.reverb_scale = record[0x13U];
+    result.effect_scales.variation_scale = record[0x14U];
+    result.effect_scales.object_mode = record[0xE3U];
+    result.effect_scales.mode_tag = record[0x10DU];
+    result.per_key_record_table =
+        (static_cast<std::uint32_t>(record[0xC2U]) << 24U) |
+        (static_cast<std::uint32_t>(record[0xC3U]) << 16U) |
+        (static_cast<std::uint32_t>(record[0xC4U]) << 8U) |
+        static_cast<std::uint32_t>(record[0xC5U]);
     return true;
+}
+
+void Swp00H8PartNotePageResult::populate_note_record_input(
+    std::uint8_t normalized_midi_key, std::uint8_t velocity,
+    std::uint8_t alternate_key, std::uint8_t global_mode,
+    Swp00H8NoteRecordInput& input) const noexcept {
+    input.map_page_selector_code = page.selector;
+    input.normalized_midi_key = normalized_midi_key;
+    input.velocity = velocity;
+    input.velocity_sensitivity_depth = velocity_sensitivity_depth;
+    input.velocity_sensitivity_offset = velocity_sensitivity_offset;
+    input.alternate_key = alternate_key;
+    input.global_mode = global_mode;
+    input.part_flag_7 = part_flag_7;
+    input.per_key_record_table = per_key_record_table;
 }
 
 } // namespace qs300

@@ -110,6 +110,19 @@ int main() {
     slot24[1U] = 0U;
     slot24[2U] = 1U;
     slot24[3U] = 1U;
+    slot24[0x07U] = 1U;
+    slot24[0x0CU] = 91U;
+    slot24[0x0DU] = 63U;
+    slot24[0x11U] = 21U;
+    slot24[0x12U] = 62U;
+    slot24[0x13U] = 71U;
+    slot24[0x14U] = 89U;
+    slot24[0xC2U] = 0x12U;
+    slot24[0xC3U] = 0x34U;
+    slot24[0xC4U] = 0x56U;
+    slot24[0xC5U] = 0x78U;
+    slot24[0xE3U] = 1U;
+    slot24[0x10DU] = 3U;
 
     qs300::Swp00H8PartNotePageResolver resolver;
     qs300::Swp00H8PartNotePageResult result;
@@ -120,6 +133,29 @@ int main() {
         result.selector_context.lookup_index != 1U ||
         result.page.selector != 4U || result.page.page_base != 0x3E448U ||
         result.page.source != qs300::Swp00MapPageSelectorSource::PrimaryTable)
+        return EXIT_FAILURE;
+
+    if (result.part_flag_7 != 1U ||
+        result.velocity_sensitivity_depth != 91U ||
+        result.velocity_sensitivity_offset != 63U ||
+        result.effect_scales.dry_scale != 21U ||
+        result.effect_scales.chorus_scale != 62U ||
+        result.effect_scales.reverb_scale != 71U ||
+        result.effect_scales.variation_scale != 89U ||
+        result.effect_scales.object_mode != 1U ||
+        result.effect_scales.mode_tag != 3U ||
+        result.per_key_record_table != 0x12345678U)
+        return EXIT_FAILURE;
+
+    qs300::Swp00H8NoteRecordInput note_input{};
+    result.populate_note_record_input(60U, 100U, 60U, 1U, note_input);
+    if (note_input.map_page_selector_code != 4U ||
+        note_input.normalized_midi_key != 60U || note_input.velocity != 100U ||
+        note_input.velocity_sensitivity_depth != 91U ||
+        note_input.velocity_sensitivity_offset != 63U ||
+        note_input.alternate_key != 60U || note_input.global_mode != 1U ||
+        note_input.part_flag_7 != 1U ||
+        note_input.per_key_record_table != 0x12345678U)
         return EXIT_FAILURE;
 
     slot24[1U] = 0x7FU;

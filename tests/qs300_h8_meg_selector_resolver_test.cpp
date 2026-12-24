@@ -67,6 +67,9 @@ int main(){
  rom[0x6FFD2U+8U]=5U;                    // B mode 0 selector.
  rom[0x6FFD2U+0U]=9U;                    // B other-mode selector.
 
+ // The resolver owns a ROM copy; reload after modifying the fixture tables.
+ require(resolver.load_normalized_subcpu(rom,error));
+
  qs300::Swp00MegRuntimeSelectors power_on{};
  REQUIRE(resolver.resolve_power_on_defaults(0U,power_on,error));
  if (!(power_on.family_a==4U&&power_on.family_b==5U&&

@@ -23,9 +23,17 @@ The new `Swp00H8PartNotePageResolver` joins these already audited pieces:
 4. The selected page ID is returned unchanged and can be supplied as the
    literal PartState+0xC6 selector to `Swp00H8NoteRecordResolver`.
 
-The snapshot contains only runtime PartState data. This resolver does not
-invent a static MIDI channel-to-Factory-Voice mapping and does not synthesize
-PartState values from the factory bank.
+The snapshot contains only runtime PartState data. For the selected slot,
+the resolver also extracts the exact downstream fields: PartState +0x07,
++0x0C/+0x0D, +0x11..+0x14, +0xC2..+0xC5, +0xE3 and +0x10D. The helper
+`populate_note_record_input()` passes the selected page literally and copies
+the velocity sensitivity, PartState flag and per-key table pointer into the
+H8 note-record input. This closes the machine-level PartState-to-note-record
+input join without inventing a MIDI channel-to-Factory-Voice mapping.
+
+The four PartState effect scales remain a separate domain from Voice Common
+MEG parameter IDs 7/8. They are exposed as `effect_scales` and are not
+derived from Voice Common bytes.
 
 ## Confirmed control flow details
 
