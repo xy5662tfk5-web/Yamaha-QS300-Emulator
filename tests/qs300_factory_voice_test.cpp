@@ -60,7 +60,19 @@ int main() {
             common[0x0EU] = 48U;
             common[0x0FU] = 73U;
             common[0x10U] = 48U;
+            common[0x11U] = 96U;
             common[0x12U] = 6U;
+            common[0x14U] = 0x12U;
+            common[0x15U] = 0x34U;
+            common[0x16U] = 0x56U;
+            common[0x17U] = 0x78U;
+            common[0x18U] = 0x23U;
+            common[0x19U] = 0x45U;
+            common[0x1AU] = 0x34U;
+            common[0x1BU] = 0x56U;
+            common[0x1CU] = 0x45U;
+            common[0x1DU] = 0x67U;
+            common[0x1FU] = 0x5AU;
             common[0x13U] = 0U;
             common[0x20U] = 1U;
         }
@@ -166,7 +178,8 @@ int main() {
         voice->element_switch_mask != 0x07U || voice->elements.size() != 3U ||
         voice->voice_level != 91U || voice->velocity_sensitivity_depth != 80U ||
         voice->velocity_sensitivity_offset != 48U || voice->reverb_send != 73U ||
-        voice->chorus_send != 48U || voice->variation_type_msb != 6U ||
+        voice->chorus_send != 48U || voice->chorus_to_reverb != 96U ||
+        voice->variation_type_msb != 6U ||
         voice->variation_type_lsb != 0U || voice->play_mode != 1U)
         return EXIT_FAILURE;
 
@@ -270,6 +283,21 @@ int main() {
     qs300::FactoryVoiceNotePlan note_plan;
     if (!resolver.resolve(1U, 60U, 100U, note_plan, error) ||
         note_plan.voice_name != "CrystaLake" || note_plan.element_count != 3U ||
+        note_plan.reverb_send != 73U || note_plan.chorus_send != 48U ||
+        note_plan.chorus_to_reverb != 96U ||
+        note_plan.voice_common_meg_commands[0].common_offset != 0x0FU ||
+        note_plan.voice_common_meg_commands[0].raw_value != 73U ||
+        note_plan.voice_common_meg_commands[0].staging_address != 0x60034DU ||
+        note_plan.voice_common_meg_commands[1].raw_value != 48U ||
+        note_plan.voice_common_meg_commands[2].common_offset != 0x11U ||
+        note_plan.voice_common_meg_commands[2].raw_value != 96U ||
+        note_plan.voice_common_meg_commands[2].staging_address != 0x6002CCU ||
+        note_plan.voice_common_meg_commands[2].parameter_id != 4U ||
+        note_plan.voice_common_meg_commands[2].parameter_group != 3U ||
+        note_plan.voice_common_meg_commands[3].raw_value != 0x1234U ||
+        note_plan.voice_common_meg_commands[3].staging_address != 0x6002A4U ||
+        note_plan.voice_common_meg_commands[8].common_offset != 0x1FU ||
+        note_plan.voice_common_meg_commands[8].raw_value != 0x5AU ||
         note_plan.elements[0].element.number != 1U ||
         note_plan.elements[0].descriptor.wave_number != 215U ||
         note_plan.elements[0].descriptor.key_low != 32U ||

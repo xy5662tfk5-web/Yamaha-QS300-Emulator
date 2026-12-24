@@ -3,6 +3,7 @@
 #include "qs300/factory_voice_bank.hpp"
 #include "qs300/firmware_rom_set.hpp"
 #include "qs300/swp00_sample_stream.hpp"
+#include "qs300/swp00_h8_voice_common_meg.hpp"
 #include "qs300/swp00_wave_directory.hpp"
 
 #include <array>
@@ -49,8 +50,15 @@ struct FactoryVoiceNotePlan {
     std::uint8_t voice_level{};
     std::uint8_t reverb_send{};
     std::uint8_t chorus_send{};
+    std::uint8_t chorus_to_reverb{};
     std::uint8_t variation_type_msb{};
     std::uint8_t variation_type_lsb{};
+    // The nine H8 Voice Common MEG staging commands are preserved with the
+    // selected factory note plan. They are inputs to the later runtime
+    // dispatcher, not final DSP register values.
+    std::array<Swp00VoiceCommonMegCommand,
+               Swp00H8VoiceCommonMegCommandBuilder::kCommandCount>
+        voice_common_meg_commands{};
     std::array<FactoryVoiceElementPlan, 4> elements{};
     std::size_t element_count{};
 };

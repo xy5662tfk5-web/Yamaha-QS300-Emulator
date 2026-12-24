@@ -95,8 +95,14 @@ bool FactoryVoicePlaybackResolver::resolve(
     plan.voice_level = voice->voice_level;
     plan.reverb_send = voice->reverb_send;
     plan.chorus_send = voice->chorus_send;
+    plan.chorus_to_reverb = voice->chorus_to_reverb;
     plan.variation_type_msb = voice->variation_type_msb;
     plan.variation_type_lsb = voice->variation_type_lsb;
+    Swp00H8VoiceCommonMegCommandBuilder voice_common_builder;
+    if (!voice_common_builder.build(*voice,plan.voice_common_meg_commands,error)) {
+        plan={};
+        return false;
+    }
 
     for (const auto& element : voice->elements) {
         if (midi_note < element.note_low || midi_note > element.note_high ||
