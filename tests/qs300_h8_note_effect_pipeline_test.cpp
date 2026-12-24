@@ -5,15 +5,20 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdio>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <vector>
 
 namespace {
-void require(bool condition) {
-    if (!condition) std::exit(EXIT_FAILURE);
+void require_at(bool condition,int line) {
+    if(!condition) {
+        std::fprintf(stderr,"QS300 H8 note-effect integration test failed at line %d\\n",line);
+        std::exit(EXIT_FAILURE);
+    }
 }
+#define require(condition) require_at((condition),__LINE__)
 void copy(std::vector<std::uint8_t>& rom, std::size_t offset,
           const std::uint8_t* bytes, std::size_t size) {
     for (std::size_t i = 0; i < size; ++i) rom[offset + i] = bytes[i];
