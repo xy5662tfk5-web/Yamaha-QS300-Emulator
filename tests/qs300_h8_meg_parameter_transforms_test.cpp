@@ -3,52 +3,59 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <cstdio>
 #include <string>
 #include <vector>
 
 namespace {
-void require(bool condition) { if (!condition) std::exit(EXIT_FAILURE); }
+void require_at(bool condition, int line) {
+    if (!condition) {
+        std::fprintf(stderr, "H8 MEG parameter transform test failed at line %d\\n", line);
+        std::exit(EXIT_FAILURE);
+    }
+}
+#define REQUIRE(condition) require_at((condition), __LINE__)
 }
 
 int main() {
     using qs300::Swp00H8MegParameterTransforms;
-    require(Swp00H8MegParameterTransforms::unsigned_128_over_127(0U) == 0U);
-    require(Swp00H8MegParameterTransforms::unsigned_128_over_127(1U) == 1U);
-    require(Swp00H8MegParameterTransforms::unsigned_128_over_127(63U) == 63U);
-    require(Swp00H8MegParameterTransforms::unsigned_128_over_127(64U) == 64U);
-    require(Swp00H8MegParameterTransforms::unsigned_128_over_127(127U) == 128U);
-    require(Swp00H8MegParameterTransforms::unsigned_128_over_127(255U) == 257U);
+    REQUIRE(Swp00H8MegParameterTransforms::unsigned_128_over_127(0U) == 0U);
+    REQUIRE(Swp00H8MegParameterTransforms::unsigned_128_over_127(1U) == 1U);
+    REQUIRE(Swp00H8MegParameterTransforms::unsigned_128_over_127(63U) == 63U);
+    REQUIRE(Swp00H8MegParameterTransforms::unsigned_128_over_127(64U) == 64U);
+    REQUIRE(Swp00H8MegParameterTransforms::unsigned_128_over_127(127U) == 128U);
+    REQUIRE(Swp00H8MegParameterTransforms::unsigned_128_over_127(255U) == 257U);
 
-    require(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x00U) == 0U);
-    require(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x01U) == 4U);
-    require(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x7FU) == 0x0201U);
-    require(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x80U) == 516U);
-    require(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x81U) == 0x01FFU);
-    require(Swp00H8MegParameterTransforms::bipolar_512_over_127(0xFFU) == 4U);
+    REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x00U) == 0U);
+    REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x01U) == 4U);
+    REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x7FU) == 0x0201U);
+    REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x80U) == 516U);
+    REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x81U) == 0x01FFU);
+    REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0xFFU) == 4U);
 
-    require(Swp00H8MegParameterTransforms::centered_125_over_16(0U) == 524U);
-    require(Swp00H8MegParameterTransforms::centered_125_over_16(0x3FU) == 1016U);
-    require(Swp00H8MegParameterTransforms::centered_125_over_16(0x40U) == 0U);
-    require(Swp00H8MegParameterTransforms::centered_125_over_16(0x41U) == 7U);
-    require(Swp00H8MegParameterTransforms::centered_125_over_16(0x7FU) == 492U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_125_over_16(0U) == 524U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_125_over_16(0x3FU) == 1016U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_125_over_16(0x40U) == 0U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_125_over_16(0x41U) == 7U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_125_over_16(0x7FU) == 492U);
 
-    require(Swp00H8MegParameterTransforms::centered_94_over_16(0U) == 648U);
-    require(Swp00H8MegParameterTransforms::centered_94_over_16(0x3FU) == 1018U);
-    require(Swp00H8MegParameterTransforms::centered_94_over_16(0x40U) == 0U);
-    require(Swp00H8MegParameterTransforms::centered_94_over_16(0x7FU) == 370U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_94_over_16(0U) == 648U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_94_over_16(0x3FU) == 1018U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_94_over_16(0x40U) == 0U);
+    REQUIRE(Swp00H8MegParameterTransforms::centered_94_over_16(0x7FU) == 370U);
 
-    require(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(0U) == 0U);
-    require(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(1U) == 4U);
-    require(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(64U) == 282U);
-    require(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(127U) == 559U);
-    require(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(0xFFFFU) ==
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(0U) == 0U);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(1U) == 4U);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(64U) == 282U);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(127U) == 559U);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(0xFFFFU) ==
             (static_cast<std::uint32_t>(0xFFFFU) * 0x468FU) / 4096U);
 
-    require(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(0U) == 0);
-    require(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(1U) == 0);
-    require(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(3U) == 1);
-    require(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(5U) == 2);
-    require(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(0xFFFFU) ==
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(0U) == 0);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(1U) == 0);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(3U) == 1);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(5U) == 2);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x70e5_high_word(0xFFFFU) ==
             (static_cast<std::uint32_t>(0xFFFFU) * 0x70E5U >> 16U) >= 0x8000U
                 ? static_cast<std::int32_t>((static_cast<std::uint32_t>(0xFFFFU) * 0x70E5U >> 16U) - 0x10000U)
                 : static_cast<std::int32_t>(static_cast<std::uint32_t>(0xFFFFU) * 0x70E5U >> 16U));
@@ -61,23 +68,23 @@ int main() {
     Swp00H8MegParameterTransforms transforms;
     std::string error;
     std::int16_t scaled = 0;
-    require(!transforms.ready());
-    require(!transforms.scale_family_a(0U, 100U, scaled, error));
-    require(transforms.load_normalized_subcpu(rom, error));
-    require(transforms.ready());
-    require(transforms.scale_family_a(2U, 128U, scaled, error) && scaled == 6);
-    require(transforms.scale_family_b(4U, 128U, scaled, error) && scaled == 72);
-    require(transforms.scale_family_c(1U, 3U, 128U, scaled, error) && scaled == 180);
-    require(transforms.scale_family_a(12U, 5000U, scaled, error) && scaled == -9);
-    require(!transforms.scale_family_a(13U, 1U, scaled, error) && !error.empty());
-    require(!transforms.scale_family_b(15U, 1U, scaled, error) && !error.empty());
-    require(!transforms.scale_family_c(3U, 0U, 1U, scaled, error) && !error.empty());
-    require(!transforms.scale_family_c(2U, 23U, 1U, scaled, error) && !error.empty());
+    REQUIRE(!transforms.ready());
+    REQUIRE(!transforms.scale_family_a(0U, 100U, scaled, error));
+    REQUIRE(transforms.load_normalized_subcpu(rom, error));
+    REQUIRE(transforms.ready());
+    REQUIRE(transforms.scale_family_a(2U, 128U, scaled, error) && scaled == 6);
+    REQUIRE(transforms.scale_family_b(4U, 128U, scaled, error) && scaled == 72);
+    REQUIRE(transforms.scale_family_c(1U, 3U, 128U, scaled, error) && scaled == 180);
+    REQUIRE(transforms.scale_family_a(12U, 5000U, scaled, error) && scaled == -9);
+    REQUIRE(!transforms.scale_family_a(13U, 1U, scaled, error) && !error.empty());
+    REQUIRE(!transforms.scale_family_b(15U, 1U, scaled, error) && !error.empty());
+    REQUIRE(!transforms.scale_family_c(3U, 0U, 1U, scaled, error) && !error.empty());
+    REQUIRE(!transforms.scale_family_c(2U, 23U, 1U, scaled, error) && !error.empty());
 
     auto malformed = rom;
     malformed.resize(0x7FFFFU);
     Swp00H8MegParameterTransforms rejected;
-    require(!rejected.load_normalized_subcpu(malformed, error));
-    require(!rejected.ready() && !error.empty());
+    REQUIRE(!rejected.load_normalized_subcpu(malformed, error));
+    REQUIRE(!rejected.ready() && !error.empty());
     return EXIT_SUCCESS;
 }
