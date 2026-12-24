@@ -73,6 +73,7 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         !range_ok(rom.size(), kParameter3RegisterIndexAddresses[0], 1U) ||
         !range_ok(rom.size(), kParameter3RegisterIndexAddresses[1], 1U) ||
         !range_ok(rom.size(), kParameter4OffsetIndexAddress,kParameter4OffsetIndexCount) ||
+        !range_ok(rom.size(), kParameter4AuxConstantIndexAddress,1U) ||
         !range_ok(rom.size(), kParameter10RegisterIndexAddress,kParameter10RegisterIndexCount) ||
         !range_ok(rom.size(), kEqLowSourceTableAddress,kEqRegisterCount) ||
         !range_ok(rom.size(), kEqLowDestinationTableAddress,kEqRegisterCount) ||
@@ -133,6 +134,12 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
             return false;
         }
         m_parameter4_offset_indices[i] = index;
+    }
+    m_parameter4_aux_constant_index = rom[kParameter4AuxConstantIndexAddress];
+    if (m_parameter4_aux_constant_index >= 0xC0U) {
+        clear();
+        error = "QS300 H8 parameter-4 auxiliary constant index is outside the constant bank";
+        return false;
     }
     for (std::size_t i = 0; i < m_parameter10_register_indices.size(); ++i) {
         if (!read_constant_index(kParameter10RegisterIndexAddress + i,
@@ -200,6 +207,7 @@ void Swp00H8MegParameterTransforms::clear() noexcept {
     m_parameter3_register_indices.fill(0U);
     m_parameter4_offset_indices.fill(0U);
     m_parameter10_register_indices.fill(0U);
+    m_parameter4_aux_constant_index = 0U;
     m_eq_low_band = {};
     m_eq_high_band = {};
 }
@@ -454,6 +462,62 @@ bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter2_values(
     const auto converted = centered_94_over_16(staged_word);
     values[0] = {m_parameter3_register_indices[1], converted};
     values[1] = {m_parameter3_register_indices[0], converted};
+    return true;
+}
+
+bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter3_values(
+    std::uint16_t staged_word, std::uint16_t first_base,
+    std::uint16_t second_base, std::uint16_t state_6002c0,
+    std::uint16_t state_600056,
+    std::array<Swp00H8MegOffsetValue,kFamilyC22DfeParameter3OffsetCount>& offsets,
+    Swp00H8MegConstantValue& auxiliary_constant,
+    std::string& error) const noexcept {
+    offsets = {};
+    auxiliary_constant = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (static_cast<std::size_t>(staged_word) >= m_phase_difference.size()) {
+        error = "QS300 H8 Family-C sub-ID 3 phase LUT index exceeds 127";
+        return false;
+    }
+
+    // 0x22F46 indexes the 16-bit phase LUT using the staged word, then calls
+    // 0x1BD76: unsigned multiply by 0x468F followed by 12 arithmetic shifts.
+    const auto phase = m_phase_difference[staged_word];
+    const auto scaled = static_cast<std::uint16_t>(
+        multiply_0x468f_shift_12(phase));
+
+    const auto add = [](std::uint16_t base, std::uint16_t delta) noexcept {
+        return static_cast<std::uint16_t>(
+            static_cast<std::uint32_t>(base) + static_cast<std::uint32_t>(delta));
+    };
+
+    // First offset base comes from index 0x7308B. H8 writes +1, +2,
+    // +0x41 and +0x42 to the following four ROM-listed offset indexes.
+    offsets[0] = {m_parameter4_offset_indices[1], add(first_base, add(scaled, 1U))};
+    offsets[1] = {m_parameter4_offset_indices[2], add(first_base, add(scaled, 2U))};
+    offsets[2] = {m_parameter4_offset_indices[3], add(first_base, add(scaled, 0x41U))};
+    offsets[3] = {m_parameter4_offset_indices[4], add(first_base, add(scaled, 0x42U))};
+
+    // The second base index is 0x73090. A runtime flag selects the value
+    // written there; the following four offsets are based on its old shadow.
+    const auto special_offset = state_6002c0 == 1U
+        ? static_cast<std::uint16_t>(
+              ((static_cast<std::uint16_t>(0xFFFFU - state_600056)) >> 1U) + 1U)
+        : static_cast<std::uint16_t>(0U);
+    offsets[4] = {m_parameter4_offset_indices[5], special_offset};
+    offsets[5] = {m_parameter4_offset_indices[6], add(second_base, add(scaled, 1U))};
+    offsets[6] = {m_parameter4_offset_indices[7], add(second_base, add(scaled, 2U))};
+    offsets[7] = {m_parameter4_offset_indices[8], add(second_base, add(scaled, 0x41U))};
+    offsets[8] = {m_parameter4_offset_indices[9], add(second_base, add(scaled, 0x42U))};
+
+    // 0x23176/0x231BA writes zero to this constant when 0x6002C0==1,
+    // otherwise it stages 0x0200.
+    auxiliary_constant.constant_index = m_parameter4_aux_constant_index;
+    auxiliary_constant.value = state_6002c0 == 1U ? 0U : 0x0200U;
     return true;
 }
 
