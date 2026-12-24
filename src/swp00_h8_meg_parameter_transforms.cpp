@@ -413,6 +413,50 @@ bool Swp00H8MegParameterTransforms::parameter10_wet_dry_register_indices(
 }
 
 
+bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter1_values(
+    std::uint16_t staged_word,
+    std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter1WriteCount>& values,
+    std::string& error) const noexcept {
+    values = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+
+    // 0x22EBC reads the low byte of 0x6002A6 and executes SHLL.B once.
+    // The result is an 8-bit quantity, so the shift wraps before 0x1F5FE.
+    const auto doubled = static_cast<std::uint8_t>(
+        static_cast<std::uint8_t>(staged_word & 0x00FFU) << 1U);
+    const auto converted = static_cast<std::uint16_t>(
+        (static_cast<std::uint32_t>(doubled) * 0x80U) / 0x7FU);
+
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        values[i].constant_index = m_parameter2_register_indices[i];
+        values[i].value = converted;
+    }
+    return true;
+}
+
+bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter2_values(
+    std::uint16_t staged_word,
+    std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter2WriteCount>& values,
+    std::string& error) const noexcept {
+    values = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+
+    // 0x22F04 calls 0x1BD3A. The writer's table starts at 0x73056,
+    // which is the reverse of the audit getter's read-site order 0x73057/56.
+    const auto converted = centered_94_over_16(staged_word);
+    values[0] = {m_parameter3_register_indices[1], converted};
+    values[1] = {m_parameter3_register_indices[0], converted};
+    return true;
+}
+
 bool Swp00H8MegParameterTransforms::eq_register_map(
     bool high_band, Swp00H8MegEqRegisterMap& map,
     std::string& error) const noexcept {
