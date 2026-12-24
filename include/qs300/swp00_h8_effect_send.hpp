@@ -2,6 +2,7 @@
 
 #include "qs300/firmware_rom_set.hpp"
 #include "qs300/swp00_h8_note_record_resolver.hpp"
+#include "qs300/swp00_h8_part_effect_state.hpp"
 
 #include <array>
 #include <cstdint>
@@ -24,10 +25,12 @@ struct Swp00H8EffectSendInput {
     std::uint8_t variation_correction_index{};   // ER3 + 0x41
     std::uint8_t object_mode{};                  // ER6 + 0xE3
     std::uint8_t global_mode_selector{};         // RAM 0x611C43
+    std::uint8_t part_state_mode_tag{};           // PartState +0x10D
     std::uint8_t global_send_mode{};              // RAM 0x611C42
     bool state_600372_is_zero{};
     bool state_600373_is_zero{};
-    bool force_dry_mute{};                       // earlier branch writes 0xFF to 0x611FB6
+    bool force_dry_mute{};                       // H8 branch writes 0xFF to 0x611FB6
+    bool force_dry_open{};                       // H8 branch writes 0x00 to 0x611FB6
 };
 
 struct Swp00H8EffectSendOutput {
@@ -39,6 +42,43 @@ struct Swp00H8EffectSendOutput {
     std::uint8_t chorus_curve_index{};
     std::uint8_t variation_curve_index{};
     std::uint8_t variation_correction{};
+};
+
+
+enum class Swp00H8DryAttenuationPath : std::uint8_t {
+    RomCurve,
+    ForceOpen,
+    ForceMute
+};
+
+struct Swp00H8EffectSendBranchContext {
+    Swp00H8PartEffectScales part_state{};
+    std::uint8_t global_send_mode{};            // RAM 0x611C42
+    std::uint8_t global_mode_selector{};        // RAM 0x611C43
+    std::uint8_t global_mode{};                 // RAM 0x60FDC0
+    std::uint8_t part_flag_7{};                 // PartState +0x07
+    std::uint8_t variation_correction_index{};  // ER3 +0x41
+    bool expanded_object_active{};              // ER3 +0x4A != 0
+    bool state_600372_is_zero{};
+    bool state_600373_is_zero{};
+};
+
+struct Swp00H8EffectSendBranchResult {
+    bool should_calculate_effect_sends{};
+    bool requires_effect_record{};
+    Swp00H8DryAttenuationPath dry_path{Swp00H8DryAttenuationPath::RomCurve};
+    Swp00H8EffectSendInput calculator_input{};
+    std::uint8_t selected_record_variation_send{};
+};
+
+class Swp00H8EffectSendBranchResolver final {
+public:
+    // Mirrors H8 0x12728..0x12904 before the fixed-point lookups.
+    // Secondary 0x6115B6 RAM/per-key payloads are rejected until decoded.
+    bool resolve(const Swp00H8EffectSendBranchContext& context,
+                 const Swp00H8NoteRecordResult* selected_record,
+                 Swp00H8EffectSendBranchResult& result,
+                 std::string& error) const;
 };
 
 class Swp00H8EffectSendCalculator final {

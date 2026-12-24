@@ -26,8 +26,8 @@ non-monotonic 128-byte LUT at `0x2F1C3`.
 Chorus correction is added with saturation when `0x600373==0`. Variation
 correction is added only when `0x611C42!=0`, `ER6+0xE3!=1`, and
 `0x600372==0`. Variation sample-record scaling is used only when
-`0x611C42==0` and `ER6+0xE3!=0x611C43`; otherwise `ER6+0x14` is the lookup
-index directly.
+`0x611C42==0` and PartState `+0x10D!=0x611C43`; the comparison is not
+against PartState `+0xE3`. Otherwise `ER6+0x14` is the lookup index directly.
 
 ## Boundary
 
@@ -96,3 +96,24 @@ The existing `Swp00H8EffectSendInput` intentionally accepts the *effective*
 R5/R4/E5 values after those branches. The PartState model therefore exposes
 raw scales and setter actions, but does not substitute them blindly into the
 note-on calculator. The upstream branch resolver remains a separate task.
+
+
+## Exact upstream branch resolver
+
+The preamble at H8 `0x12728..0x128DA` now has a separate C++ branch model:
+
+| Condition | Dry | R5 Reverb | R4 Chorus | E5 Variation | Wet block |
+|---|---|---:|---:|---:|---|
+| PartState +E3=1, ER3+4A=0 | `0xFF` | 0 | 0 | `0x7F` | skipped |
+| PartState +E3=1, ER3+4A!=0 | 0 | PartState +13 | PartState +12 | 0 | runs |
+| +E3!=1, 611C42!=0 | dry LUT +11 | PartState +13 | PartState +12 | PartState +14 | when ER3+4A!=0 |
+| +E3!=1, 611C42=0, +10D!=611C43 | 0 | PartState +13 | PartState +12 | 0 | when ER3+4A!=0 |
+| matching tag, ER3+4A=0 | `0xFF` | 0 | 0 | `0x7F` | skipped |
+| matching tag, active object, selected record +7=0 | dry LUT +11 | PartState +13 | PartState +12 | 0 | runs |
+| matching tag, active object, selected record +7!=0 | `0xFF` | 0 | 0 | `0x7F` | runs |
+
+H8 selects ER1 from primary `0x6115CA` only when `0x60FDC0==1` and
+PartState `+0x07==1`; otherwise it uses secondary `0x6115B6`. The branch
+resolver consumes the note-record resolver's selected-pointer result. The
+secondary RAM/per-key payload is not yet decoded; this path returns an explicit
+error rather than substituting primary-record bytes.
