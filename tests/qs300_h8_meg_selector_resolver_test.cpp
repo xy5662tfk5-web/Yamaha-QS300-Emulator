@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstdio>
+#include <cstdio>
 #include <string>
 #include <vector>
 
@@ -68,9 +69,17 @@ int main(){
 
  qs300::Swp00MegRuntimeSelectors power_on{};
  REQUIRE(resolver.resolve_power_on_defaults(0U,power_on,error));
- REQUIRE(power_on.family_a==4U&&power_on.family_b==5U&&
-         power_on.family_c==1U&&power_on.family_c_mode==0U&&
-         power_on.meg_control_600042==0U);
+ if (!(power_on.family_a==4U&&power_on.family_b==5U&&
+       power_on.family_c==1U&&power_on.family_c_mode==0U&&
+       power_on.meg_control_600042==0U)) {
+     std::fprintf(stderr, "power-on mode0 A=%u B=%u C=%u Cmode=%u control=%u\\n",
+         static_cast<unsigned>(power_on.family_a),
+         static_cast<unsigned>(power_on.family_b),
+         static_cast<unsigned>(power_on.family_c),
+         static_cast<unsigned>(power_on.family_c_mode),
+         static_cast<unsigned>(power_on.meg_control_600042));
+     std::exit(EXIT_FAILURE);
+ }
  REQUIRE(resolver.resolve_power_on_defaults(1U,power_on,error));
  REQUIRE(power_on.family_a==4U&&power_on.family_b==9U&&
          power_on.family_c==1U&&power_on.family_c_mode==0U&&
