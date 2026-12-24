@@ -1,0 +1,54 @@
+#pragma once
+
+#include "qs300/swp00_h8_effect_send.hpp"
+#include "qs300/swp00_h8_note_record_resolver.hpp"
+#include "qs300/swp00_h8_part_note_page_resolver.hpp"
+
+#include <cstdint>
+#include <string>
+
+namespace qs300 {
+
+// Runtime values not stored in the 0x120-byte PartState record. They are
+// passed by the active H8 event/object context and remain explicit inputs.
+struct Swp00H8NoteEffectPipelineInput {
+    std::uint8_t midi_status{};
+    std::uint8_t routing_tag{};
+    std::uint8_t global_mode{};              // RAM 0x60FDC0
+    std::uint8_t normalized_midi_key{};      // RAM 0x611564
+    std::uint8_t velocity{};                 // RAM 0x611565 before PartState adjustment
+    std::uint8_t alternate_key{};             // RAM 0x611562
+    std::uint8_t global_send_mode{};          // RAM 0x611C42
+    std::uint8_t global_mode_selector{};      // RAM 0x611C43
+    std::uint8_t variation_correction_index{};// ER3+0x41
+    bool expanded_object_active{};            // ER3+0x4A != 0
+    bool state_600372_is_zero{};
+    bool state_600373_is_zero{};
+};
+
+struct Swp00H8NoteEffectPipelineResult {
+    Swp00H8PartNotePageResult part{};
+    Swp00H8NoteRecordResult note_record{};
+    Swp00H8EffectSendBranchResult branches{};
+    Swp00H8EffectSendOutput attenuation{};
+    bool note_record_found{};
+    bool attenuation_values_valid{};
+};
+
+// Joins the independently audited H8 MIDI/PartState/page/record/effect stages.
+// The pipeline consumes a runtime PartState snapshot; it never fabricates one
+// from a factory Voice. Secondary per-key effect records remain an explicit
+// error until their RAM payload layout is decoded.
+class Swp00H8NoteEffectPipeline final {
+public:
+    bool resolve(const Swp00PartStateSlotMap& slot_map,
+                 const Swp00MapPageSelectorTables& page_tables,
+                 const Swp00H8PartStateSnapshot& part_state_snapshot,
+                 const Swp00NoteRecordMap& note_map,
+                 const Swp00H8EffectSendCalculator& send_calculator,
+                 const Swp00H8NoteEffectPipelineInput& input,
+                 Swp00H8NoteEffectPipelineResult& result,
+                 std::string& error) const;
+};
+
+} // namespace qs300

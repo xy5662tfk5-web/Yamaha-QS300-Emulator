@@ -1,0 +1,233 @@
+#include "qs300/swp00_h8_note_effect_pipeline.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+namespace {
+void require(bool condition) {
+    if (!condition) std::exit(EXIT_FAILURE);
+}
+void copy(std::vector<std::uint8_t>& rom, std::size_t offset,
+          const std::uint8_t* bytes, std::size_t size) {
+    for (std::size_t i = 0; i < size; ++i) rom[offset + i] = bytes[i];
+}
+void put_be16(std::vector<std::uint8_t>& rom, std::size_t offset,
+              std::uint16_t value) {
+    rom[offset] = static_cast<std::uint8_t>(value >> 8U);
+    rom[offset + 1U] = static_cast<std::uint8_t>(value & 0xFFU);
+}
+}
+
+int main() {
+    std::vector<std::uint8_t> rom(0x80000U, 0U);
+
+    // H8 MIDI status/trailer -> PartState slot.
+    const std::uint8_t forward_code[] = {
+        0x6A,0x2C,0x00,0x61,0x11,0x32,0x6A,0xAC,0x00,0x61,0x1F,0x03,
+        0x0C,0x86,0xE6,0x0F,0xAC,0x02,0x46,0x06,0x86,0x10,0x58,0x00,
+        0x00,0x10,0xAC,0x04,0x46,0x06,0x86,0x10,0x58,0x00,0x00,0x06,
+        0xAC,0x03,0x46,0x02,0xF6,0x1F,0x0C,0x6C,0x17,0x54,0x17,0x74,
+        0x78,0x40,0x6A,0x2C,0x00,0x03,0x8C,0x88,0x6A,0xAC,0x00,0x61,
+        0x15,0x61,0x17,0x54,0x79,0x0C,0x01,0x20,0x52,0xC4,0x7A,0x14,
+        0x00,0x60,0xC5,0xAE,0x01,0x00,0x6B,0xA4,0x00,0x61,0x15,0x58,
+        0x6E,0xC6,0x01,0x0D
+    };
+    const std::uint8_t reverse_code[] = {
+        0x5E,0x02,0xA3,0xEC,0x7A,0x06,0x00,0x60,0xC5,0xAE,0x19,0xDD,
+        0x0D,0xD4,0x17,0xF4,0x78,0x40,0x6A,0x2C,0x00,0x03,0x8C,0xA8,
+        0x6E,0xEC,0x01,0x0D,0x18,0xCC
+    };
+    const std::uint8_t queue_status[] =
+        {0x17,0x74,0x78,0x40,0x6A,0x28,0x00,0x61,0x11,0x32};
+    const std::uint8_t queue_data1[] =
+        {0x78,0x40,0x6A,0x20,0x00,0x61,0x11,0x32};
+    const std::uint8_t queue_data2[] =
+        {0x78,0x40,0x6A,0x29,0x00,0x61,0x11,0x32};
+    const std::uint8_t queue_tag[] =
+        {0x78,0x40,0x6A,0x2C,0x00,0x61,0x11,0x32};
+    const std::uint8_t extract[] = {0x0C,0x86,0xE6,0x0F};
+    copy(rom,0x24A0,forward_code,sizeof(forward_code));
+    copy(rom,0x10260,reverse_code,sizeof(reverse_code));
+    copy(rom,0x241A,queue_status,sizeof(queue_status));
+    copy(rom,0x2448,queue_data1,sizeof(queue_data1));
+    copy(rom,0x2482,queue_data2,sizeof(queue_data2));
+    copy(rom,0x249E,queue_tag,sizeof(queue_tag));
+    copy(rom,0x24AC,extract,sizeof(extract));
+    for (std::size_t i=0; i<32U; ++i) {
+        rom[0x38C88U+i] = static_cast<std::uint8_t>(i);
+        rom[0x38CA8U+i] = static_cast<std::uint8_t>(i);
+    }
+
+    // H8 page selector and its three table branches.
+    const std::uint8_t entry_code[] =
+        {0x5E,0x02,0xA3,0xEC,0x0D,0x05,0x0C,0x5B};
+    const std::uint8_t input_structure_code[] =
+        {0x0C,0x8A,0x01,0x00,0x6B,0x26,0x00,0x61,0x15,0x58};
+    const std::uint8_t caller_input_code[] =
+        {0x0C,0xA0,0x6E,0x68,0x00,0x03,0x5C,0x00,0xF9,0x84};
+    const std::uint8_t mode_dispatch_code[] = {
+        0xAB,0x00,0x47,0x8E,0xAB,0x01,0x47,0x9A,
+        0xAB,0x02,0x47,0x86,0x40,0xE2
+    };
+    const std::uint8_t mode_one_flag1_code[] =
+        {0x6E,0x6B,0x00,0x01,0xAB,0x7F,0x46,0x18};
+    const std::uint8_t mode_one_flag2_code[] =
+        {0x6E,0x6B,0x00,0x02,0x46,0x18};
+    const std::uint8_t page_base_store_code[] =
+        {0x01,0x00,0x6B,0xA3,0x00,0x61,0x16,0x5C};
+    const std::uint8_t page_base_code[] = {
+        0x79,0x0B,0x00,0x80,0x52,0xB3,0x17,0xF3,
+        0x10,0x33,0x7A,0x13,0x00,0x03,0xE0,0x48
+    };
+    const std::uint8_t class_code[] =
+        {0x78,0x30,0x6A,0x2A,0x00,0x03,0x9A,0x02};
+    const std::uint8_t selector_a_code[] =
+        {0x78,0x30,0x6A,0x2A,0x00,0x03,0x9A,0x82};
+    const std::uint8_t selector_b_code[] =
+        {0x78,0x30,0x6A,0x2A,0x00,0x03,0x9B,0x02};
+    const std::uint8_t selector_b_default[] =
+        {0x6A,0x2B,0x00,0x03,0x9B,0x81};
+    copy(rom,0x6916,entry_code,sizeof(entry_code));
+    copy(rom,0x6E2A,input_structure_code,sizeof(input_structure_code));
+    copy(rom,0x6F88,caller_input_code,sizeof(caller_input_code));
+    copy(rom,0x69A4,mode_dispatch_code,sizeof(mode_dispatch_code));
+    copy(rom,0x6946,mode_one_flag1_code,sizeof(mode_one_flag1_code));
+    copy(rom,0x6966,mode_one_flag2_code,sizeof(mode_one_flag2_code));
+    copy(rom,0x69C8,page_base_store_code,sizeof(page_base_store_code));
+    copy(rom,0x69B8,page_base_code,sizeof(page_base_code));
+    copy(rom,0x693C,class_code,sizeof(class_code));
+    copy(rom,0x6954,selector_a_code,sizeof(selector_a_code));
+    copy(rom,0x6972,selector_b_code,sizeof(selector_b_code));
+    copy(rom,0x6984,selector_b_default,sizeof(selector_b_default));
+    for (std::size_t i=0; i<128U; ++i) {
+        rom[0x39A02U+i] = 0U;
+        rom[0x39A82U+i] = 10U;
+        rom[0x39B02U+i] = 20U;
+    }
+    rom[0x39A02U+1U] = 4U;
+    rom[0x39A82U+1U] = 21U;
+    rom[0x39B02U+1U] = 19U;
+
+    // H8 note-record maps: a complete, aligned 23-page synthetic table.
+    for (std::size_t page=0; page<qs300::Swp00NoteRecordMap::kPageCount; ++page) {
+        for (std::size_t key=0; key<qs300::Swp00NoteRecordMap::kEntriesPerPage; ++key) {
+            const auto record=(page*qs300::Swp00NoteRecordMap::kEntriesPerPage+key)%
+                qs300::Swp00NoteRecordMap::kRecordCount;
+            put_be16(rom,qs300::Swp00NoteRecordMap::kMapBase+
+                page*qs300::Swp00NoteRecordMap::kPageBytes+key*2U,
+                static_cast<std::uint16_t>(record*qs300::Swp00NoteRecordMap::kRecordSize));
+        }
+    }
+    constexpr std::size_t record_index=123U;
+    const auto record_offset=static_cast<std::uint16_t>(
+        record_index*qs300::Swp00NoteRecordMap::kRecordSize);
+    put_be16(rom,qs300::Swp00NoteRecordMap::kMapBase+
+        4U*qs300::Swp00NoteRecordMap::kPageBytes+60U*2U,record_offset);
+    const auto record_address=qs300::Swp00NoteRecordMap::kRecordBase+record_offset;
+    rom[record_address+5U]=40U;
+    rom[record_address+6U]=50U;
+    rom[record_address+7U]=0U;
+    rom[record_address+0x10U]=0U;
+    rom[record_address+0x11U]=7U;
+
+    // Verified dry/wet/correction LUT regions used by the exact H8 calculator.
+    for (std::size_t i=0; i<128U; ++i) {
+        const auto attenuation=static_cast<std::uint8_t>(255U-(i*255U)/127U);
+        rom[0x2E582U+i]=attenuation;
+        rom[0x2E602U+i]=attenuation;
+        rom[0x2F1C3U+i]=static_cast<std::uint8_t>((i*3U)&0x1FU);
+    }
+
+    qs300::Swp00PartStateSlotMap slot_map;
+    qs300::Swp00MapPageSelectorTables page_tables;
+    qs300::Swp00NoteRecordMap note_map;
+    qs300::Swp00H8PartStateSnapshot part_snapshot{};
+    qs300::Swp00H8EffectSendCalculator send_calculator;
+    std::string error;
+    require(slot_map.load_normalized_subcpu(rom,error));
+    require(page_tables.load_normalized_subcpu(rom,error));
+    require(note_map.load_normalized_subcpu(rom,error));
+    require(send_calculator.load_normalized_subcpu(rom,error));
+
+    // Route MIDI channel 8 + trailer 02 -> normalized index 24 -> PartState slot 24.
+    auto& part=part_snapshot.records[24U];
+    part[1U]=0U;
+    part[2U]=1U;
+    part[3U]=1U;
+    part[7U]=1U;
+    part[0x0CU]=127U;
+    part[0x0DU]=64U;
+    part[0x11U]=10U;
+    part[0x12U]=62U;
+    part[0x13U]=71U;
+    part[0x14U]=89U;
+    part[0xC2U]=0x12U;
+    part[0xC3U]=0x34U;
+    part[0xC4U]=0x56U;
+    part[0xC5U]=0x78U;
+    part[0xE3U]=0U;
+    part[0x10DU]=3U;
+    part_snapshot.ready=true;
+
+    qs300::Swp00H8NoteEffectPipeline pipeline;
+    qs300::Swp00H8NoteEffectPipelineInput input{};
+    input.midi_status=0xB8U;
+    input.routing_tag=0x02U;
+    input.global_mode=0U;
+    input.normalized_midi_key=60U;
+    input.velocity=100U;
+    input.alternate_key=60U;
+    input.global_send_mode=0U;
+    input.global_mode_selector=3U;
+    input.variation_correction_index=7U;
+    input.expanded_object_active=true;
+    input.state_600372_is_zero=false;
+    input.state_600373_is_zero=false;
+
+    qs300::Swp00H8NoteEffectPipelineResult result{};
+    require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
+                             send_calculator,input,result,error));
+    require(result.note_record_found && result.attenuation_values_valid);
+    require(result.part.part_state.slot_index==24U);
+    require(result.part.page.selector==4U);
+    require(result.part.effect_scales.reverb_scale==71U);
+    require(result.part.effect_scales.chorus_scale==62U);
+    require(result.note_record.record_reverb_send==40U);
+    require(result.note_record.record_chorus_send==50U);
+    require(result.note_record.record_variation_send==0U);
+    require(result.branches.should_calculate_effect_sends);
+    require(result.branches.dry_path==qs300::Swp00H8DryAttenuationPath::RomCurve);
+    require(result.attenuation.reverb_curve_index==static_cast<std::uint8_t>(
+        (static_cast<std::uint16_t>(40U*71U*2U))>>8U));
+    require(result.attenuation.chorus_curve_index==static_cast<std::uint8_t>(
+        (static_cast<std::uint16_t>(50U*62U*2U))>>8U));
+    require(result.attenuation.variation_curve_index==0U);
+
+    // For a secondary per-key 0x6115B6 record, do not silently read the ROM record.
+    part[7U]=0U;
+    require(!pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
+                              send_calculator,input,result,error));
+    require(!error.empty());
+
+    // With no expanded object, H8 skips the wet-send calculations.
+    part[7U]=1U;
+    input.expanded_object_active=false;
+    require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
+                             send_calculator,input,result,error));
+    require(result.note_record_found && !result.attenuation_values_valid);
+    require(!result.branches.should_calculate_effect_sends);
+
+    // A 0xFFFF page/key sentinel exits before the effect branch.
+    put_be16(rom,qs300::Swp00NoteRecordMap::kMapBase+
+        4U*qs300::Swp00NoteRecordMap::kPageBytes+60U*2U,0xFFFFU);
+    qs300::Swp00NoteRecordMap no_record_map;
+    require(no_record_map.load_normalized_subcpu(rom,error));
+    input.expanded_object_active=true;
+    require(pipeline.resolve(slot_map,page_tables,part_snapshot,no_record_map,
+                             send_calculator,input,result,error));
+    require(!result.note_record_found && !result.attenuation_values_valid);
+    return EXIT_SUCCESS;
+}
