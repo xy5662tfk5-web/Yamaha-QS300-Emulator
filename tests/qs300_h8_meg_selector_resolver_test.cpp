@@ -48,8 +48,7 @@ int main(){
  require(resolver.resolve(input,out,error)&&out.family_c==8U&&out.family_c_mode==1U);
  auto bad=rom;bad[0x70090U+10U+8U]=23U;
  qs300::Swp00H8MegSelectorResolver rejected;
- require(rejected.load_normalized_subcpu(bad,error));
- input.family_c_type=0x41U;input.family_c_index=8U;
- require(!rejected.resolve(input,out,error)&&!error.empty());
+ require(!rejected.load_normalized_subcpu(bad,error));
+ require(!rejected.ready()&&!error.empty());
  return EXIT_SUCCESS;
 }
