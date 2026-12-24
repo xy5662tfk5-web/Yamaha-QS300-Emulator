@@ -298,6 +298,11 @@ int main() {
                              send_calculator,input,result,error));
     require(!result.note_record_found && !result.attenuation_values_valid);
 
+    // Restore the valid page/key entry after the 0xFFFF sentinel test. The
+    // unified runtime below loads this same ROM image and must resolve a note.
+    put_be16(rom,qs300::Swp00NoteRecordMap::kMapBase+
+        4U*qs300::Swp00NoteRecordMap::kPageBytes+60U*2U,record_offset);
+
     // The unified runtime loads every ROM-backed component, imports a 32-slot
     // PartState image, calculates a note, receives a Reverb parameter command
     // for MIDI channel 8 / route tag 02, and recalculates the same note.
