@@ -553,6 +553,65 @@ bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter3_values(
     return true;
 }
 
+bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter9_secondary_values(
+    std::uint8_t staged_index, std::uint16_t state_6002c0,
+    std::uint16_t state_6002d6, std::uint8_t family_c_mode,
+    std::uint8_t family_c_selector,
+    std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter9SecondaryWriteCount>& values,
+    std::size_t& value_count,
+    std::string& error) const noexcept {
+    values = {};
+    value_count = 0U;
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (static_cast<std::size_t>(staged_index) >= m_wet_dry.size()) {
+        error = "QS300 H8 Family-C sub-ID 9 wet/dry LUT index exceeds 128";
+        return false;
+    }
+    if (family_c_mode > 2U || family_c_selector >= 23U) {
+        error = "QS300 H8 Family-C sub-ID 9 coefficient selector is outside the audited table";
+        return false;
+    }
+
+    // 0x256FC/0x2570C: if both runtime words are zero, arithmetic-shift
+    // the selected 0x6EEFA LUT word right once before 0x1BE2A.
+    auto wet_value = m_wet_dry[staged_index];
+    if (state_6002d6 == 0U && state_6002c0 == 0U) {
+        const auto signed_value = signed_word(wet_value);
+        wet_value = static_cast<std::uint16_t>(
+            signed_value >= 0 ? signed_value / 2
+                              : -(((-signed_value) + 1) / 2));
+    }
+
+    std::int16_t converted = 0;
+    if (!scale_family_c(family_c_mode, family_c_selector, wet_value,
+                        converted, error)) {
+        values = {};
+        return false;
+    }
+
+    // ROM map 0x730A4..0x730A9: the second converted value always fills
+    // entries +1 and +4.
+    values[0] = {m_parameter10_register_indices[1],
+                 static_cast<std::uint16_t>(converted)};
+    values[1] = {m_parameter10_register_indices[4],
+                 static_cast<std::uint16_t>(converted)};
+    value_count = 2U;
+
+    // H8 0x25766 skips +2/+5 for selectors <=4 and selector 0x14.
+    if (family_c_selector > 4U && family_c_selector != 0x14U) {
+        values[2] = {m_parameter10_register_indices[2],
+                     static_cast<std::uint16_t>(converted)};
+        values[3] = {m_parameter10_register_indices[5],
+                     static_cast<std::uint16_t>(converted)};
+        value_count = 4U;
+    }
+    return true;
+}
+
 bool Swp00H8MegParameterTransforms::eq_register_map(
     bool high_band, Swp00H8MegEqRegisterMap& map,
     std::string& error) const noexcept {

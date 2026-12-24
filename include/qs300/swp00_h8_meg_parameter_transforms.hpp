@@ -67,6 +67,7 @@ public:
     static constexpr std::size_t kFamilyC22DfeParameter1WriteCount = 4U;
     static constexpr std::size_t kFamilyC22DfeParameter2WriteCount = 2U;
     static constexpr std::size_t kFamilyC22DfeParameter3OffsetCount = 9U;
+    static constexpr std::size_t kFamilyC22DfeParameter9SecondaryWriteCount = 4U;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
@@ -165,6 +166,18 @@ public:
         std::uint16_t state_600056,
         std::array<Swp00H8MegOffsetValue,kFamilyC22DfeParameter3OffsetCount>& offsets,
         Swp00H8MegConstantValue& auxiliary_constant,
+        std::string& error) const noexcept;
+
+    // Sub-ID 9 second conversion path. H8 0x256F8..0x257A6 selects
+    // a wet/dry LUT word, optionally halves it, converts through 0x1BE2A
+    // (Family-C coefficient * input, six arithmetic shifts), and stages
+    // destinations 0x730A5/0x730A8 plus optional 0x730A6/0x730A9.
+    bool family_c_22dfe_parameter9_secondary_values(
+        std::uint8_t staged_index, std::uint16_t state_6002c0,
+        std::uint16_t state_6002d6, std::uint8_t family_c_mode,
+        std::uint8_t family_c_selector,
+        std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter9SecondaryWriteCount>& values,
+        std::size_t& value_count,
         std::string& error) const noexcept;
 
     // Parameters 6/7 EQ are static source->destination register maps in ROM.

@@ -193,6 +193,37 @@ int main() {
     REQUIRE(!transforms.family_c_22dfe_parameter3_values(
         128U,1000U,2000U,0U,100U,phaseOffsets,phaseAux,error));
 
+    std::array<qs300::Swp00H8MegConstantValue,
+               Swp00H8MegParameterTransforms::kFamilyC22DfeParameter9SecondaryWriteCount> param9Values{};
+    std::size_t param9Count=0U;
+    REQUIRE(transforms.family_c_22dfe_parameter9_secondary_values(
+        64U,0U,0U,0U,5U,param9Values,param9Count,error));
+    REQUIRE(param9Count==4U);
+    REQUIRE(param9Values[0].constant_index==180U);
+    REQUIRE(param9Values[1].constant_index==185U);
+    REQUIRE(param9Values[2].constant_index==181U);
+    REQUIRE(param9Values[3].constant_index==187U);
+    // Test ROM coefficient 0x45 and LUT[64]=256: halved value 128,
+    // then the H8 low-word multiply and six arithmetic shifts -> 138.
+    for(const auto& value:param9Values) REQUIRE(value.value==138U);
+    REQUIRE(transforms.family_c_22dfe_parameter9_secondary_values(
+        64U,1U,0U,0U,5U,param9Values,param9Count,error));
+    REQUIRE(param9Count==4U);
+    for(const auto& value:param9Values) REQUIRE(value.value==276U);
+    REQUIRE(transforms.family_c_22dfe_parameter9_secondary_values(
+        64U,0U,1U,0U,5U,param9Values,param9Count,error));
+    REQUIRE(param9Count==4U);
+    for(const auto& value:param9Values) REQUIRE(value.value==276U);
+    REQUIRE(transforms.family_c_22dfe_parameter9_secondary_values(
+        64U,0U,0U,0U,4U,param9Values,param9Count,error));
+    REQUIRE(param9Count==2U);
+    REQUIRE(param9Values[0].constant_index==180U && param9Values[1].constant_index==185U);
+    REQUIRE(transforms.family_c_22dfe_parameter9_secondary_values(
+        64U,0U,0U,0U,20U,param9Values,param9Count,error));
+    REQUIRE(param9Count==2U);
+    REQUIRE(!transforms.family_c_22dfe_parameter9_secondary_values(
+        129U,0U,0U,0U,5U,param9Values,param9Count,error));
+
     qs300::Swp00H8MegEqRegisterMap eqMap{};
     REQUIRE(transforms.eq_register_map(false,eqMap,error));
     REQUIRE(eqMap.source_constant_indices==eqLowSource);

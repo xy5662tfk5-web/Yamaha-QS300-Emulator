@@ -103,6 +103,34 @@ two current base offset words and the `0x6002C0/0x600056` state because these
 are runtime RAM values, not ROM constants. The resolver does not fabricate
 them or write the physical DSP.
 
+## Sub-ID 9: recovered second wet/dry conversion branch
+
+The Family-C mode-0 sub-ID 9 handler at `0x232BE` calls helper
+`0x2569A`. Its second output path is traced through
+`0x6EEFA` → `0x1BE2A`:
+
+- The staged 16-bit wet/dry index selects the 129-word LUT at `0x6EEFA`.
+- If both `0x6002D6 == 0` and `0x6002C0 == 0`, H8 arithmetic-shifts
+  that LUT word right once. If either state word is nonzero, it uses the
+  full LUT word.
+- `0x1BE2A` selects the Family-C coefficient at
+  `0x70312 + 23*0x60004C + 0x60004F`, multiplies the input word by
+  the coefficient with low-word semantics, then arithmetic-shifts
+  the product six times.
+- The result is staged at the ROM-mapped constant indexes
+  `0x730A5` and `0x730A8` (indexes 180 and 185).
+- For selectors greater than 4 except selector `0x14`, H8 also stages
+  the same result at `0x730A6` and `0x730A9` (indexes 181 and 187).
+
+The C++ helper `family_c_22dfe_parameter9_secondary_values()` now
+reproduces this second conversion and its destination selection. The
+first paired output, produced by helper `0x1BE72`, is not yet ported; it
+uses a wider numeric conversion through `0x2A0C0`, `0x2A148` and
+`0x29E8C`. Thus this helper does not reconstruct the complete six-word
+sub-ID 9 result or audible Variation output. The conditional writer
+`0x277A6` additionally requires both `0x600043` and `0x600349` to be
+zero before committing the six-entry map at `0x730A4`.
+
 ## Physical-write guard and remaining boundary
 
 Constant writer `0x27732` checks RAM `0x600043`. When it is nonzero,
