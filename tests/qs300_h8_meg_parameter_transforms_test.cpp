@@ -142,6 +142,30 @@ int main() {
     REQUIRE(parameter4Out==parameter4Indices);
     REQUIRE(transforms.parameter10_wet_dry_register_indices(parameter10Out,error));
     REQUIRE(parameter10Out==parameter10Indices);
+
+    std::array<qs300::Swp00H8MegConstantValue,
+               Swp00H8MegParameterTransforms::kFamilyC22DfeParameter1WriteCount> param1Values{};
+    REQUIRE(transforms.family_c_22dfe_parameter1_values(0x0040U,param1Values,error));
+    const std::array<std::uint8_t,4> param1Indices{{117U,133U,149U,165U}};
+    for (std::size_t i=0;i<param1Values.size();++i) {
+        REQUIRE(param1Values[i].constant_index==param1Indices[i]);
+        REQUIRE(param1Values[i].value==128U);
+    }
+    REQUIRE(transforms.family_c_22dfe_parameter1_values(0x007FU,param1Values,error));
+    for (const auto& value:param1Values) REQUIRE(value.value==256U);
+    REQUIRE(transforms.family_c_22dfe_parameter1_values(0x1234U,param1Values,error));
+    for (const auto& value:param1Values) REQUIRE(value.value==104U);
+
+    std::array<qs300::Swp00H8MegConstantValue,
+               Swp00H8MegParameterTransforms::kFamilyC22DfeParameter2WriteCount> param2Values{};
+    REQUIRE(transforms.family_c_22dfe_parameter2_values(0x0040U,param2Values,error));
+    REQUIRE(param2Values[0].constant_index==171U && param2Values[0].value==0U);
+    REQUIRE(param2Values[1].constant_index==175U && param2Values[1].value==0U);
+    REQUIRE(transforms.family_c_22dfe_parameter2_values(0x007FU,param2Values,error));
+    REQUIRE(param2Values[0].value==370U && param2Values[1].value==370U);
+    REQUIRE(transforms.family_c_22dfe_parameter2_values(0x0000U,param2Values,error));
+    REQUIRE(param2Values[0].value==648U && param2Values[1].value==648U);
+
     qs300::Swp00H8MegEqRegisterMap eqMap{};
     REQUIRE(transforms.eq_register_map(false,eqMap,error));
     REQUIRE(eqMap.source_constant_indices==eqLowSource);
