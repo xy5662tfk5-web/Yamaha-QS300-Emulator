@@ -8,6 +8,11 @@ namespace qs300 {
 enum class Swp00VoiceCommonMegTransform : std::uint8_t {
     DirectByte, DirectWord, H8RangeClampThenDispatch
 };
+struct Swp00H8CommonParameterRange {
+    std::int16_t lower{};
+    std::int16_t upper{};
+};
+
 struct Swp00VoiceCommonMegCommand {
     std::uint8_t common_offset{};
     std::uint8_t source_width_bytes{};
@@ -32,5 +37,16 @@ public:
     bool build(const std::array<std::uint8_t,kCommonBytes>& common,
         std::array<Swp00VoiceCommonMegCommand,kCommandCount>& commands,
         std::string& error) const;
+
+    bool normalize(const Swp00VoiceCommonMegCommand& command,
+        const std::array<Swp00H8CommonParameterRange,10>& ranges,
+        std::uint16_t& normalized_value,
+        std::string& error) const noexcept;
+
+    bool normalize_first_five(
+        const std::array<std::uint16_t,5>& staged_values,
+        const std::array<Swp00H8CommonParameterRange,10>& ranges,
+        std::array<std::uint16_t,5>& normalized_values,
+        std::string& error) const noexcept;
 };
 } // namespace qs300

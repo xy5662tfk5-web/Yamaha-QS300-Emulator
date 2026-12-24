@@ -54,4 +54,64 @@ bool Swp00H8VoiceCommonMegCommandBuilder::build(
     }
     return true;
 }
+
+namespace {
+std::int32_t signed_word_value(std::uint16_t value) noexcept {
+    return (value & 0x8000U) != 0U
+        ? static_cast<std::int32_t>(value) - 0x10000
+        : static_cast<std::int32_t>(value);
+}
+
+bool clamp_signed_h8_word(std::uint16_t raw,
+                          const Swp00H8CommonParameterRange& range,
+                          std::uint16_t& normalized,
+                          std::string& error) noexcept {
+    if (range.lower > range.upper) {
+        error = "QS300 H8 0x28F7C lower bound exceeds upper bound";
+        return false;
+    }
+    auto value = signed_word_value(raw);
+    if (value < static_cast<std::int32_t>(range.lower))
+        value = range.lower;
+    if (value > static_cast<std::int32_t>(range.upper))
+        value = range.upper;
+    normalized = static_cast<std::uint16_t>(value & 0xFFFF);
+    return true;
+}
+} // namespace
+
+bool Swp00H8VoiceCommonMegCommandBuilder::normalize(
+    const Swp00VoiceCommonMegCommand& command,
+    const std::array<Swp00H8CommonParameterRange,10>& ranges,
+    std::uint16_t& normalized_value,
+    std::string& error) const noexcept {
+    error.clear();
+    normalized_value = command.raw_value;
+    if (command.transform != Swp00VoiceCommonMegTransform::H8RangeClampThenDispatch)
+        return true;
+    if (command.range_parameter_index >= ranges.size()) {
+        error = "QS300 H8 Voice Common command has an invalid 0x28F7C selector";
+        return false;
+    }
+    return clamp_signed_h8_word(command.raw_value,
+                                ranges[command.range_parameter_index],
+                                normalized_value,error);
+}
+
+bool Swp00H8VoiceCommonMegCommandBuilder::normalize_first_five(
+    const std::array<std::uint16_t,5>& staged_values,
+    const std::array<Swp00H8CommonParameterRange,10>& ranges,
+    std::array<std::uint16_t,5>& normalized_values,
+    std::string& error) const noexcept {
+    error.clear();
+    for (std::size_t i=0;i<staged_values.size();++i) {
+        if (!clamp_signed_h8_word(staged_values[i],ranges[i],
+                                  normalized_values[i],error)) {
+            normalized_values = {};
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace qs300

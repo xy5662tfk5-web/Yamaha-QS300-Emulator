@@ -32,3 +32,17 @@ image by this step.
 
 These parameters are different from PartState offsets +0x11..+0x14 used by
 the per-note dry/Reverb/Chorus/Variation attenuation path.
+
+
+## Signed runtime range clamp
+
+H8 `0x28F7C` computes the selected lower/upper pair at
+`0x60003E + selector*4` and staged word at `0x6002A4 + selector*2`.
+The two `CMP.W`/ `BGE` branches perform signed 16-bit comparisons; the
+staged value is clamped inclusively. The special selector `0x7F` iterates
+the first five staged words and first five range pairs.
+
+The command builder now exposes both the single-slot operation and the
+five-slot special operation. It accepts runtime bounds as input and rejects
+inverted pairs. It does not infer or fabricate the live limits from static
+Voice Common data.

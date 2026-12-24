@@ -23,6 +23,28 @@ int main(){
  constexpr std::array<std::uint32_t,5> addr{{0x6002A4U,0x6002A6U,0x6002A8U,0x6002AAU,0x6002ACU}};
  for(std::size_t i=0;i<5U;++i){const auto& x=c[3U+i];require(x.source_width_bytes==2U&&x.raw_value==words[i]&&x.staging_address==addr[i]&&x.parameter_id==i&&x.parameter_group==2U&&x.transform==qs300::Swp00VoiceCommonMegTransform::H8RangeClampThenDispatch&&x.range_parameter_index==i);}
  require(c[8].common_offset==0x1FU&&c[8].source_width_bytes==1U&&c[8].raw_value==91U&&c[8].staging_address==0x6002B6U&&c[8].parameter_id==9U&&c[8].parameter_group==2U&&c[8].transform==qs300::Swp00VoiceCommonMegTransform::H8RangeClampThenDispatch&&c[8].range_parameter_index==9U);
+
+ std::array<qs300::Swp00H8CommonParameterRange,10> ranges{};
+ for(auto& range:ranges){range.lower=0;range.upper=0x7FFF;}
+ ranges[0]={10,90}; ranges[1]={-100,100}; ranges[2]={-50,50};
+ ranges[3]={0,1000}; ranges[4]={-1000,1000}; ranges[9]={0,80};
+ std::uint16_t normalized=0U;
+ require(builder.normalize(c[3],ranges,normalized,error)&&normalized==90U);
+ require(builder.normalize(c[4],ranges,normalized,error)&&normalized==0x2345U);
+ auto negative=c[4]; negative.raw_value=0xFF00U;
+ require(builder.normalize(negative,ranges,normalized,error)&&normalized==0xFF9CU);
+ require(builder.normalize(c[8],ranges,normalized,error)&&normalized==80U);
+ require(builder.normalize(c[0],ranges,normalized,error)&&normalized==17U);
+ std::array<std::uint16_t,5> staged{{5U,0xFF00U,60U,1200U,0x8000U}};
+ std::array<std::uint16_t,5> resultFive{};
+ require(builder.normalize_first_five(staged,ranges,resultFive,error));
+ require(resultFive[0]==10U&&resultFive[1]==0xFF9CU&&resultFive[2]==50U&&
+         resultFive[3]==1000U&&resultFive[4]==0x8000U);
+ auto invalid=ranges; invalid[0]={100,10};
+ require(!builder.normalize(c[3],invalid,normalized,error)&&!error.empty());
+ resultFive.fill(0xFFFFU);
+ require(!builder.normalize_first_five(staged,invalid,resultFive,error)&&
+         resultFive[0]==0U);
  qs300::FactoryNormalVoice voice{};voice.common_raw=common;
  std::array<qs300::Swp00VoiceCommonMegCommand,qs300::Swp00H8VoiceCommonMegCommandBuilder::kCommandCount> from_voice{};
  require(builder.build(voice,from_voice,error)&&from_voice[0].raw_value==c[0].raw_value&&from_voice[8].raw_value==c[8].raw_value);
