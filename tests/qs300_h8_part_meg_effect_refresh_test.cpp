@@ -85,7 +85,7 @@ int main() {
     require(!locked.updated);
 
     auto bad=rom;
-    bad[0x2E582U+1U]=0xFFU;
+    bad[0x2E582U+2U]=0xFFU;
     qs300::Swp00H8PartMegEffectRefresh rejected;
     require(!rejected.load_normalized_subcpu(bad,error) && !rejected.ready());
     return EXIT_SUCCESS;
