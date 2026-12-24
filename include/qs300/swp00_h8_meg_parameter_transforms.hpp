@@ -25,6 +25,11 @@ struct Swp00H8MegConstantValue {
     std::uint16_t value{};
 };
 
+struct Swp00H8MegOffsetValue {
+    std::uint8_t offset_index{};
+    std::uint16_t value{};
+};
+
 class Swp00H8MegParameterTransforms final {
 public:
     static constexpr std::size_t kRomBytes = 0x80000U;
@@ -57,8 +62,10 @@ public:
     static constexpr std::size_t kEqLowDestinationTableAddress = 0x72F3AU;
     static constexpr std::size_t kEqHighSourceTableAddress = 0x72F37U;
     static constexpr std::size_t kEqHighDestinationTableAddress = 0x72F3DU;
+    static constexpr std::size_t kParameter4AuxConstantIndexAddress = 0x7309CU;
     static constexpr std::size_t kFamilyC22DfeParameter1WriteCount = 4U;
     static constexpr std::size_t kFamilyC22DfeParameter2WriteCount = 2U;
+    static constexpr std::size_t kFamilyC22DfeParameter3OffsetCount = 9U;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
@@ -144,6 +151,18 @@ public:
         std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter2WriteCount>& values,
         std::string& error) const noexcept;
 
+    // H8 Family-C mode-0 handler 0x22DFE sub-ID 3. The caller supplies the
+    // two existing offset-shadow base words and runtime 0x6002C0/0x600056 state.
+    // Outputs are the nine offset words written through 0x27908 plus the
+    // auxiliary constant value/index written through 0x27732.
+    bool family_c_22dfe_parameter3_values(
+        std::uint16_t staged_word, std::uint16_t first_base,
+        std::uint16_t second_base, std::uint16_t state_6002c0,
+        std::uint16_t state_600056,
+        std::array<Swp00H8MegOffsetValue,kFamilyC22DfeParameter3OffsetCount>& offsets,
+        Swp00H8MegConstantValue& auxiliary_constant,
+        std::string& error) const noexcept;
+
     // Parameters 6/7 EQ are static source->destination register maps in ROM.
     // This exposes address routing only; it does not copy or synthesize words.
     bool eq_register_map(bool high_band, Swp00H8MegEqRegisterMap& map,
@@ -170,6 +189,7 @@ private:
     std::array<std::uint8_t,2U> m_parameter3_register_indices{};
     std::array<std::uint8_t,kParameter4OffsetIndexCount> m_parameter4_offset_indices{};
     std::array<std::uint8_t,kParameter10RegisterIndexCount> m_parameter10_register_indices{};
+    std::uint8_t m_parameter4_aux_constant_index{};
     Swp00H8MegEqRegisterMap m_eq_low_band{};
     Swp00H8MegEqRegisterMap m_eq_high_band{};
 
