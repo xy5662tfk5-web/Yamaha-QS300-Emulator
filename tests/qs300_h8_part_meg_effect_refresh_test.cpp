@@ -30,6 +30,10 @@ int main() {
     }
     for(std::size_t i=0;i<128U;++i)
         rom[0x7056EU+i]=static_cast<std::uint8_t>(128U-i);
+    // The audited H8 parameter curve reserves the first two and final
+    // entries as 0xFF sentinel values; index 8 remains the expected value 120.
+    rom[0x7056EU+0U]=0xFFU;
+    rom[0x7056EU+1U]=0xFFU;
     rom[0x7056EU+128U]=0xFFU;
 
     qs300::Swp00H8PartMegEffectRefresh refresh;
