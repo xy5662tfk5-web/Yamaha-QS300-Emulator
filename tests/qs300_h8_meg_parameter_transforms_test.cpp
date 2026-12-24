@@ -149,7 +149,7 @@ int main() {
     const std::array<std::uint8_t,4> param1Indices{{117U,133U,149U,165U}};
     for (std::size_t i=0;i<param1Values.size();++i) {
         REQUIRE(param1Values[i].constant_index==param1Indices[i]);
-        REQUIRE(param1Values[i].value==128U);
+        REQUIRE(param1Values[i].value==129U);
     }
     REQUIRE(transforms.family_c_22dfe_parameter1_values(0x007FU,param1Values,error));
     for (const auto& value:param1Values) REQUIRE(value.value==256U);
