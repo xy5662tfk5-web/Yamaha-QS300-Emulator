@@ -4,6 +4,7 @@
 #include "qs300/swp00_h8_note_record_resolver.hpp"
 #include "qs300/swp00_h8_part_note_page_resolver.hpp"
 
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -24,6 +25,9 @@ struct Swp00H8NoteEffectPipelineInput {
     bool expanded_object_active{};            // ER3+0x4A != 0
     bool state_600372_is_zero{};
     bool state_600373_is_zero{};
+    // First eight bytes at H8's secondary 0x6115B6 address.
+    bool secondary_effect_record_available{};
+    std::array<std::uint8_t,8> secondary_effect_record_prefix{};
 };
 
 struct Swp00H8NoteEffectPipelineResult {
@@ -37,8 +41,8 @@ struct Swp00H8NoteEffectPipelineResult {
 
 // Joins the independently audited H8 MIDI/PartState/page/record/effect stages.
 // The pipeline consumes a runtime PartState snapshot; it never fabricates one
-// from a factory Voice. Secondary per-key effect records remain an explicit
-// error until their RAM payload layout is decoded.
+// from a factory Voice. For a secondary 0x6115B6 record the caller supplies
+// its first eight bytes; only offsets +5/+6/+7 are interpreted.
 class Swp00H8NoteEffectPipeline final {
 public:
     bool resolve(const Swp00PartStateSlotMap& slot_map,

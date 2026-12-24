@@ -32,9 +32,9 @@ per-note PartState scales +0x12/+0x13.
   pipeline returns successfully with no attenuation update.
 - `attenuation_values_valid == false`: no wet-send update is called for the
   current branch, e.g. the expanded note object is inactive.
-- A selected secondary per-key/fixed RAM record that is not the primary ROM
-  record is not replaced with primary-record send bytes. The branch resolver
-  returns an explicit error until that runtime structure is decoded.
+- A selected secondary per-key/fixed RAM record is never replaced with primary
+  ROM bytes. The caller supplies its first eight bytes; only offsets +5/+6/+7
+  are consumed. Missing bytes cause an explicit error.
 - `attenuation_values_valid == true`: H8 branch logic selected a supported
   effect record and the ROM-based dry/reverb/chorus/variation attenuation
   values were calculated.
@@ -45,6 +45,6 @@ The pipeline is a core-level firmware model with synthetic-ROM regression
 coverage. It is not yet called by the JUCE audio callback. To achieve original
 QS300 audible parity, the renderer still needs an authentic live PartState
 snapshot lifecycle, H8 expanded-note object flags/state at 0x600372/0x600373,
-secondary 0x6115B6 RAM/per-key record layout, and actual MEG effect parameter
-expansion/routing. Passing these tests verifies the model's dataflow; it does
+the unused fields and lifecycle of the secondary 0x6115B6 RAM/per-key object,
+and actual MEG effect parameter expansion/routing. Passing these tests verifies the model's dataflow; it does
 not prove hardware-identical effect sound.

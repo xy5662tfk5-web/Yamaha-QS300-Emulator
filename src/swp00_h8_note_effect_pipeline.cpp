@@ -52,6 +52,10 @@ bool Swp00H8NoteEffectPipeline::resolve(
     branch_context.expanded_object_active = input.expanded_object_active;
     branch_context.state_600372_is_zero = input.state_600372_is_zero;
     branch_context.state_600373_is_zero = input.state_600373_is_zero;
+    branch_context.secondary_effect_record_available =
+        input.secondary_effect_record_available;
+    branch_context.secondary_effect_record_prefix =
+        input.secondary_effect_record_prefix;
 
     Swp00H8EffectSendBranchResolver branch_resolver;
     if (!branch_resolver.resolve(branch_context, &result.note_record,

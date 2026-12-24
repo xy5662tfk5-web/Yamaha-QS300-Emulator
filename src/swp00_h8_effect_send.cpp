@@ -142,10 +142,10 @@ bool Swp00H8EffectSendBranchResolver::resolve(
         input.variation_scale = 0x7FU;
         return true;
     } else {
-        // H8 0x127B6..0x12814 selects ER5 from 6115CA or 6115B6.
+        // H8 0x127B6..0x12814 tests the +7 Variation byte of the selected
+        // effect record; it may be the primary ROM record or secondary RAM.
         result.requires_effect_record = true;
-        if (selected_record == nullptr ||
-            !selected_record->primary_record_found) {
+        if (selected_record == nullptr || !selected_record->primary_record_found) {
             error = "QS300 matching-mode send branch needs the selected note record";
             return false;
         }
@@ -157,13 +157,17 @@ bool Swp00H8EffectSendBranchResolver::resolve(
             error = "H8 selected-record source disagrees with PartState/global-mode routing";
             return false;
         }
+
+        std::uint8_t selected_variation_send = selected_record->record_variation_send;
         if (!selected_record->effect_send_source_is_primary_record) {
-            error = "H8 selected a secondary 0x6115B6 RAM/per-key record; its +7 Variation byte is unresolved";
-            return false;
+            if (!context.secondary_effect_record_available) {
+                error = "H8 selected secondary 0x6115B6; its first eight RAM bytes are required";
+                return false;
+            }
+            selected_variation_send = context.secondary_effect_record_prefix[7U];
         }
-        result.selected_record_variation_send =
-            selected_record->record_variation_send;
-        if (selected_record->record_variation_send == 0U) {
+        result.selected_record_variation_send = selected_variation_send;
+        if (selected_variation_send == 0U) {
             set_dry_path(Swp00H8DryAttenuationPath::RomCurve);
             input.variation_scale = 0U;
         } else {
@@ -178,10 +182,9 @@ bool Swp00H8EffectSendBranchResolver::resolve(
     if (!context.expanded_object_active)
         return true;
 
-    // H8 0x128F2 selects the effect record used by the three send bytes.
-    // This implementation accepts only verified primary-ROM aliases.
-    if (selected_record == nullptr ||
-        !selected_record->primary_record_found) {
+    // H8 0x128F2 selects ER1 from 0x6115CA or 0x6115B6. Send bytes are always
+    // read at +5/+6/+7 of the pointer selected by this branch.
+    if (selected_record == nullptr || !selected_record->primary_record_found) {
         error = "Active QS300 effect sends need a resolved note-record pointer";
         return false;
     }
@@ -193,14 +196,22 @@ bool Swp00H8EffectSendBranchResolver::resolve(
         error = "H8 effect-record pointer does not match the note-record resolver";
         return false;
     }
-    if (!selected_record->effect_send_source_is_primary_record) {
-        error = "H8 selected secondary 0x6115B6; decode its +5/+6/+7 bytes before calculating sends";
-        return false;
+
+    if (selected_record->effect_send_source_is_primary_record) {
+        input.note_reverb_send = selected_record->record_reverb_send;
+        input.note_chorus_send = selected_record->record_chorus_send;
+        input.note_variation_send = selected_record->record_variation_send;
+    } else {
+        if (!context.secondary_effect_record_available) {
+            error = "H8 selected secondary 0x6115B6; its first eight RAM bytes are required";
+            return false;
+        }
+        input.note_reverb_send = context.secondary_effect_record_prefix[5U];
+        input.note_chorus_send = context.secondary_effect_record_prefix[6U];
+        input.note_variation_send = context.secondary_effect_record_prefix[7U];
+        result.selected_record_variation_send = input.note_variation_send;
     }
 
-    input.note_reverb_send = selected_record->record_reverb_send;
-    input.note_chorus_send = selected_record->record_chorus_send;
-    input.note_variation_send = selected_record->record_variation_send;
     result.requires_effect_record = true;
     result.should_calculate_effect_sends = true;
     return true;

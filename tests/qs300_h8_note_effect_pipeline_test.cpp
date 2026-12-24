@@ -274,14 +274,43 @@ int main() {
         (static_cast<std::uint16_t>(50U*62U*2U))>>8U));
     require(result.attenuation.variation_curve_index==0U);
 
-    // For a secondary per-key 0x6115B6 record, do not silently read the ROM record.
+    // A secondary per-key 0x6115B6 record must be supplied explicitly.
     part[7U]=0U;
+    input.secondary_effect_record_available=false;
     require(!pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
                               send_calculator,input,result,error));
     require(!error.empty());
 
+    input.secondary_effect_record_available=true;
+    input.secondary_effect_record_prefix[5U]=17U;
+    input.secondary_effect_record_prefix[6U]=29U;
+    input.secondary_effect_record_prefix[7U]=0U;
+    require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
+                             send_calculator,input,result,error));
+    require(result.note_record.effect_send_record_address==
+        result.note_record.secondary_record_address);
+    require(!result.note_record.effect_send_source_is_primary_record);
+    require(result.branches.calculator_input.note_reverb_send==17U);
+    require(result.branches.calculator_input.note_chorus_send==29U);
+    require(result.attenuation_values_valid);
+    require(result.attenuation.reverb_curve_index==static_cast<std::uint8_t>(
+        (static_cast<std::uint16_t>(17U*71U*2U))>>8U));
+    require(result.attenuation.chorus_curve_index==static_cast<std::uint8_t>(
+        (static_cast<std::uint16_t>(29U*62U*2U))>>8U));
+
+    // A nonzero secondary +7 follows H8's dry-mute / Variation path.
+    input.secondary_effect_record_prefix[7U]=12U;
+    require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
+                             send_calculator,input,result,error));
+    require(result.branches.selected_record_variation_send==12U);
+    require(result.branches.calculator_input.reverb_scale==0U);
+    require(result.branches.calculator_input.chorus_scale==0U);
+    require(result.attenuation.dry_attenuation==0xFFU);
+    require(result.attenuation.variation_curve_index==0x7FU);
+
     // With no expanded object, H8 skips the wet-send calculations.
     part[7U]=1U;
+    input.secondary_effect_record_available=false;
     input.expanded_object_active=false;
     require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
                              send_calculator,input,result,error));

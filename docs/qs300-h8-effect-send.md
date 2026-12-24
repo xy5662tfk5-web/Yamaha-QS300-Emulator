@@ -113,7 +113,10 @@ The preamble at H8 `0x12728..0x128DA` now has a separate C++ branch model:
 | matching tag, active object, selected record +7!=0 | `0xFF` | 0 | 0 | `0x7F` | runs |
 
 H8 selects ER1 from primary `0x6115CA` only when `0x60FDC0==1` and
-PartState `+0x07==1`; otherwise it uses secondary `0x6115B6`. The branch
-resolver consumes the note-record resolver's selected-pointer result. The
-secondary RAM/per-key payload is not yet decoded; this path returns an explicit
-error rather than substituting primary-record bytes.
+PartState `+0x07==1`; otherwise it uses secondary `0x6115B6`. When the
+secondary pointer aliases the primary map record, ROM bytes are used. When it
+points to per-key RAM or fixed address `0x2198`, the caller may supply the
+first eight bytes at that address. The branch resolver reads only offsets
++5/+6/+7 from that prefix; all other bytes remain uninterpreted. If the prefix
+is absent, the resolver returns an explicit error rather than substituting
+primary-record values.

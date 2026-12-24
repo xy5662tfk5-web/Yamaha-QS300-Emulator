@@ -61,6 +61,10 @@ struct Swp00H8EffectSendBranchContext {
     bool expanded_object_active{};              // ER3 +0x4A != 0
     bool state_600372_is_zero{};
     bool state_600373_is_zero{};
+    // H8-selected secondary 0x6115B6 RAM object; only offsets +5/+6/+7
+    // are read by the effect-send routine, the rest remains uninterpreted.
+    bool secondary_effect_record_available{};
+    std::array<std::uint8_t,8> secondary_effect_record_prefix{};
 };
 
 struct Swp00H8EffectSendBranchResult {

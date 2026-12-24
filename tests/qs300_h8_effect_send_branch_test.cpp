@@ -99,6 +99,28 @@ int main() {
     require(!resolver.resolve(context, &record, result, error));
     require(!error.empty());
 
+    context.secondary_effect_record_available = true;
+    context.secondary_effect_record_prefix[5U] = 70U;
+    context.secondary_effect_record_prefix[6U] = 80U;
+    context.secondary_effect_record_prefix[7U] = 23U;
+    require(resolver.resolve(context, &record, result, error));
+    require(result.should_calculate_effect_sends);
+    require(result.selected_record_variation_send == 23U);
+    require(result.calculator_input.note_reverb_send == 70U);
+    require(result.calculator_input.note_chorus_send == 80U);
+    require(result.calculator_input.note_variation_send == 23U);
+
+    // Fixed address 0x2198 feeds the same +5/+6/+7 offsets when selected.
+    record.secondary_pointer_kind = qs300::Swp00H8RecordPointerKind::FixedRecordAt2198;
+    context.global_mode = 1U;
+    context.part_flag_7 = 0U;
+    context.secondary_effect_record_prefix[5U] = 33U;
+    context.secondary_effect_record_prefix[6U] = 44U;
+    context.secondary_effect_record_prefix[7U] = 0U;
+    require(resolver.resolve(context, &record, result, error));
+    require(result.calculator_input.note_reverb_send == 33U);
+    require(result.calculator_input.note_chorus_send == 44U);
+
     // Variation multiplier compares PartState+0x10D, not object mode +0xE3.
     std::vector<std::uint8_t> rom(0x80000U, 0U);
     for (std::size_t i = 0; i < 128U; ++i) {
