@@ -4,6 +4,7 @@
 #include "qs300/swp00_meg_processor.hpp"
 #include "qs300/swp00_meg_firmware_loader.hpp"
 #include "qs300/factory_voice_playback_resolver.hpp"
+#include "qs300/swp00_h8_voice_common_meg.hpp"
 
 #include <array>
 #include <cstddef>
@@ -126,6 +127,13 @@ public:
                      std::uint8_t program) noexcept;
     bool load_meg_registers(const Swp00MegRegisterFile& registers) noexcept;
     bool meg_configured() const noexcept { return m_meg.configured(); }
+
+    // Copy the nine H8 Voice Common MEG staging commands for the current
+    // factory program. They are command inputs, not final DSP coefficients.
+    bool copy_active_factory_voice_common_meg_commands(
+        std::array<Swp00VoiceCommonMegCommand,
+                   Swp00H8VoiceCommonMegCommandBuilder::kCommandCount>& commands,
+        std::uint8_t& chorus_to_reverb) const noexcept;
     void set_controls(std::uint8_t cutoff, std::uint8_t resonance,
                       std::uint8_t attack, std::uint8_t release) noexcept;
     std::size_t note_on(std::uint8_t midi_channel, std::uint8_t key,
@@ -184,6 +192,11 @@ private:
     std::array<Swp00MegRegisterFile, 128> m_factory_meg_profiles{};
     std::array<Swp00MegAuxiliaryParameters, 128> m_factory_meg_aux_profiles{};
     std::array<std::uint8_t, 128> m_factory_send_attenuation{};
+    std::array<std::array<Swp00VoiceCommonMegCommand,
+                          Swp00H8VoiceCommonMegCommandBuilder::kCommandCount>,
+               128> m_factory_voice_common_meg_commands{};
+    std::array<std::uint8_t,128> m_factory_chorus_to_reverb{};
+    bool m_factory_voice_common_meg_ready{};
     bool m_factory_meg_profiles_ready{};
     std::uint8_t m_factory_meg_program{};
     Swp00MegProcessor m_meg;

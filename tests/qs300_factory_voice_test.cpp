@@ -329,6 +329,19 @@ int main() {
         factory_renderer.program_name(0U, 0U, 1U) != "CrystaLake")
         return EXIT_FAILURE;
     factory_renderer.set_program(0U, 0U, 1U);
+    std::array<qs300::Swp00VoiceCommonMegCommand,
+        qs300::Swp00H8VoiceCommonMegCommandBuilder::kCommandCount> activeCommonCommands{};
+    std::uint8_t activeChorusToReverb=0U;
+    if(!factory_renderer.copy_active_factory_voice_common_meg_commands(
+            activeCommonCommands,activeChorusToReverb) ||
+       activeChorusToReverb!=96U ||
+       activeCommonCommands[0].raw_value!=73U ||
+       activeCommonCommands[2].common_offset!=0x11U ||
+       activeCommonCommands[2].raw_value!=96U ||
+       activeCommonCommands[2].staging_address!=0x6002CCU ||
+       activeCommonCommands[3].raw_value!=0x1234U ||
+       activeCommonCommands[8].raw_value!=0x5AU)
+        return EXIT_FAILURE;
     if (factory_renderer.note_on(0U, 60U, 100U, 44100.0) != 3U)
         return EXIT_FAILURE;
     const auto factory_frame = factory_renderer.render_sample();

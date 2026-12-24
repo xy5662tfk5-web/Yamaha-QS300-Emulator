@@ -505,6 +505,21 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     if (!candidate.load(voices, waves, error))
         return false;
 
+    std::array<std::array<Swp00VoiceCommonMegCommand,
+        Swp00H8VoiceCommonMegCommandBuilder::kCommandCount>,128> common_commands{};
+    std::array<std::uint8_t,128> chorus_to_reverb{};
+    Swp00H8VoiceCommonMegCommandBuilder common_builder;
+    for(std::size_t i=0;i<common_commands.size();++i) {
+        const auto* voice=voices.voice(static_cast<std::uint8_t>(i+1U));
+        if(voice==nullptr) {
+            error="QS300 factory Voice bank is missing a Common MEG command source";
+            return false;
+        }
+        if(!common_builder.build(*voice,common_commands[i],error))
+            return false;
+        chorus_to_reverb[i]=voice->chorus_to_reverb;
+    }
+
     reset();
     m_bank.clear();
     m_factory_resolver = std::move(candidate);
@@ -512,6 +527,9 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     m_factory_meg_profiles = {};
     m_factory_meg_aux_profiles = {};
     m_factory_send_attenuation.fill(0xFFU);
+    m_factory_voice_common_meg_commands = common_commands;
+    m_factory_chorus_to_reverb = chorus_to_reverb;
+    m_factory_voice_common_meg_ready = true;
     m_factory_meg_profiles_ready = false;
     m_factory_meg_program = 0U;
     return true;
@@ -568,6 +586,22 @@ std::string ReferenceVoiceRenderer::program_name(std::uint8_t bank_msb,
     if (m_factory_resolver.ready())
         return m_factory_resolver.voice_name(program);
     return m_bank.program_name(bank_msb, bank_lsb, program);
+}
+
+
+bool ReferenceVoiceRenderer::copy_active_factory_voice_common_meg_commands(
+    std::array<Swp00VoiceCommonMegCommand,
+               Swp00H8VoiceCommonMegCommandBuilder::kCommandCount>& commands,
+    std::uint8_t& chorus_to_reverb) const noexcept {
+    commands = {};
+    chorus_to_reverb = 0U;
+    if(!m_factory_resolver.ready() || !m_factory_voice_common_meg_ready ||
+       m_program < 1U || m_program > 128U)
+        return false;
+    const auto index=static_cast<std::size_t>(m_program-1U);
+    commands=m_factory_voice_common_meg_commands[index];
+    chorus_to_reverb=m_factory_chorus_to_reverb[index];
+    return true;
 }
 
 void ReferenceVoiceRenderer::set_program(std::uint8_t bank_msb,
