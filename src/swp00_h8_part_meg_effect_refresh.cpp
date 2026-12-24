@@ -1,0 +1,166 @@
+#include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+
+namespace qs300 {
+namespace {
+bool range_ok(std::size_t size,std::size_t address,std::size_t count) noexcept {
+    return address<=size && count<=size-address;
+}
+std::uint16_t read_be16(const std::vector<std::uint8_t>& rom,std::size_t address) noexcept {
+    return static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(rom[address])<<8U) |
+         static_cast<std::uint16_t>(rom[address+1U]));
+}
+bool nonincreasing(const std::array<std::uint8_t,128>& values) noexcept {
+    for(std::size_t i=1;i<values.size();++i)
+        if(values[i]>values[i-1U]) return false;
+    return true;
+}
+bool nonincreasing_words(const std::array<std::uint16_t,128>& values) noexcept {
+    for(std::size_t i=1;i<values.size();++i)
+        if(values[i]>values[i-1U]) return false;
+    return true;
+}
+} // namespace
+
+bool Swp00H8PartMegEffectRefresh::load(const FirmwareRomSet& firmware,std::string& error) {
+    if(!firmware.ready()) {
+        clear();
+        error="QS300 firmware ROM set is not loaded and verified";
+        return false;
+    }
+    return load_normalized_subcpu(firmware.sub_cpu_rom(),error);
+}
+
+bool Swp00H8PartMegEffectRefresh::load_normalized_subcpu(
+    const std::vector<std::uint8_t>& rom,std::string& error) {
+    clear();
+    error.clear();
+    if(rom.size()!=kRomBytes) {
+        error="Normalized QS300 SubCPU ROM must be exactly 512 KiB";
+        return false;
+    }
+    if(!range_ok(rom.size(),kWetCurveAddress,kWetCurveBytes) ||
+       !range_ok(rom.size(),kCoefficientCurveAddress,kCoefficientCurveWords*2U) ||
+       !range_ok(rom.size(),kSelectorCurveAddress,kSelectorCurveBytes) ||
+       !range_ok(rom.size(),kParameterCurveAddress,kParameterCurveBytes)) {
+        error="QS300 H8 Part-MEG effect lookup table is outside SubCPU ROM";
+        return false;
+    }
+    std::array<std::uint8_t,kWetCurveBytes> wet{};
+    std::array<std::uint16_t,kCoefficientCurveWords> coeff{};
+    std::array<std::uint8_t,kSelectorCurveBytes> selector{};
+    std::array<std::uint8_t,kParameterCurveBytes> parameter{};
+    for(std::size_t i=0;i<wet.size();++i) {
+        wet[i]=rom[kWetCurveAddress+i];
+        selector[i]=rom[kSelectorCurveAddress+i];
+        coeff[i]=read_be16(rom,kCoefficientCurveAddress+i*2U);
+    }
+    for(std::size_t i=0;i<parameter.size();++i)
+        parameter[i]=rom[kParameterCurveAddress+i];
+    if(wet.front()!=0xFFU || wet.back()!=0U || !nonincreasing(wet) ||
+       selector.front()!=0xFFU || selector.back()!=0U || !nonincreasing(selector) ||
+       coeff.front()!=0x0200U || coeff.back()!=0U || !nonincreasing_words(coeff) ||
+       parameter.front()!=0xFFU || parameter[1U]!=0xFFU || parameter.back()!=0xFFU) {
+        error="QS300 H8 Part-MEG effect lookup tables failed ROM endpoint/order validation";
+        return false;
+    }
+    m_wet_curve=wet;
+    m_coefficient_curve=coeff;
+    m_selector_curve=selector;
+    m_parameter_curve=parameter;
+    m_ready=true;
+    return true;
+}
+
+void Swp00H8PartMegEffectRefresh::clear() noexcept {
+    m_ready=false;
+    m_wet_curve.fill(0U);
+    m_coefficient_curve.fill(0U);
+    m_selector_curve.fill(0U);
+    m_parameter_curve.fill(0U);
+}
+
+std::uint16_t Swp00H8PartMegEffectRefresh::coefficient(std::uint16_t index) const noexcept {
+    // H8 0x17C98 clamps an unsigned word to 0x7F before indexing 0x7046E.
+    return m_coefficient_curve[std::min<std::size_t>(index,127U)];
+}
+
+std::uint16_t Swp00H8PartMegEffectRefresh::add_word(
+    std::uint16_t left,std::uint16_t right) noexcept {
+    return static_cast<std::uint16_t>(static_cast<std::uint32_t>(left)+right);
+}
+
+bool Swp00H8PartMegEffectRefresh::refresh_reverb(
+    const Swp00H8PartMegEffectInputs& input,Swp00H8PartMegEffectShadow& value,
+    std::string& error) const noexcept {
+    error.clear();
+    if(!m_ready) { error="QS300 H8 Part-MEG refresh tables are not loaded"; return false; }
+    if(input.update_busy_600344!=0U) { value.updated=false; return true; }
+    if(input.reverb_scale_60034D>=128U) { error="QS300 Reverb scale exceeds 127"; return false; }
+    value.reverb_scale_60034D=input.reverb_scale_60034D;
+    const auto attenuation=add_word(m_wet_curve[input.reverb_scale_60034D],8U);
+    value.reverb_60000A=coefficient(add_word(value.base_600032,attenuation));
+    value.reverb_60000C=coefficient(add_word(value.base_600034,attenuation));
+    value.reverb_mirror_600026=value.reverb_60000A;
+    value.reverb_mirror_600028=value.reverb_60000C;
+    value.updated=true;
+    return true;
+}
+
+bool Swp00H8PartMegEffectRefresh::refresh_chorus(
+    const Swp00H8PartMegEffectInputs& input,Swp00H8PartMegEffectShadow& value,
+    std::string& error) const noexcept {
+    error.clear();
+    if(!m_ready) { error="QS300 H8 Part-MEG refresh tables are not loaded"; return false; }
+    if(input.update_busy_600344!=0U) { value.updated=false; return true; }
+    if(input.chorus_scale_60034E>=128U) { error="QS300 Chorus scale exceeds 127"; return false; }
+    value.chorus_scale_60034E=input.chorus_scale_60034E;
+    auto attenuation=static_cast<std::uint16_t>(m_wet_curve[input.chorus_scale_60034E]);
+    if(input.chorus_state_600373==0U) attenuation=add_word(attenuation,0x10U);
+    value.chorus_60000E=coefficient(add_word(value.base_600032,attenuation));
+    value.chorus_600010=coefficient(add_word(value.base_600034,attenuation));
+    value.chorus_mirror_60002A=value.chorus_60000E;
+    value.chorus_mirror_60002C=value.chorus_600010;
+    value.updated=true;
+    return true;
+}
+
+bool Swp00H8PartMegEffectRefresh::refresh_all(
+    const Swp00H8PartMegEffectInputs& input,Swp00H8PartMegEffectShadow& output,
+    std::string& error) const noexcept {
+    output={};
+    error.clear();
+    if(!m_ready) { error="QS300 H8 Part-MEG refresh tables are not loaded"; return false; }
+    if(input.update_busy_600344!=0U) return true;
+    if(input.reverb_scale_60034D>=128U || input.chorus_scale_60034E>=128U ||
+       input.selector_60034B>=128U || input.selector_60034C>=128U ||
+       input.global_selector_60FDBA>=128U || input.parameter_60034F>128U) {
+        error="QS300 H8 Part-MEG selector/value is outside its ROM lookup range";
+        return false;
+    }
+
+    // H8 0x17CC6: sum three 0x705EE selector bytes into the parameter bias.
+    auto bias=static_cast<std::uint16_t>(m_selector_curve[input.selector_60034B]);
+    bias=add_word(bias,m_selector_curve[input.selector_60034C]);
+    bias=add_word(bias,m_selector_curve[input.global_selector_60FDBA]);
+
+    // H8 0x17CC6 uses 0x80 - 60034F for the first base and 60034F for the second.
+    const auto inverse=static_cast<std::uint8_t>(0x80U-input.parameter_60034F);
+    output.base_600032=add_word(m_parameter_curve[inverse],bias);
+    output.base_600034=add_word(m_parameter_curve[input.parameter_60034F],bias);
+    output.coefficient_600006=coefficient(output.base_600032);
+    output.coefficient_600008=coefficient(output.base_600034);
+    output.parameter_60034F=input.parameter_60034F;
+
+    if(!refresh_reverb(input,output,error)) { output={}; return false; }
+    if(!refresh_chorus(input,output,error)) { output={}; return false; }
+    output.updated=true;
+    return true;
+}
+
+} // namespace qs300
