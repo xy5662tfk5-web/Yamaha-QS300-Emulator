@@ -3,6 +3,7 @@
 #include "qs300/swp00_h8_part_effect_command_dispatcher.hpp"
 #include "qs300/swp00_h8_part_effect_state.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>

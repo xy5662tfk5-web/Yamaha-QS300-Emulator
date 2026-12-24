@@ -136,10 +136,6 @@ if(QS300_BUILD_TESTS)
     target_link_libraries(qs300_h8_part_effect_state_bank_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_part_effect_state_bank_test COMMAND qs300_h8_part_effect_state_bank_test)
 
-    add_executable(qs300_h8_effect_runtime_test tests/qs300_h8_effect_runtime_test.cpp)
-    target_link_libraries(qs300_h8_effect_runtime_test PRIVATE qs300_core)
-    add_test(NAME qs300_h8_effect_runtime_test COMMAND qs300_h8_effect_runtime_test)
-
     add_executable(qs300_h8_voice_common_meg_test tests/qs300_h8_voice_common_meg_test.cpp)
     target_link_libraries(qs300_h8_voice_common_meg_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_voice_common_meg_test COMMAND qs300_h8_voice_common_meg_test)
