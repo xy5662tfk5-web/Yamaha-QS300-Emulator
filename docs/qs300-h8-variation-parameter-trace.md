@@ -59,6 +59,35 @@ constant-index/value pairs. Note that this path uses converter `0x1BD3A`
 `0x7D`) represented by the generic centered transform helper. They must
 not be substituted for one another.
 
+## Sub-ID 3: phase-difference LUT and nine offset words
+
+Code path: `0x22F46` → `0x6F0FE` → `0x1BD76` → `0x27908`.
+
+1. Read the staged word at `0x6002AA` and use it as the 0..127 index into
+   the 128-word phase-difference LUT at `0x6F0FE`.
+2. Convert the LUT result by multiplying by `0x468F` and applying twelve
+   arithmetic 32-bit right shifts (`0x1BD76`). The resulting low word is
+   the increment used by the offset calculations.
+3. Read two existing words from the offset shadow: the index at `0x7308B`
+   and the index at `0x73090`. These are base words, not constants to copy
+   from ROM.
+4. From the first base, form four values with increments `+1`, `+2`,
+   `+0x41` and `+0x42`, using destination indexes from `0x7308C..0x7308F`.
+5. From the second base, form another four values with the same increments,
+   using destination indexes from `0x73091..0x73094`.
+6. Index `0x73090` itself is a ninth offset output. If runtime word
+   `0x6002C0 == 1`, its value is
+   `((0xFFFF - 0x600056) >> 1) + 1`; otherwise it is zero.
+7. A related constant at the index in `0x7309C` is zero when
+   `0x6002C0 == 1`, otherwise `0x0200`. The H8 path writes it via
+   `0x27732`, then writes the four-plus-five offset groups via `0x27908`.
+
+The C++ API `family_c_22dfe_parameter3_values()` now reproduces the nine
+offset shadow values and this auxiliary constant. The caller supplies the
+two current base offset words and the `0x6002C0/0x600056` state because these
+are runtime RAM values, not ROM constants. The resolver does not fabricate
+them or write the physical DSP.
+
 ## Physical-write guard and remaining boundary
 
 Constant writer `0x27732` checks RAM `0x600043`. When it is nonzero,
