@@ -43,6 +43,7 @@ public:
     static constexpr std::size_t kPhaseDifferenceTableAddress = 0x6F0FEU;
     static constexpr std::size_t kWetDryTableAddress = 0x6EEFAU;
     static constexpr std::size_t kScalarParameterEntries = 128U;
+    static constexpr std::size_t kScalarParameterRegisterIndexAddress = 0x72F71U;
     static constexpr std::size_t kPhaseDifferenceEntries = 128U;
     static constexpr std::size_t kWetDryEntries = 129U;
     static constexpr std::size_t kCoefficientGroupCount = 4U;
@@ -103,6 +104,9 @@ public:
     // Each table is stored as big-endian 16-bit words in normalized SubCPU ROM.
     bool lookup_scalar_parameter(std::uint8_t index, std::uint16_t& result,
                                  std::string& error) const noexcept;
+    bool family_c_22dfe_parameter0_value(std::uint8_t staged_parameter,
+                                         Swp00H8MegConstantValue& value,
+                                         std::string& error) const noexcept;
     bool lookup_phase_difference(std::uint8_t index, std::uint16_t& result,
                                  std::string& error) const noexcept;
     bool lookup_wet_dry(std::uint8_t index, std::uint16_t& result,
@@ -181,6 +185,7 @@ private:
     std::array<std::uint8_t, kFamilyBCoefficients> m_family_b{};
     std::array<std::uint8_t, kFamilyCCoefficients> m_family_c{};
     std::array<std::uint16_t, kScalarParameterEntries> m_scalar_parameter{};
+    std::uint8_t m_scalar_parameter_register_index{};
     std::array<std::uint16_t, kPhaseDifferenceEntries> m_phase_difference{};
     std::array<std::uint16_t, kWetDryEntries> m_wet_dry{};
     std::array<std::array<std::uint8_t, kCoefficientGroupWidth>,

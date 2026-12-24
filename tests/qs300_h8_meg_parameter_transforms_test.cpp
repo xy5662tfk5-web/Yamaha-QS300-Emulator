@@ -97,7 +97,8 @@ int main() {
         rom[Swp00H8MegParameterTransforms::kParameter3RegisterIndexAddresses[i]]=parameter3Indices[i];
     for (std::size_t i=0;i<parameter4Indices.size();++i)
         rom[Swp00H8MegParameterTransforms::kParameter4OffsetIndexAddress+i]=parameter4Indices[i];
-    rom[Swp00H8MegParameterTransforms::kParameter4AuxConstantIndexAddress]=188U;
+    rom[Swp00H8MegParameterTransforms::kParameter4AuxConstantIndexAddress]=170U;
+    rom[Swp00H8MegParameterTransforms::kScalarParameterRegisterIndexAddress]=119U;
     for (std::size_t i=0;i<parameter10Indices.size();++i)
         rom[Swp00H8MegParameterTransforms::kParameter10RegisterIndexAddress+i]=parameter10Indices[i];
     constexpr std::array<std::uint8_t,3> eqLowSource{{127U,126U,128U}};
@@ -121,6 +122,12 @@ int main() {
     std::uint16_t lut_value = 0U;
     REQUIRE(transforms.lookup_scalar_parameter(0U, lut_value, error) && lut_value == 0U);
     REQUIRE(transforms.lookup_scalar_parameter(127U, lut_value, error) && lut_value == 886U);
+    qs300::Swp00H8MegConstantValue scalarValue{};
+    REQUIRE(transforms.family_c_22dfe_parameter0_value(0U,scalarValue,error));
+    REQUIRE(scalarValue.constant_index==119U && scalarValue.value==0U);
+    REQUIRE(transforms.family_c_22dfe_parameter0_value(127U,scalarValue,error));
+    REQUIRE(scalarValue.constant_index==119U && scalarValue.value==886U);
+    REQUIRE(!transforms.family_c_22dfe_parameter0_value(128U,scalarValue,error));
     REQUIRE(transforms.lookup_phase_difference(127U, lut_value, error) && lut_value == 500U);
     REQUIRE(transforms.lookup_wet_dry(0U, lut_value, error) && lut_value == 0U);
     REQUIRE(transforms.lookup_wet_dry(128U, lut_value, error) && lut_value == 512U);
@@ -178,11 +185,11 @@ int main() {
         REQUIRE(phaseOffsets[i].offset_index==phaseOffsetIndices[i]);
         REQUIRE(phaseOffsets[i].value==phaseOffsetValues[i]);
     }
-    REQUIRE(phaseAux.constant_index==188U && phaseAux.value==0x0200U);
+    REQUIRE(phaseAux.constant_index==170U && phaseAux.value==0x0200U);
     REQUIRE(transforms.family_c_22dfe_parameter3_values(
         64U,1000U,2000U,1U,100U,phaseOffsets,phaseAux,error));
     REQUIRE(phaseOffsets[4].offset_index==59U && phaseOffsets[4].value==32718U);
-    REQUIRE(phaseAux.constant_index==188U && phaseAux.value==0U);
+    REQUIRE(phaseAux.constant_index==170U && phaseAux.value==0U);
     REQUIRE(!transforms.family_c_22dfe_parameter3_values(
         128U,1000U,2000U,0U,100U,phaseOffsets,phaseAux,error));
 

@@ -59,6 +59,7 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         !range_ok(rom.size(), kFamilyCTableAddress, kFamilyCCoefficients) ||
         !range_ok(rom.size(), kScalarParameterTableAddress,
                   kScalarParameterEntries * 2U) ||
+        !range_ok(rom.size(), kScalarParameterRegisterIndexAddress,1U) ||
         !range_ok(rom.size(), kPhaseDifferenceTableAddress,
                   kPhaseDifferenceEntries * 2U) ||
         !range_ok(rom.size(), kWetDryTableAddress, kWetDryEntries * 2U) ||
@@ -90,6 +91,12 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         m_family_c[i] = rom[kFamilyCTableAddress + i];
     for (std::size_t i = 0; i < m_scalar_parameter.size(); ++i)
         m_scalar_parameter[i] = read_be16(rom, kScalarParameterTableAddress + i * 2U);
+    m_scalar_parameter_register_index = rom[kScalarParameterRegisterIndexAddress];
+    if (m_scalar_parameter_register_index >= 0xC0U) {
+        clear();
+        error = "QS300 H8 scalar-parameter destination index is outside the constant bank";
+        return false;
+    }
     for (std::size_t i = 0; i < m_phase_difference.size(); ++i)
         m_phase_difference[i] = read_be16(rom, kPhaseDifferenceTableAddress + i * 2U);
     for (std::size_t i = 0; i < m_wet_dry.size(); ++i)
@@ -199,6 +206,7 @@ void Swp00H8MegParameterTransforms::clear() noexcept {
     m_family_b.fill(0U);
     m_family_c.fill(0U);
     m_scalar_parameter.fill(0U);
+    m_scalar_parameter_register_index = 0U;
     m_phase_difference.fill(0U);
     m_wet_dry.fill(0U);
     for (auto& group : m_coefficient_groups)
@@ -283,6 +291,30 @@ bool Swp00H8MegParameterTransforms::lookup_scalar_parameter(
         return false;
     }
     result = m_scalar_parameter[index];
+    return true;
+}
+
+bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter0_value(
+    std::uint8_t staged_parameter,
+    Swp00H8MegConstantValue& value,
+    std::string& error) const noexcept {
+    value = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (staged_parameter >= m_scalar_parameter.size()) {
+        error = "QS300 H8 Family-C sub-ID 0 scalar LUT index exceeds 127";
+        return false;
+    }
+
+    // H8 0x22EA8 passes 0x6002A5 to 0x1F52E. The helper reads one
+    // destination index via the pointer at 0x72F71 and the 16-bit value
+    // from the scalar LUT at 0x6E6D4, then stages it for constant writer
+    // 0x27732.
+    value.constant_index = m_scalar_parameter_register_index;
+    value.value = m_scalar_parameter[staged_parameter];
     return true;
 }
 

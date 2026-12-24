@@ -21,6 +21,21 @@ switches at `0x232EA`. The special `0xFF` entry at `0x22E14` sets RAM
 the guard. This is an initialization/buffer-build path, not evidence that all
 of its intermediate values are immediately written to the physical MEG.
 
+## Sub-ID 0: scalar parameter shadow value
+
+Code path: `0x22EA8` → `0x1F52E` → `0x27732`.
+
+The handler reads the byte at `0x6002A5` and passes it with a pointer to
+the one-byte destination map at ROM `0x72F71`. Helper `0x1F52E` reads the
+16-bit big-endian scalar LUT at `0x6E6D4`, stages the selected value in
+`0x600064 + 2*destination_index`, and calls the one-entry constant writer
+`0x27732`. The verified ROM byte at `0x72F71` is `119`.
+
+The C++ API `family_c_22dfe_parameter0_value()` now returns this exact
+constant-index/value pair for a staged 0..127 parameter. This captures the
+shadow calculation, not a guarantee of physical DSP writes: the writer still
+observes the `0x600043` guard.
+
 ## Sub-ID 1: four constant words
 
 Code path: `0x22EBC` → `0x1F5FE` → `0x27732`.
@@ -97,6 +112,6 @@ so the resolver's values in that path are intermediate MEG shadow values.
 The new C++ methods model the arithmetic and ROM index maps only; they do not
 claim the values were committed to the live SWP00 register interface.
 
-This audit does not reconstruct the remaining sub-IDs (0, 3, 5–9, 0x0E),
+This audit captures sub-ID 0 and the arithmetic/map for sub-ID 3. The known 0x22E14 initialization recursion calls 0, 1, 2, 0x0E, 5 and 7, but does not call sub-ID 3; no other confirmed caller for the sub-ID-3 case has been established. Sub-IDs 5–9 and 0x0E remain partially reconstructed,
 the Family-C mode 1–3 handlers, or the captured startup/runtime RAM state.
 It also does not produce a complete 64-offset / 192-constant MEG image.
