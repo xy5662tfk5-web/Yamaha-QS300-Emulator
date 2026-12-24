@@ -185,7 +185,12 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
     selectors.family_c = 1U;
     selectors.family_c_mode = 0U;
     selectors.meg_control_600042 = 0U;
-    return load_normalized_subcpu(rom, selectors, image, error);
+    const bool loaded = load_normalized_subcpu(rom, selectors, image, error);
+    if (loaded) {
+        image.variation_type_msb = variation_type_msb;
+        image.variation_type_lsb = variation_type_lsb;
+    }
+    return loaded;
 }
 
 bool Swp00MegFirmwareLoader::load_factory_voice(
@@ -370,8 +375,6 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
         (static_cast<std::uint16_t>(family_c_mode) << 6U));
     image.registers.load_words(offsets, constants, meg_control);
     image.send_attenuation = send_curve;
-    image.variation_type_msb = variation_type_msb;
-    image.variation_type_lsb = variation_type_lsb;
     image.family_a_selector = family_a_selector;
     image.family_b_selector = family_b_selector;
     image.family_c_selector = family_c_selector;
