@@ -112,7 +112,7 @@ bool Swp00H8MegSelectorResolver::resolve(
         selectors.family_c=m_sub_cpu[kFamilyCSpecialSelectorMap+c_index];
         selectors.family_c_mode=m_sub_cpu[kFamilyCSpecialModeMap+c_index];
     } else if(input.family_c_type<=0x0BU) {
-        selectors.family_c=(input.mode_flags_6002d6==1U)?0U:1U;
+        selectors.family_c=((input.mode_flags_6002d6&1U)!=0U)?0U:1U;
         selectors.family_c_mode=0U;
     } else {
         // Types 0x0C..0x13 and 0x15..0x3F leave the existing RAM bytes intact.

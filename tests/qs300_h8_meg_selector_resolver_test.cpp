@@ -40,7 +40,7 @@ int main(){
  require(resolver.resolve(input,out,error)&&out.family_c==12U&&out.family_c_mode==3U);
  input.family_c_type=0x4FU;
  require(resolver.resolve(input,out,error)&&out.family_c==1U&&out.family_c_mode==0U);
- input.family_c_type=0x0BU;input.mode_flags_6002d6=1U;
+ input.family_c_type=0x0BU;input.mode_flags_6002d6=3U; // H8 tests bit 0, not exact equality.
  require(resolver.resolve(input,out,error)&&out.family_c==0U&&out.family_c_mode==0U);
  input.mode_flags_6002d6=2U;
  require(resolver.resolve(input,out,error)&&out.family_c==1U&&out.family_c_mode==0U);
