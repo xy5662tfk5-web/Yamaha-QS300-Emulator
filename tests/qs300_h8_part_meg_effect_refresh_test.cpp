@@ -21,8 +21,9 @@ int main() {
         rom[0x705EEU+i]=static_cast<std::uint8_t>(255U-(i*255U)/127U);
         put_be16(rom,0x7046EU+i*2U,static_cast<std::uint16_t>(512U-(i*512U)/127U));
     }
-    for(std::size_t i=0;i<129U;++i)
+    for(std::size_t i=0;i<128U;++i)
         rom[0x7056EU+i]=static_cast<std::uint8_t>(128U-i);
+    rom[0x7056EU+128U]=0xFFU;
 
     qs300::Swp00H8PartMegEffectRefresh refresh;
     std::string error;
