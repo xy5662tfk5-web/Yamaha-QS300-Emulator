@@ -80,6 +80,14 @@ int main() {
     rom[0x72DB2U + 4U] = 5U;
     rom[0x72DB7U + 4U] = 6U;
 
+    // H8 power-on initializer blocks: A/B/C descriptor pairs.
+    rom[0x7028EU] = 1U; rom[0x7028FU] = 0U;
+    rom[0x702E0U] = 0x41U; rom[0x702E1U] = 0U; // mode-0 B -> selector 1.
+    rom[0x702A2U] = 0x41U; rom[0x702A3U] = 0U; // alternate B -> selector 1.
+    rom[0x702B8U] = 5U; rom[0x702B9U] = 0U;
+    rom[0x702B8U + 0x1AU] = 0U; // bit 0 of 6002D6 clear -> C selector 1.
+    rom[0x6FFD2U] = 1U;
+
     constexpr std::size_t a = 0x70B94U + 3U * 0x90U;
     constexpr std::size_t b = 0x70DD4U + 1U * 0x4CU;
     constexpr std::size_t c = 0x70FE8U + 1U * 0xD4U;

@@ -55,3 +55,6 @@ Type/index lookup outputs are not final record IDs. H8 0x190F6 performs a second
 ## H8 runtime Family A/B/C selector resolver
 
 The runtime selector bytes are independent: A uses RAM 611BFE/BFF, B uses 611C12/13, C uses 611C28/29. H8 15FC2 resolves them to 60004D, 60004E, 60004F and 60004C. The C-family mode selects one of four record maps and record bases: mode 0 uses 38BEE / 70FE8 / 726A2; mode 1 uses 38C05 / 71904 / 72982; mode 2 uses 38C08 / 71B80 / 729E2; mode 3 uses 38C11 / 71ED0 / 72B02. H8 27F7A builds the DSP control byte as (600042 << 1) | (60004C << 6). The new loader overload accepts a complete Swp00MegRuntimeSelectors snapshot; the two-byte legacy overload remains only as a compatibility path with B/C power-on defaults.
+
+
+The legacy FactoryVoice overload now obtains Family-B, Family-C and C-mode from the actual H8 power-on initializer blocks (global mode 0 baseline) via `Swp00H8MegSelectorResolver::resolve_power_on_defaults()`. It only overlays the supplied factory Variation Type into the Family-A type/index path. Callers with a captured H8 runtime snapshot should continue to use the explicit `Swp00MegRuntimeSelectors` overload; the default path does not model subsequent MIDI/SysEx selector changes.

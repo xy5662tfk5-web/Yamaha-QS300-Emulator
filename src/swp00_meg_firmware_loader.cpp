@@ -175,16 +175,17 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
     const std::vector<std::uint8_t>& rom, std::uint8_t variation_type_msb,
     std::uint8_t variation_type_lsb, Swp00MegFirmwareImage& image,
     std::string& error) const {
-    // Compatibility path: only the A type/index pair is supplied here.
-    // For live playback use the overload taking all four 60004D/4E/4F/4C
-    // runtime selectors from Swp00H8MegSelectorResolver.
+    // Compatibility API: the caller only supplies the factory Variation
+    // Type A bytes. Resolve the real power-on B/C selector state from the ROM
+    // initialization blocks, rather than assuming B=1/C=1.
+    Swp00H8MegSelectorResolver selector_resolver;
+    if (!selector_resolver.load_normalized_subcpu(rom, error))
+        return fail(image, error, error);
     Swp00MegRuntimeSelectors selectors{};
+    if (!selector_resolver.resolve_power_on_defaults(0U, selectors, error))
+        return fail(image, error, error);
     selectors.family_a = resolve_family_a_selector(
         rom, variation_type_msb, variation_type_lsb);
-    selectors.family_b = 1U;
-    selectors.family_c = 1U;
-    selectors.family_c_mode = 0U;
-    selectors.meg_control_600042 = 0U;
     const bool loaded = load_normalized_subcpu(rom, selectors, image, error);
     if (loaded) {
         image.variation_type_msb = variation_type_msb;
