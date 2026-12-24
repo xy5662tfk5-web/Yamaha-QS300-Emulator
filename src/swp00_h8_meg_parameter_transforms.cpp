@@ -14,6 +14,21 @@ std::int32_t signed_word(std::uint16_t value) noexcept {
                             : static_cast<std::int32_t>(value) - 0x10000;
 }
 
+std::uint16_t read_be16(const std::vector<std::uint8_t>& rom,
+                        std::size_t address) noexcept {
+    return static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(rom[address]) << 8U) |
+        static_cast<std::uint16_t>(rom[address + 1U]));
+}
+
+template <std::size_t N>
+bool monotonic_non_decreasing(const std::array<std::uint16_t, N>& values) noexcept {
+    for (std::size_t i = 1; i < N; ++i)
+        if (values[i] < values[i - 1U])
+            return false;
+    return true;
+}
+
 std::int32_t arithmetic_shift_right(std::int32_t value, unsigned shift) noexcept {
     if (shift == 0U) return value;
     const auto divisor = static_cast<std::int32_t>(1U << shift);
@@ -41,8 +56,13 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
     }
     if (!range_ok(rom.size(), kFamilyATableAddress, kFamilyACoefficients) ||
         !range_ok(rom.size(), kFamilyBTableAddress, kFamilyBCoefficients) ||
-        !range_ok(rom.size(), kFamilyCTableAddress, kFamilyCCoefficients)) {
-        error = "QS300 H8 MEG selector coefficient tables are outside SubCPU ROM";
+        !range_ok(rom.size(), kFamilyCTableAddress, kFamilyCCoefficients) ||
+        !range_ok(rom.size(), kScalarParameterTableAddress,
+                  kScalarParameterEntries * 2U) ||
+        !range_ok(rom.size(), kPhaseDifferenceTableAddress,
+                  kPhaseDifferenceEntries * 2U) ||
+        !range_ok(rom.size(), kWetDryTableAddress, kWetDryEntries * 2U)) {
+        error = "QS300 H8 MEG coefficient/lookup tables are outside SubCPU ROM";
         return false;
     }
     for (std::size_t i = 0; i < m_family_a.size(); ++i)
@@ -51,6 +71,25 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         m_family_b[i] = rom[kFamilyBTableAddress + i];
     for (std::size_t i = 0; i < m_family_c.size(); ++i)
         m_family_c[i] = rom[kFamilyCTableAddress + i];
+    for (std::size_t i = 0; i < m_scalar_parameter.size(); ++i)
+        m_scalar_parameter[i] = read_be16(rom, kScalarParameterTableAddress + i * 2U);
+    for (std::size_t i = 0; i < m_phase_difference.size(); ++i)
+        m_phase_difference[i] = read_be16(rom, kPhaseDifferenceTableAddress + i * 2U);
+    for (std::size_t i = 0; i < m_wet_dry.size(); ++i)
+        m_wet_dry[i] = read_be16(rom, kWetDryTableAddress + i * 2U);
+
+    // Endpoints and monotonicity are part of the audited QS300 ROM table shape.
+    // The contents remain ROM-derived; this validates rather than synthesizes them.
+    if (!monotonic_non_decreasing(m_scalar_parameter) ||
+        !monotonic_non_decreasing(m_phase_difference) ||
+        !monotonic_non_decreasing(m_wet_dry) ||
+        m_scalar_parameter.front() != 0U || m_scalar_parameter.back() != 886U ||
+        m_phase_difference.front() != 0U || m_phase_difference.back() != 500U ||
+        m_wet_dry.front() != 0U || m_wet_dry.back() != 512U) {
+        clear();
+        error = "QS300 H8 MEG scalar/phase/wet-dry ROM lookup tables failed audit validation";
+        return false;
+    }
     m_ready = true;
     return true;
 }
@@ -60,6 +99,9 @@ void Swp00H8MegParameterTransforms::clear() noexcept {
     m_family_a.fill(0U);
     m_family_b.fill(0U);
     m_family_c.fill(0U);
+    m_scalar_parameter.fill(0U);
+    m_phase_difference.fill(0U);
+    m_wet_dry.fill(0U);
 }
 
 std::uint16_t Swp00H8MegParameterTransforms::unsigned_128_over_127(
@@ -117,6 +159,55 @@ std::int16_t Swp00H8MegParameterTransforms::multiply_word_and_shift_six(
     const auto product = static_cast<std::uint16_t>(
         static_cast<std::uint32_t>(coefficient) * static_cast<std::uint32_t>(value));
     return static_cast<std::int16_t>(arithmetic_shift_right(signed_word(product), 6U));
+}
+
+
+bool Swp00H8MegParameterTransforms::lookup_scalar_parameter(
+    std::uint8_t index, std::uint16_t& result, std::string& error) const noexcept {
+    result = 0U;
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (static_cast<std::size_t>(index) >= m_scalar_parameter.size()) {
+        error = "QS300 H8 MEG scalar parameter LUT index exceeds 127";
+        return false;
+    }
+    result = m_scalar_parameter[index];
+    return true;
+}
+
+bool Swp00H8MegParameterTransforms::lookup_phase_difference(
+    std::uint8_t index, std::uint16_t& result, std::string& error) const noexcept {
+    result = 0U;
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (static_cast<std::size_t>(index) >= m_phase_difference.size()) {
+        error = "QS300 H8 MEG phase-difference LUT index exceeds 127";
+        return false;
+    }
+    result = m_phase_difference[index];
+    return true;
+}
+
+bool Swp00H8MegParameterTransforms::lookup_wet_dry(
+    std::uint8_t index, std::uint16_t& result, std::string& error) const noexcept {
+    result = 0U;
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (static_cast<std::size_t>(index) >= m_wet_dry.size()) {
+        error = "QS300 H8 MEG wet/dry LUT index exceeds 128";
+        return false;
+    }
+    result = m_wet_dry[index];
+    return true;
 }
 
 bool Swp00H8MegParameterTransforms::scale_family_a(

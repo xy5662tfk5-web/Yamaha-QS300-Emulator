@@ -22,6 +22,29 @@ The shifts match H8 register width. Centered converters use the low 16-bit
 product interpreted as a signed word before arithmetic shifts. Floating
 point or truncation toward zero for negative values would change outputs.
 
+## Additional ROM lookup tables
+
+The static MEG table audit also identifies three independent big-endian 16-bit
+lookup tables, now loaded and bounds-checked by this module:
+
+| Table | Normalized SubCPU ROM | Entries | Audited endpoints |
+|---|---:|---:|---:|
+| Scalar parameter LUT | `0x6E6D4` | 128 words | 0 .. 886 |
+| Phase-difference LUT | `0x6F0FE` | 128 words | 0 .. 500 |
+| Wet/dry LUT | `0x6EEFA` | 129 words | 0 .. 512 |
+
+The 129-word wet/dry table is intentionally one entry longer than the two
+byte-indexed 128-entry tables. Lookups reject indexes outside their individual
+table bounds. ROM loading validates monotonicity and the audited endpoints;
+it does not fabricate a linear substitute.
+
+The scalar table's documented destination is RAM index 119 / SWP00 constant
+address `0x2EE`. The wet/dry lookup writes MEG constant indexes
+178, 180, 181, 184, 185 and 187 through the separate H8 parameter handler.
+The phase-difference table feeds ten offset indexes. The module exposes the
+lookup results but does not yet claim that the full effect handler's
+intermediate arithmetic and all final register writes are connected.
+
 ## Selector-dependent scales
 
 | Family | ROM base | Entries | H8 selector |
@@ -34,8 +57,8 @@ The H8 helpers `0x1BDBA`, `0x1BDF2` and `0x1BE2A` multiply the 16-bit input
 by the selected byte, keep the low word, then execute six arithmetic
 word shifts. C-table address is `0x70312 + mode*23 + selector`.
 
-This module validates ROM size and selector bounds. It does not yet feed
-these transformed values into the final MEG coefficient/offset register
-image; the remaining parameter-ID dispatch and effect-specific handlers
-are still needed. These are exact arithmetic blocks, not a claim that the
-full MEG runtime has been reconstructed.
+This module validates ROM size, selector bounds and the three audited lookup
+tables. It still does not feed every transformed value into the final MEG
+coefficient/offset register image: the remaining parameter-ID dispatch and
+effect-specific handlers are still needed. These are exact arithmetic and
+ROM-table blocks, not a claim that the full MEG runtime has been reconstructed.

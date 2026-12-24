@@ -65,6 +65,17 @@ int main() {
     for (std::size_t i = 0; i < 15U; ++i) rom[0x70303U + i] = static_cast<std::uint8_t>(0x20U + i);
     for (std::size_t i = 0; i < 69U; ++i) rom[0x70312U + i] = static_cast<std::uint8_t>(0x40U + i);
 
+    const auto put_be16 = [&](std::size_t address, std::uint16_t value) {
+        rom[address] = static_cast<std::uint8_t>(value >> 8U);
+        rom[address + 1U] = static_cast<std::uint8_t>(value & 0xFFU);
+    };
+    for (std::size_t i = 0; i < Swp00H8MegParameterTransforms::kScalarParameterEntries; ++i)
+        put_be16(0x6E6D4U + i * 2U, static_cast<std::uint16_t>((i * 886U) / 127U));
+    for (std::size_t i = 0; i < Swp00H8MegParameterTransforms::kPhaseDifferenceEntries; ++i)
+        put_be16(0x6F0FEU + i * 2U, static_cast<std::uint16_t>((i * 500U) / 127U));
+    for (std::size_t i = 0; i < Swp00H8MegParameterTransforms::kWetDryEntries; ++i)
+        put_be16(0x6EEFAU + i * 2U, static_cast<std::uint16_t>((i * 512U) / 128U));
+
     Swp00H8MegParameterTransforms transforms;
     std::string error;
     std::int16_t scaled = 0;
@@ -72,6 +83,15 @@ int main() {
     REQUIRE(!transforms.scale_family_a(0U, 100U, scaled, error));
     REQUIRE(transforms.load_normalized_subcpu(rom, error));
     REQUIRE(transforms.ready());
+    std::uint16_t lut_value = 0U;
+    REQUIRE(transforms.lookup_scalar_parameter(0U, lut_value, error) && lut_value == 0U);
+    REQUIRE(transforms.lookup_scalar_parameter(127U, lut_value, error) && lut_value == 886U);
+    REQUIRE(transforms.lookup_phase_difference(127U, lut_value, error) && lut_value == 500U);
+    REQUIRE(transforms.lookup_wet_dry(0U, lut_value, error) && lut_value == 0U);
+    REQUIRE(transforms.lookup_wet_dry(128U, lut_value, error) && lut_value == 512U);
+    REQUIRE(!transforms.lookup_scalar_parameter(128U, lut_value, error) && !error.empty());
+    REQUIRE(!transforms.lookup_phase_difference(128U, lut_value, error) && !error.empty());
+    REQUIRE(!transforms.lookup_wet_dry(129U, lut_value, error) && !error.empty());
     REQUIRE(transforms.scale_family_a(2U, 128U, scaled, error) && scaled == 6);
     REQUIRE(transforms.scale_family_b(4U, 128U, scaled, error) && scaled == 72);
     REQUIRE(transforms.scale_family_c(1U, 3U, 128U, scaled, error) && scaled == 180);
@@ -82,6 +102,8 @@ int main() {
     REQUIRE(!transforms.scale_family_c(2U, 23U, 1U, scaled, error) && !error.empty());
 
     auto malformed = rom;
+    put_be16(0x6F0FEU + 127U * 2U, 499U);
+    REQUIRE(!Swp00H8MegParameterTransforms{}.load_normalized_subcpu(rom, error));
     malformed.resize(0x7FFFFU);
     Swp00H8MegParameterTransforms rejected;
     REQUIRE(!rejected.load_normalized_subcpu(malformed, error));

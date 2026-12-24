@@ -22,6 +22,12 @@ public:
     static constexpr std::size_t kFamilyATableAddress = 0x702F6U;
     static constexpr std::size_t kFamilyBTableAddress = 0x70303U;
     static constexpr std::size_t kFamilyCTableAddress = 0x70312U;
+    static constexpr std::size_t kScalarParameterTableAddress = 0x6E6D4U;
+    static constexpr std::size_t kPhaseDifferenceTableAddress = 0x6F0FEU;
+    static constexpr std::size_t kWetDryTableAddress = 0x6EEFAU;
+    static constexpr std::size_t kScalarParameterEntries = 128U;
+    static constexpr std::size_t kPhaseDifferenceEntries = 128U;
+    static constexpr std::size_t kWetDryEntries = 129U;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
@@ -55,15 +61,30 @@ public:
                         std::uint16_t value, std::int16_t& result,
                         std::string& error) const noexcept;
 
+    // Static MEG ROM lookup tables from QS300-MEG-ROM-Table-Audit.json.
+    // Each table is stored as big-endian 16-bit words in normalized SubCPU ROM.
+    bool lookup_scalar_parameter(std::uint8_t index, std::uint16_t& result,
+                                 std::string& error) const noexcept;
+    bool lookup_phase_difference(std::uint8_t index, std::uint16_t& result,
+                                 std::string& error) const noexcept;
+    bool lookup_wet_dry(std::uint8_t index, std::uint16_t& result,
+                       std::string& error) const noexcept;
+
     const std::array<std::uint8_t, kFamilyACoefficients>& family_a_table() const noexcept { return m_family_a; }
     const std::array<std::uint8_t, kFamilyBCoefficients>& family_b_table() const noexcept { return m_family_b; }
     const std::array<std::uint8_t, kFamilyCCoefficients>& family_c_table() const noexcept { return m_family_c; }
+    const std::array<std::uint16_t, kScalarParameterEntries>& scalar_parameter_table() const noexcept { return m_scalar_parameter; }
+    const std::array<std::uint16_t, kPhaseDifferenceEntries>& phase_difference_table() const noexcept { return m_phase_difference; }
+    const std::array<std::uint16_t, kWetDryEntries>& wet_dry_table() const noexcept { return m_wet_dry; }
 
 private:
     bool m_ready{};
     std::array<std::uint8_t, kFamilyACoefficients> m_family_a{};
     std::array<std::uint8_t, kFamilyBCoefficients> m_family_b{};
     std::array<std::uint8_t, kFamilyCCoefficients> m_family_c{};
+    std::array<std::uint16_t, kScalarParameterEntries> m_scalar_parameter{};
+    std::array<std::uint16_t, kPhaseDifferenceEntries> m_phase_difference{};
+    std::array<std::uint16_t, kWetDryEntries> m_wet_dry{};
 
     static std::int16_t multiply_word_and_shift_six(std::uint8_t coefficient,
                                                      std::uint16_t value) noexcept;
