@@ -47,7 +47,7 @@ int main() {
     REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(0U) == 0U);
     REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(1U) == 4U);
     REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(64U) == 282U);
-    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(127U) == 559U);
+    REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(127U) == 560U);
     REQUIRE(Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(0xFFFFU) ==
             (static_cast<std::uint32_t>(0xFFFFU) * 0x468FU) / 4096U);
 
