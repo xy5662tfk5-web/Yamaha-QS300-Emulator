@@ -23,19 +23,24 @@ int main() {
     using qs300::Swp00MegRegisterFile;
 
     std::vector<std::uint8_t> rom(0x80000U, 0U);
-    rom[Swp00H8MegRegisterWriter::kOffsetBiasTableAddress + 1U] =
-        Swp00H8MegRegisterWriter::kOffsetBias600054;
-    rom[Swp00H8MegRegisterWriter::kOffsetBiasTableAddress + 2U] =
-        Swp00H8MegRegisterWriter::kOffsetBias600056;
+    constexpr std::array<std::uint8_t,64U> auditedBias{{
+        0U,0U,0U,0U,0U,0U,0U,0U,0U,1U,1U,0U,0U,0U,1U,1U,
+        0U,0U,0U,1U,1U,0U,1U,0U,0U,1U,1U,1U,0U,0U,0U,0U,
+        0U,0U,0U,0U,2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,
+        2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,2U,0U
+    }};
+    for (std::size_t i=0;i<auditedBias.size();++i)
+        rom[Swp00H8MegRegisterWriter::kOffsetBiasTableAddress+i]=auditedBias[i];
 
     Swp00H8MegRegisterWriter writer;
     std::string error;
     REQUIRE(!writer.ready());
     REQUIRE(writer.load_normalized_subcpu(rom, error));
     REQUIRE(writer.ready());
-    REQUIRE(writer.offset_bias_table()[1U] == 1U);
-    REQUIRE(writer.offset_bias_table()[2U] == 2U);
-    REQUIRE(writer.offset_bias_table()[3U] == 0U);
+    REQUIRE(writer.offset_bias_table() == auditedBias);
+    REQUIRE(writer.offset_bias_table()[9U] == 1U);
+    REQUIRE(writer.offset_bias_table()[36U] == 2U);
+    REQUIRE(writer.offset_bias_table()[63U] == 0U);
 
     Swp00MegRegisterFile registers;
     registers.reset();
