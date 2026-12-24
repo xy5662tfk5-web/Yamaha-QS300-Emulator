@@ -75,6 +75,7 @@ int main() {
         put_be32(rom,Dispatcher::kNormalTableAddress+i*4U,Dispatcher::kNoopHandler);
         put_be32(rom,Dispatcher::kAlternateTableAddress+i*4U,Dispatcher::kNoopHandler);
     }
+    put_be32(rom,Dispatcher::kNormalTableAddress+0x59U*4U,0x02F8AU);
     put_be32(rom,Dispatcher::kNormalTableAddress+0x5AU*4U,0x02EF2U);
     put_be32(rom,Dispatcher::kNormalTableAddress+0x5BU*4U,0x02F22U);
     put_be32(rom,Dispatcher::kNormalTableAddress+0x5DU*4U,0x02F9AU);
