@@ -120,7 +120,6 @@ int main() {
     input.global_send_mode = 0U;
     input.global_mode_selector = 3U;
     input.part_state_mode_tag = 3U;
-    require(calculator.calculate(input, *new qs300::Swp00H8EffectSendOutput{}, error));
     qs300::Swp00H8EffectSendOutput output{};
     require(calculator.calculate(input, output, error));
     require(output.variation_curve_index == 64U); // mode tag matches: use E5 directly
