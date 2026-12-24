@@ -129,6 +129,7 @@ int main() {
     snapshot.records[24U][0x10DU]=3U;
     snapshot.records[25U][0xE3U]=0U;
     snapshot.records[25U][0x10DU]=3U;
+    snapshot.records[25U][0x13U]=13U;
     snapshot.records[24U][0x11U]=11U;
     snapshot.records[24U][0x12U]=12U;
     snapshot.records[24U][0x13U]=13U;
