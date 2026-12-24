@@ -29,8 +29,8 @@ void fill_indices(std::vector<std::uint8_t>& rom, std::size_t address,
 
 int main() {
     std::vector<std::uint8_t> rom(0x80000U, 0U);
-    rom[0x6FF6E + 6U * 10U] = 10U;
-    rom[0x38BD2 + 10U] = 3U;
+    rom[0x6FFA0 + 3U * 10U] = 12U;
+    rom[0x38BD2 + 12U] = 3U;
     rom[0x38BDF + 1U] = 1U;
     rom[0x38BEE + 1U] = 1U;
 
@@ -70,15 +70,15 @@ int main() {
     rom[0x38C48 + 28U] = 2U;
 
     for (std::size_t i = 0; i < 16U; ++i) {
-        write_be16(rom, 0x72322U + 10U * 0x20U + i * 2U,
+        write_be16(rom, 0x72322U + 12U * 0x20U + i * 2U,
                    static_cast<std::uint16_t>(0xA000U + i));
         write_be16(rom, 0x724C2U + 1U * 0x20U + i * 2U,
                    static_cast<std::uint16_t>(0xB000U + i));
         write_be16(rom, 0x726A2U + 1U * 0x20U + i * 2U,
                    static_cast<std::uint16_t>(0xC000U + i));
     }
-    rom[0x72DB2U + 2U] = 5U;
-    rom[0x72DB7U + 2U] = 6U;
+    rom[0x72DB2U + 4U] = 5U;
+    rom[0x72DB7U + 4U] = 6U;
 
     constexpr std::size_t a = 0x70B94U + 3U * 0x90U;
     constexpr std::size_t b = 0x70DD4U + 1U * 0x4CU;
@@ -108,8 +108,8 @@ int main() {
     qs300::Swp00MegFirmwareLoader loader;
     qs300::Swp00MegFirmwareImage image;
     std::string error;
-    if (!loader.load_normalized_subcpu(rom, 6U, 0U, image, error) ||
-        !image.ready || image.family_a_selector != 10U ||
+    if (!loader.load_normalized_subcpu(rom, 0x13U, 0U, image, error) ||
+        !image.ready || image.family_a_selector != 12U ||
         image.family_a_record != 3U || image.family_b_record != 1U ||
         image.family_c_record != 1U || image.registers.meg_control() != 0U)
         FAIL_TEST();
@@ -147,7 +147,7 @@ int main() {
 
     auto malformed = rom;
     malformed[0x38C48 + 1U] = 3U;
-    if (loader.load_normalized_subcpu(malformed, 6U, 0U, image, error) ||
+    if (loader.load_normalized_subcpu(malformed, 0x13U, 0U, image, error) ||
         image.ready || error.empty())
         FAIL_TEST();
 

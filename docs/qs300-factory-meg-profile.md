@@ -45,3 +45,8 @@ and its helper routines) to be translated before full factory effect parity
 can be claimed. The current MEG image is ROM-backed, but full parity still
 requires that expansion, exact per-note wet-send routing and hardware audio
 comparison.
+
+
+## Selector-record table bounds correction
+
+Type/index lookup outputs are not final record IDs. H8 0x190F6 performs a second lookup: Family A reads the 45-byte map at 0x38BD2 and produces record IDs 0..10; Family B reads the 28-byte map at 0x38BDF and produces IDs 0..7. Family C uses a mode-specific map at 0x38BEE, 0x38C05, 0x38C08 or 0x38C11. The former A<4/B<7 guard rejected valid records, and the former A type branch had its 0..4 and 5..15 ranges reversed. Both are corrected. The current production overload still receives the A type/index pair and uses power-on Family-B selector 1 and Family-C mode 0 selector 1 until the runtime PartState snapshot is threaded through the renderer.

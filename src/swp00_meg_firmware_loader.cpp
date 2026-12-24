@@ -88,19 +88,23 @@ bool read_index_table(const std::vector<std::uint8_t>& rom,
 
 std::uint8_t resolve_family_a_selector(
     const std::vector<std::uint8_t>& rom,
-    std::uint8_t msb, std::uint8_t lsb) noexcept {
-    if (lsb >= 10U || msb > 0x13U || msb == 0x12U)
+    std::uint8_t type, std::uint8_t index) noexcept {
+    // H8 0x15FD6..0x16086: index >= 10 is replaced by zero.
+    if (index >= 10U)
+        index = 0U;
+    if (type > 0x13U || type == 0x12U)
         return 0U;
-    if (msb >= 0x10U) {
+    if (type >= 0x10U) {
         const auto address = kVariationTableHigh +
-            static_cast<std::size_t>(msb - 0x10U) * 10U + lsb;
+            static_cast<std::size_t>(type - 0x10U) * 10U + index;
         return address < rom.size() ? rom[address] : 0U;
     }
-    if (msb <= 4U)
-        return 0U;
-    const auto address = kVariationTableLow +
-        static_cast<std::size_t>(msb) * 10U + lsb;
-    return address < rom.size() ? rom[address] : 0U;
+    if (type <= 4U) {
+        const auto address = kVariationTableLow +
+            static_cast<std::size_t>(type) * 10U + index;
+        return address < rom.size() ? rom[address] : 0U;
+    }
+    return 0U;
 }
 
 bool load_constants(const std::vector<std::uint8_t>& rom,
@@ -225,8 +229,10 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
     const auto family_a_record = rom[kFamilyASelectorTable + family_a_selector];
     const auto family_b_record = rom[kFamilyBSelectorTable + family_b_selector];
     const auto family_c_record = rom[kFamilyCSelectorTableMode0 + family_c_selector];
-    if (family_a_record >= 4U || family_b_record >= 7U)
-        return fail(image, error, "QS300 MEG factory record selector is invalid");
+    // 0x38BD2 has 45 entries and returns Family-A record IDs 0..10.
+    // 0x38BDF has 28 entries and returns Family-B record IDs 0..7.
+    if (family_a_record > 10U || family_b_record > 7U)
+        return fail(image, error, "QS300 MEG factory record selector is outside the H8 record map");
 
     const auto a_base = kFamilyARecordBase +
         static_cast<std::size_t>(family_a_record) * kARecordBytes;
