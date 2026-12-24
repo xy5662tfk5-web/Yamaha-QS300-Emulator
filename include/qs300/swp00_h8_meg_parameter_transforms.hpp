@@ -18,6 +18,13 @@ struct Swp00H8MegEqRegisterMap {
     std::array<std::uint8_t,3U> destination_constant_indices{};
 };
 
+// A ROM/firmware-resolved MEG constant value. This is a computed shadow value;
+// it is not proof that the live H8 writer committed it to the physical DSP.
+struct Swp00H8MegConstantValue {
+    std::uint8_t constant_index{};
+    std::uint16_t value{};
+};
+
 class Swp00H8MegParameterTransforms final {
 public:
     static constexpr std::size_t kRomBytes = 0x80000U;
@@ -50,6 +57,8 @@ public:
     static constexpr std::size_t kEqLowDestinationTableAddress = 0x72F3AU;
     static constexpr std::size_t kEqHighSourceTableAddress = 0x72F37U;
     static constexpr std::size_t kEqHighDestinationTableAddress = 0x72F3DU;
+    static constexpr std::size_t kFamilyC22DfeParameter1WriteCount = 4U;
+    static constexpr std::size_t kFamilyC22DfeParameter2WriteCount = 2U;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
@@ -117,6 +126,22 @@ public:
         std::string& error) const noexcept;
     bool parameter10_wet_dry_register_indices(
         std::array<std::uint8_t,kParameter10RegisterIndexCount>& indices,
+        std::string& error) const noexcept;
+
+    // H8 Family-C mode-0 handler 0x22DFE sub-parameter 1:
+    // staged 0x6002A6 low byte is shifted left once (8-bit wrap), then
+    // converted by 0x1F5FE and mapped through 0x72F86/89/8C/8E.
+    bool family_c_22dfe_parameter1_values(
+        std::uint16_t staged_word,
+        std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter1WriteCount>& values,
+        std::string& error) const noexcept;
+
+    // H8 Family-C mode-0 handler 0x22DFE sub-parameter 2:
+    // staged 0x6002A8 word is converted by 0x1BD3A (0x5E coefficient,
+    // four arithmetic shifts, low ten bits) and mapped through 0x73056/57.
+    bool family_c_22dfe_parameter2_values(
+        std::uint16_t staged_word,
+        std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter2WriteCount>& values,
         std::string& error) const noexcept;
 
     // Parameters 6/7 EQ are static source->destination register maps in ROM.
