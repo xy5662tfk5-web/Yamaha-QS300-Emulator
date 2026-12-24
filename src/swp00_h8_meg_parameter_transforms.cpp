@@ -65,7 +65,15 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         !range_ok(rom.size(), kCoefficientGroupAddresses[0], kCoefficientGroupWidth) ||
         !range_ok(rom.size(), kCoefficientGroupAddresses[1], kCoefficientGroupWidth) ||
         !range_ok(rom.size(), kCoefficientGroupAddresses[2], kCoefficientGroupWidth) ||
-        !range_ok(rom.size(), kCoefficientGroupAddresses[3], kCoefficientGroupWidth)) {
+        !range_ok(rom.size(), kCoefficientGroupAddresses[3], kCoefficientGroupWidth) ||
+        !range_ok(rom.size(), kParameter2RegisterIndexAddresses[0], 1U) ||
+        !range_ok(rom.size(), kParameter2RegisterIndexAddresses[1], 1U) ||
+        !range_ok(rom.size(), kParameter2RegisterIndexAddresses[2], 1U) ||
+        !range_ok(rom.size(), kParameter2RegisterIndexAddresses[3], 1U) ||
+        !range_ok(rom.size(), kParameter3RegisterIndexAddresses[0], 1U) ||
+        !range_ok(rom.size(), kParameter3RegisterIndexAddresses[1], 1U) ||
+        !range_ok(rom.size(), kParameter4OffsetIndexAddress,kParameter4OffsetIndexCount) ||
+        !range_ok(rom.size(), kParameter10RegisterIndexAddress,kParameter10RegisterIndexCount)) {
         error = "QS300 H8 MEG coefficient/lookup tables are outside SubCPU ROM";
         return false;
     }
@@ -90,6 +98,44 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
                 return false;
             }
             m_coefficient_groups[group][i] = index;
+        }
+    }
+
+    const auto read_constant_index = [&](std::size_t address, std::uint8_t& value) {
+        value = rom[address];
+        return value < 0xC0U;
+    };
+    for (std::size_t i = 0; i < m_parameter2_register_indices.size(); ++i) {
+        if (!read_constant_index(kParameter2RegisterIndexAddresses[i],
+                                 m_parameter2_register_indices[i])) {
+            clear();
+            error = "QS300 H8 parameter-2 destination index is outside the constant bank";
+            return false;
+        }
+    }
+    for (std::size_t i = 0; i < m_parameter3_register_indices.size(); ++i) {
+        if (!read_constant_index(kParameter3RegisterIndexAddresses[i],
+                                 m_parameter3_register_indices[i])) {
+            clear();
+            error = "QS300 H8 parameter-3 destination index is outside the constant bank";
+            return false;
+        }
+    }
+    for (std::size_t i = 0; i < m_parameter4_offset_indices.size(); ++i) {
+        const auto index = rom[kParameter4OffsetIndexAddress + i];
+        if (index >= 0x40U) {
+            clear();
+            error = "QS300 H8 parameter-4 destination index is outside the offset bank";
+            return false;
+        }
+        m_parameter4_offset_indices[i] = index;
+    }
+    for (std::size_t i = 0; i < m_parameter10_register_indices.size(); ++i) {
+        if (!read_constant_index(kParameter10RegisterIndexAddress + i,
+                                 m_parameter10_register_indices[i])) {
+            clear();
+            error = "QS300 H8 parameter-10 destination index is outside the constant bank";
+            return false;
         }
     }
 
@@ -119,6 +165,10 @@ void Swp00H8MegParameterTransforms::clear() noexcept {
     m_wet_dry.fill(0U);
     for (auto& group : m_coefficient_groups)
         group.fill(0U);
+    m_parameter2_register_indices.fill(0U);
+    m_parameter3_register_indices.fill(0U);
+    m_parameter4_offset_indices.fill(0U);
+    m_parameter10_register_indices.fill(0U);
 }
 
 std::uint16_t Swp00H8MegParameterTransforms::unsigned_128_over_127(
@@ -270,6 +320,63 @@ bool Swp00H8MegParameterTransforms::coefficient_group_register_indices(
     }
     indices = m_coefficient_groups[static_cast<std::size_t>(group - 1U)];
     return true;
+}
+
+
+bool Swp00H8MegParameterTransforms::convert_parameter2_lfo_am_depth(
+    std::uint8_t parameter, std::uint16_t& result, std::string& error) const noexcept {
+    result=0U;
+    error.clear();
+    if(!m_ready) { error="QS300 H8 MEG transform tables are not loaded"; return false; }
+    if(parameter>0x7FU) { error="QS300 H8 parameter-2 input exceeds 0x7F"; return false; }
+    // H8 0x01F5FE: floor(parameter * 0x80 / 0x7F).
+    result=static_cast<std::uint16_t>(
+        (static_cast<std::uint32_t>(parameter)*0x80U)/0x7FU);
+    return true;
+}
+
+bool Swp00H8MegParameterTransforms::convert_parameter3_pm_depth(
+    std::uint8_t parameter, std::uint16_t& result, std::string& error) const noexcept {
+    result=0U;
+    error.clear();
+    if(!m_ready) { error="QS300 H8 MEG transform tables are not loaded"; return false; }
+    if(parameter>0x7FU) { error="QS300 H8 parameter-3 input exceeds 0x7F"; return false; }
+    // H8 0x01BCFE: signed word multiply, arithmetic shift by four, low ten bits.
+    const auto centered=static_cast<std::int32_t>(parameter)-0x40;
+    const auto product=centered*0x7D;
+    const auto shifted=arithmetic_shift_right(product,4U);
+    result=static_cast<std::uint16_t>(shifted)&0x03FFU;
+    return true;
+}
+
+bool Swp00H8MegParameterTransforms::parameter2_register_indices(
+    std::array<std::uint8_t,4U>& indices, std::string& error) const noexcept {
+    indices={}; error.clear();
+    if(!m_ready) { error="QS300 H8 MEG transform tables are not loaded"; return false; }
+    indices=m_parameter2_register_indices; return true;
+}
+
+bool Swp00H8MegParameterTransforms::parameter3_register_indices(
+    std::array<std::uint8_t,2U>& indices, std::string& error) const noexcept {
+    indices={}; error.clear();
+    if(!m_ready) { error="QS300 H8 MEG transform tables are not loaded"; return false; }
+    indices=m_parameter3_register_indices; return true;
+}
+
+bool Swp00H8MegParameterTransforms::parameter4_offset_register_indices(
+    std::array<std::uint8_t,kParameter4OffsetIndexCount>& indices,
+    std::string& error) const noexcept {
+    indices={}; error.clear();
+    if(!m_ready) { error="QS300 H8 MEG transform tables are not loaded"; return false; }
+    indices=m_parameter4_offset_indices; return true;
+}
+
+bool Swp00H8MegParameterTransforms::parameter10_wet_dry_register_indices(
+    std::array<std::uint8_t,kParameter10RegisterIndexCount>& indices,
+    std::string& error) const noexcept {
+    indices={}; error.clear();
+    if(!m_ready) { error="QS300 H8 MEG transform tables are not loaded"; return false; }
+    indices=m_parameter10_register_indices; return true;
 }
 
 bool Swp00H8MegParameterTransforms::scale_family_a(

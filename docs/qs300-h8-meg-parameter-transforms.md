@@ -44,6 +44,22 @@ H8 effect selector 0x45 (rotary speaker) uses groups 1–4; selector 0x46
 indexes. It does not assign values to them until the relevant handler's live
 parameters and scaling sequence have been reconstructed.
 
+The static audit also gives these Voice Common variation paths:
+
+- Parameter 2, workspace 0x6002A6: `floor(parameter * 0x80 / 0x7F)`,
+  destination constant indexes from 0x72F86, 0x72F89, 0x72F8C and 0x72F8E.
+- Parameter 3, workspace 0x6002A8: signed `(parameter - 0x40) * 0x7D`,
+  arithmetic shift right by four and mask to ten bits; destination indexes
+  from 0x73057 and 0x73056.
+- Parameter 4 uses the Phase Difference LUT at 0x6F0FE and ten offset-register
+  indexes at 0x7308B.
+- Parameter 10 uses the Wet/Dry LUT at 0x6EEFA and six constant-register
+  indexes at 0x730A4.
+
+These formulas and index maps are exposed by the transform class. They remain
+separate from the final Voice/Element dispatcher until the associated H8 call
+sequence is connected.
+
 The scalar table's documented destination is RAM index 119 / SWP00 constant
 address `0x2EE`. The wet/dry lookup writes MEG constant indexes
 178, 180, 181, 184, 185 and 187 through the separate H8 parameter handler.

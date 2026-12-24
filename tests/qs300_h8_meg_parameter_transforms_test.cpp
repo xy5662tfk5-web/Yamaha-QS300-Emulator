@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include <cstdlib>
 #include <cstdio>
 #include <string>
@@ -86,6 +87,18 @@ int main() {
         for (std::size_t i = 0; i < coefficientGroups[group].size(); ++i)
             rom[Swp00H8MegParameterTransforms::kCoefficientGroupAddresses[group] + i] =
                 coefficientGroups[group][i];
+    constexpr std::array<std::uint8_t,4> parameter2Indices{{117U,133U,149U,165U}};
+    constexpr std::array<std::uint8_t,2> parameter3Indices{{175U,171U}};
+    constexpr std::array<std::uint8_t,10> parameter4Indices{{58U,40U,41U,51U,52U,59U,45U,46U,56U,57U}};
+    constexpr std::array<std::uint8_t,6> parameter10Indices{{178U,180U,181U,184U,185U,187U}};
+    for (std::size_t i=0;i<parameter2Indices.size();++i)
+        rom[Swp00H8MegParameterTransforms::kParameter2RegisterIndexAddresses[i]]=parameter2Indices[i];
+    for (std::size_t i=0;i<parameter3Indices.size();++i)
+        rom[Swp00H8MegParameterTransforms::kParameter3RegisterIndexAddresses[i]]=parameter3Indices[i];
+    for (std::size_t i=0;i<parameter4Indices.size();++i)
+        rom[Swp00H8MegParameterTransforms::kParameter4OffsetIndexAddress+i]=parameter4Indices[i];
+    for (std::size_t i=0;i<parameter10Indices.size();++i)
+        rom[Swp00H8MegParameterTransforms::kParameter10RegisterIndexAddress+i]=parameter10Indices[i];
 
     Swp00H8MegParameterTransforms transforms;
     std::string error;
@@ -100,6 +113,25 @@ int main() {
     REQUIRE(transforms.lookup_phase_difference(127U, lut_value, error) && lut_value == 500U);
     REQUIRE(transforms.lookup_wet_dry(0U, lut_value, error) && lut_value == 0U);
     REQUIRE(transforms.lookup_wet_dry(128U, lut_value, error) && lut_value == 512U);
+    REQUIRE(transforms.convert_parameter2_lfo_am_depth(0U,lut_value,error) && lut_value==0U);
+    REQUIRE(transforms.convert_parameter2_lfo_am_depth(127U,lut_value,error) && lut_value==128U);
+    REQUIRE(!transforms.convert_parameter2_lfo_am_depth(128U,lut_value,error));
+    REQUIRE(transforms.convert_parameter3_pm_depth(0U,lut_value,error) && lut_value==524U);
+    REQUIRE(transforms.convert_parameter3_pm_depth(64U,lut_value,error) && lut_value==0U);
+    REQUIRE(transforms.convert_parameter3_pm_depth(127U,lut_value,error) && lut_value==492U);
+    REQUIRE(!transforms.convert_parameter3_pm_depth(128U,lut_value,error));
+    std::array<std::uint8_t,4U> parameter2Out{};
+    std::array<std::uint8_t,2U> parameter3Out{};
+    std::array<std::uint8_t,10U> parameter4Out{};
+    std::array<std::uint8_t,6U> parameter10Out{};
+    REQUIRE(transforms.parameter2_register_indices(parameter2Out,error));
+    REQUIRE(parameter2Out==parameter2Indices);
+    REQUIRE(transforms.parameter3_register_indices(parameter3Out,error));
+    REQUIRE(parameter3Out==parameter3Indices);
+    REQUIRE(transforms.parameter4_offset_register_indices(parameter4Out,error));
+    REQUIRE(parameter4Out==parameter4Indices);
+    REQUIRE(transforms.parameter10_wet_dry_register_indices(parameter10Out,error));
+    REQUIRE(parameter10Out==parameter10Indices);
     std::array<std::uint8_t,4> groups{};
     std::uint8_t group_count = 0U;
     REQUIRE(transforms.resolve_effect_handler_groups(0x45U, groups, group_count, error));

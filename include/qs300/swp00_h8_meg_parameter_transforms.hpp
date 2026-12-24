@@ -32,6 +32,14 @@ public:
     static constexpr std::size_t kCoefficientGroupWidth = 4U;
     static constexpr std::array<std::size_t, kCoefficientGroupCount>
         kCoefficientGroupAddresses{{0x72F97U,0x72F9BU,0x72F9FU,0x72FA3U}};
+    static constexpr std::array<std::size_t,4U>
+        kParameter2RegisterIndexAddresses{{0x72F86U,0x72F89U,0x72F8CU,0x72F8EU}};
+    static constexpr std::array<std::size_t,2U>
+        kParameter3RegisterIndexAddresses{{0x73057U,0x73056U}};
+    static constexpr std::size_t kParameter4OffsetIndexAddress = 0x7308BU;
+    static constexpr std::size_t kParameter4OffsetIndexCount = 10U;
+    static constexpr std::size_t kParameter10RegisterIndexAddress = 0x730A4U;
+    static constexpr std::size_t kParameter10RegisterIndexCount = 6U;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
@@ -83,6 +91,24 @@ public:
         std::uint8_t group, std::array<std::uint8_t, kCoefficientGroupWidth>& indices,
         std::string& error) const noexcept;
 
+    // H8 Voice Common variation parameter conversions from the ROM audit.
+    bool convert_parameter2_lfo_am_depth(std::uint8_t parameter,
+                                         std::uint16_t& result,
+                                         std::string& error) const noexcept;
+    bool convert_parameter3_pm_depth(std::uint8_t parameter,
+                                     std::uint16_t& result,
+                                     std::string& error) const noexcept;
+    bool parameter2_register_indices(std::array<std::uint8_t,4U>& indices,
+                                     std::string& error) const noexcept;
+    bool parameter3_register_indices(std::array<std::uint8_t,2U>& indices,
+                                     std::string& error) const noexcept;
+    bool parameter4_offset_register_indices(
+        std::array<std::uint8_t,kParameter4OffsetIndexCount>& indices,
+        std::string& error) const noexcept;
+    bool parameter10_wet_dry_register_indices(
+        std::array<std::uint8_t,kParameter10RegisterIndexCount>& indices,
+        std::string& error) const noexcept;
+
     const std::array<std::uint8_t, kFamilyACoefficients>& family_a_table() const noexcept { return m_family_a; }
     const std::array<std::uint8_t, kFamilyBCoefficients>& family_b_table() const noexcept { return m_family_b; }
     const std::array<std::uint8_t, kFamilyCCoefficients>& family_c_table() const noexcept { return m_family_c; }
@@ -100,6 +126,10 @@ private:
     std::array<std::uint16_t, kWetDryEntries> m_wet_dry{};
     std::array<std::array<std::uint8_t, kCoefficientGroupWidth>,
                kCoefficientGroupCount> m_coefficient_groups{};
+    std::array<std::uint8_t,4U> m_parameter2_register_indices{};
+    std::array<std::uint8_t,2U> m_parameter3_register_indices{};
+    std::array<std::uint8_t,kParameter4OffsetIndexCount> m_parameter4_offset_indices{};
+    std::array<std::uint8_t,kParameter10RegisterIndexCount> m_parameter10_register_indices{};
 
     static std::int16_t multiply_word_and_shift_six(std::uint8_t coefficient,
                                                      std::uint16_t value) noexcept;
