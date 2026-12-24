@@ -4,12 +4,19 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 #include <vector>
 
 namespace {
-void require(bool condition) { if(!condition) std::exit(EXIT_FAILURE); }
+void require_at(bool condition,int line) {
+    if(!condition) {
+        std::fprintf(stderr,"QS300 PartState bank test failed at line %d\\n",line);
+        std::exit(EXIT_FAILURE);
+    }
+}
+#define require(condition) require_at((condition),__LINE__)
 
 void put_be32(std::vector<std::uint8_t>& rom,std::size_t address,std::uint32_t value) {
     rom[address]=static_cast<std::uint8_t>(value>>24U);
