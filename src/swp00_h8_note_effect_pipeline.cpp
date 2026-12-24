@@ -27,8 +27,12 @@ bool Swp00H8NoteEffectPipeline::resolve(
         input.global_mode, note_input);
 
     Swp00H8NoteRecordResolver note_resolver;
-    if (!note_resolver.resolve(note_map, note_input, result.note_record, error))
+    if (!note_resolver.resolve(note_map, note_input, result.note_record)) {
+        error = result.note_record.error.empty()
+            ? "QS300 H8 note-record resolver rejected the PartState input"
+            : result.note_record.error;
         return false;
+    }
 
     result.note_record_found = result.note_record.primary_record_found;
     if (!result.note_record_found) {
