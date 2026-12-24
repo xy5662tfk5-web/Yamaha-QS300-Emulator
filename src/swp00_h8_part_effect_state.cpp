@@ -109,6 +109,31 @@ bool Swp00H8PartEffectState::load_snapshot(
     return true;
 }
 
+bool Swp00H8PartEffectState::load_snapshot(
+    const std::array<std::uint8_t, kSnapshotBytes>& part_state,
+    std::string& error) {
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 PartState writer is not validated against firmware";
+        return false;
+    }
+    m_part_state = part_state;
+    return true;
+}
+
+bool Swp00H8PartEffectState::copy_snapshot(
+    std::array<std::uint8_t, kSnapshotBytes>& part_state,
+    std::string& error) const noexcept {
+    error.clear();
+    part_state = {};
+    if (!m_ready) {
+        error = "QS300 H8 PartState writer is not validated against firmware";
+        return false;
+    }
+    part_state = m_part_state;
+    return true;
+}
+
 Swp00H8PartEffectUpdate Swp00H8PartEffectState::update_for_reverb(
     std::uint8_t object_mode, std::uint8_t mode_tag,
     const Swp00H8PartEffectMode& mode) noexcept {

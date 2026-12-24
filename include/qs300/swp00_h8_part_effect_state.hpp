@@ -68,6 +68,10 @@ public:
     // only the bytes needed by the four effect parameters and their H8 branches.
     bool load_snapshot(const std::vector<std::uint8_t>& part_state,
                        std::string& error);
+    bool load_snapshot(const std::array<std::uint8_t, kSnapshotBytes>& part_state,
+                       std::string& error);
+    bool copy_snapshot(std::array<std::uint8_t, kSnapshotBytes>& part_state,
+                       std::string& error) const noexcept;
 
     // Models the byte write and the exact H8 branch that follows it.
     // Values are intentionally not clamped or re-scaled here.
