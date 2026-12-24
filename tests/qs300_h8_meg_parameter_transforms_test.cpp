@@ -103,16 +103,20 @@ int main() {
     std::array<std::uint8_t,4> groups{};
     std::uint8_t group_count = 0U;
     REQUIRE(transforms.resolve_effect_handler_groups(0x45U, groups, group_count, error));
-    REQUIRE(group_count == 4U && groups == std::array<std::uint8_t,4>{{1U,2U,3U,4U}});
+    const std::array<std::uint8_t,4> rotaryGroups{{1U,2U,3U,4U}};
+    const std::array<std::uint8_t,4> tremoloGroups{{1U,2U,0U,0U}};
+    REQUIRE(group_count == 4U && groups == rotaryGroups);
     REQUIRE(transforms.resolve_effect_handler_groups(0x46U, groups, group_count, error));
-    REQUIRE(group_count == 2U && groups == std::array<std::uint8_t,4>{{1U,2U,0U,0U}});
+    REQUIRE(group_count == 2U && groups == tremoloGroups);
     REQUIRE(!transforms.resolve_effect_handler_groups(0x44U, groups, group_count, error));
     REQUIRE(!error.empty());
     std::array<std::uint8_t,4> coefficient_indices{};
     REQUIRE(transforms.coefficient_group_register_indices(1U, coefficient_indices, error));
-    REQUIRE(coefficient_indices == std::array<std::uint8_t,4>{{114U,113U,111U,115U}});
+    const std::array<std::uint8_t,4> groupOne{{114U,113U,111U,115U}};
+    const std::array<std::uint8_t,4> groupFour{{144U,143U,142U,145U}};
+    REQUIRE(coefficient_indices == groupOne);
     REQUIRE(transforms.coefficient_group_register_indices(4U, coefficient_indices, error));
-    REQUIRE(coefficient_indices == std::array<std::uint8_t,4>{{144U,143U,142U,145U}});
+    REQUIRE(coefficient_indices == groupFour);
     REQUIRE(!transforms.coefficient_group_register_indices(0U, coefficient_indices, error));
     REQUIRE(!error.empty());
     REQUIRE(!transforms.lookup_scalar_parameter(128U, lut_value, error) && !error.empty());
@@ -127,7 +131,6 @@ int main() {
     REQUIRE(!transforms.scale_family_c(3U, 0U, 1U, scaled, error) && !error.empty());
     REQUIRE(!transforms.scale_family_c(2U, 23U, 1U, scaled, error) && !error.empty());
 
-    auto badTable = rom;
     put_be16(0x6F0FEU + 127U * 2U, 499U);
     REQUIRE(!Swp00H8MegParameterTransforms{}.load_normalized_subcpu(rom, error));
     auto malformed = rom;
