@@ -27,7 +27,7 @@ int main() {
     REQUIRE(Swp00H8MegParameterTransforms::unsigned_128_over_127(255U) == 257U);
 
     REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x00U) == 0U);
-    REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x01U) == 4U);
+    REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x01U) == 0x03FCU);
     REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x7FU) == 0x0201U);
     REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x80U) == 516U);
     REQUIRE(Swp00H8MegParameterTransforms::bipolar_512_over_127(0x81U) == 0x01FFU);
