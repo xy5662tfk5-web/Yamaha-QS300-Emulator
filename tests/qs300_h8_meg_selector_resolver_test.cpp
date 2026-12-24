@@ -46,6 +46,27 @@ int main(){
  require(resolver.resolve(input,out,error)&&out.family_c==1U&&out.family_c_mode==0U);
  input.family_c_type=0x20U;input.current_family_c_selector=8U;input.current_family_c_mode=1U;
  require(resolver.resolve(input,out,error)&&out.family_c==8U&&out.family_c_mode==1U);
+
+ // Reproduce H8's actual power-on data movement from the ROM initializer blocks.
+ rom[0x7028EU]=1U; rom[0x7028FU]=0U;       // A type 1/index 0.
+ rom[0x702E0U]=0x41U; rom[0x702E1U]=8U;   // B mode 0: type 41/index 8.
+ rom[0x702A2U]=0x41U; rom[0x702A3U]=0U;  // B other mode: type 41/index 0.
+ rom[0x702B8U]=5U; rom[0x702B9U]=0U;     // C type 5/index 0.
+ rom[0x702B8U+0x1AU]=0U;                // 611C42 -> 6002D6 bit 0 clear.
+ rom[0x6FF6EU+10U]=4U;                  // A default selector.
+ rom[0x6FFD2U+8U]=5U;                    // B mode 0 selector.
+ rom[0x6FFD2U+0U]=9U;                    // B other-mode selector.
+
+ qs300::Swp00MegRuntimeSelectors power_on{};
+ require(resolver.resolve_power_on_defaults(0U,power_on,error));
+ require(power_on.family_a==4U&&power_on.family_b==5U&&
+         power_on.family_c==1U&&power_on.family_c_mode==0U&&
+         power_on.meg_control_600042==0U);
+ require(resolver.resolve_power_on_defaults(1U,power_on,error));
+ require(power_on.family_a==4U&&power_on.family_b==9U&&
+         power_on.family_c==1U&&power_on.family_c_mode==0U&&
+         power_on.meg_control_600042==0U);
+
  auto bad=rom;bad[0x70090U+10U+8U]=23U;
  qs300::Swp00H8MegSelectorResolver rejected;
  require(!rejected.load_normalized_subcpu(bad,error));

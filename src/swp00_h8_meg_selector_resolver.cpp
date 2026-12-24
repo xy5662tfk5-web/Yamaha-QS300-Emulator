@@ -130,4 +130,51 @@ bool Swp00H8MegSelectorResolver::resolve(
     return true;
 }
 
+
+bool Swp00H8MegSelectorResolver::resolve_power_on_defaults(
+    std::uint8_t global_mode,
+    Swp00MegRuntimeSelectors& selectors,
+    std::string& error) const noexcept {
+    selectors = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG selector tables are not loaded";
+        return false;
+    }
+
+    // H8 0x10DC2..0x10E24:
+    //   0x7028E (20 bytes) -> 0x611BFE
+    //   0x702E0 (mode 0) or 0x702A2 (other modes), 22 bytes -> 0x611C12
+    //   0x702B8 (40 bytes) -> 0x611C28
+    constexpr std::size_t kFamilyADefaults = 0x7028EU;
+    constexpr std::size_t kFamilyBMode0Defaults = 0x702E0U;
+    constexpr std::size_t kFamilyBOtherModeDefaults = 0x702A2U;
+    constexpr std::size_t kFamilyCDefaults = 0x702B8U;
+    const auto family_b_defaults = global_mode == 0U
+        ? kFamilyBMode0Defaults : kFamilyBOtherModeDefaults;
+    if (!range_ok(m_sub_cpu.size(), kFamilyADefaults, 20U) ||
+        !range_ok(m_sub_cpu.size(), family_b_defaults, 22U) ||
+        !range_ok(m_sub_cpu.size(), kFamilyCDefaults, 40U)) {
+        error = "QS300 H8 power-on MEG selector initializer is outside SubCPU ROM";
+        return false;
+    }
+
+    Swp00H8MegSelectorInputs input{};
+    input.family_a_type = m_sub_cpu[kFamilyADefaults];
+    input.family_a_index = m_sub_cpu[kFamilyADefaults + 1U];
+    input.family_b_type = m_sub_cpu[family_b_defaults];
+    input.family_b_index = m_sub_cpu[family_b_defaults + 1U];
+    input.family_c_type = m_sub_cpu[kFamilyCDefaults];
+    input.family_c_index = m_sub_cpu[kFamilyCDefaults + 1U];
+
+    // 0x163B2 copies five bytes beginning at 0x611C3E into
+    // 0x6002D0/CE/D2/D4/D6. C+0x1A is therefore the 0x6002D6 flag.
+    input.mode_flags_6002d6 = m_sub_cpu[kFamilyCDefaults + 0x1AU];
+
+    // H8 0x15F00 temporarily sets 0x600042 to one, then resets it to zero
+    // and calls 0x27F7A to apply the final power-on MEG control byte.
+    input.meg_control_600042 = 0U;
+    return resolve(input, selectors, error);
+}
+
 } // namespace qs300

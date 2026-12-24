@@ -52,6 +52,12 @@ public:
                  Swp00MegRuntimeSelectors& selectors,
                  std::string& error) const noexcept;
 
+    // Reconstruct H8 power-on copies 0x10DC2..0x10E24 from ROM into
+    // RAM 0x611BFE/0x611C12/0x611C28, then execute the normal selector logic.
+    bool resolve_power_on_defaults(std::uint8_t global_mode,
+                                   Swp00MegRuntimeSelectors& selectors,
+                                   std::string& error) const noexcept;
+
 private:
     bool m_ready{};
     std::vector<std::uint8_t> m_sub_cpu;
