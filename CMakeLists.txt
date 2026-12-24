@@ -23,6 +23,7 @@ add_library(qs300_core STATIC
     src/swp00_h8_effect_send.cpp
     src/swp00_h8_part_effect_state.cpp
     src/swp00_h8_voice_common_meg.cpp
+    src/swp00_h8_meg_parameter_transforms.cpp
     src/swp00_h8_note_record_resolver.cpp
     src/swp00_voice_blocks.cpp
     src/swp00_voice_runtime.cpp
@@ -127,6 +128,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_h8_voice_common_meg_test tests/qs300_h8_voice_common_meg_test.cpp)
     target_link_libraries(qs300_h8_voice_common_meg_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_voice_common_meg_test COMMAND qs300_h8_voice_common_meg_test)
+
+    add_executable(qs300_h8_meg_parameter_transforms_test tests/qs300_h8_meg_parameter_transforms_test.cpp)
+    target_link_libraries(qs300_h8_meg_parameter_transforms_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_meg_parameter_transforms_test COMMAND qs300_h8_meg_parameter_transforms_test)
 
     add_executable(qs300_h8_note_record_resolver_test tests/qs300_h8_note_record_resolver_test.cpp)
     target_link_libraries(qs300_h8_note_record_resolver_test PRIVATE qs300_core)

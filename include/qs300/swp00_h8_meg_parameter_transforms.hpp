@@ -1,0 +1,72 @@
+#pragma once
+
+#include "qs300/firmware_rom_set.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace qs300 {
+
+// Exact fixed-point operations recovered from QS300 H8 SubCPU routines.
+// Yamaha-level parameter names are deliberately not inferred where the
+// dispatch context has not yet established their meaning.
+class Swp00H8MegParameterTransforms final {
+public:
+    static constexpr std::size_t kRomBytes = 0x80000U;
+    static constexpr std::size_t kFamilyACoefficients = 13U;
+    static constexpr std::size_t kFamilyBCoefficients = 15U;
+    static constexpr std::size_t kFamilyCCoefficients = 3U * 23U;
+    static constexpr std::size_t kFamilyATableAddress = 0x702F6U;
+    static constexpr std::size_t kFamilyBTableAddress = 0x70303U;
+    static constexpr std::size_t kFamilyCTableAddress = 0x70312U;
+
+    bool load(const FirmwareRomSet& firmware, std::string& error);
+    bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
+                                std::string& error);
+    void clear() noexcept;
+    bool ready() const noexcept { return m_ready; }
+
+    // H8 0x1F5FE: MULXU.W #0x80 followed by signed DIVXS.W #0x7F.
+    static std::uint16_t unsigned_128_over_127(std::uint8_t value) noexcept;
+
+    // H8 0x1F642: special endpoints, signed byte * 512 / 127, negate,
+    // and mask to ten bits.
+    static std::uint16_t bipolar_512_over_127(std::uint8_t value) noexcept;
+
+    // H8 0x1BCFE/0x1BD3A: (value - 0x40) * coefficient, low-word
+    // wrap, four arithmetic word shifts, then a 10-bit mask.
+    static std::uint16_t centered_125_over_16(std::uint16_t value) noexcept;
+    static std::uint16_t centered_94_over_16(std::uint16_t value) noexcept;
+
+    // H8 0x1BD76 and 0x1BD9C fixed-point multiply paths.
+    static std::uint32_t multiply_0x468f_shift_12(std::uint16_t value) noexcept;
+    static std::int32_t multiply_0x70e5_high_word(std::uint16_t value) noexcept;
+
+    // H8 0x1BDBA / 0x1BDF2 / 0x1BE2A: table byte * input word, low-word
+    // result, six arithmetic right shifts. C table is mode*23 + selector.
+    bool scale_family_a(std::uint8_t selector, std::uint16_t value,
+                        std::int16_t& result, std::string& error) const noexcept;
+    bool scale_family_b(std::uint8_t selector, std::uint16_t value,
+                        std::int16_t& result, std::string& error) const noexcept;
+    bool scale_family_c(std::uint8_t mode, std::uint8_t selector,
+                        std::uint16_t value, std::int16_t& result,
+                        std::string& error) const noexcept;
+
+    const std::array<std::uint8_t, kFamilyACoefficients>& family_a_table() const noexcept { return m_family_a; }
+    const std::array<std::uint8_t, kFamilyBCoefficients>& family_b_table() const noexcept { return m_family_b; }
+    const std::array<std::uint8_t, kFamilyCCoefficients>& family_c_table() const noexcept { return m_family_c; }
+
+private:
+    bool m_ready{};
+    std::array<std::uint8_t, kFamilyACoefficients> m_family_a{};
+    std::array<std::uint8_t, kFamilyBCoefficients> m_family_b{};
+    std::array<std::uint8_t, kFamilyCCoefficients> m_family_c{};
+
+    static std::int16_t multiply_word_and_shift_six(std::uint8_t coefficient,
+                                                     std::uint16_t value) noexcept;
+};
+
+} // namespace qs300
