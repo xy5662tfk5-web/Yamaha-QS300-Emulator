@@ -166,6 +166,25 @@ int main() {
     REQUIRE(transforms.family_c_22dfe_parameter2_values(0x0000U,param2Values,error));
     REQUIRE(param2Values[0].value==648U && param2Values[1].value==648U);
 
+    std::array<qs300::Swp00H8MegOffsetValue,
+               Swp00H8MegParameterTransforms::kFamilyC22DfeParameter3OffsetCount> phaseOffsets{};
+    qs300::Swp00H8MegConstantValue phaseAux{};
+    REQUIRE(transforms.family_c_22dfe_parameter3_values(
+        64U,1000U,2000U,0U,100U,phaseOffsets,phaseAux,error));
+    const std::array<std::uint8_t,9> phaseOffsetIndices{{40U,41U,51U,52U,59U,45U,46U,56U,57U}};
+    const std::array<std::uint16_t,9> phaseOffsetValues{{2107U,2108U,2171U,2172U,0U,3107U,3108U,3171U,3172U}};
+    for(std::size_t i=0;i<phaseOffsets.size();++i) {
+        REQUIRE(phaseOffsets[i].offset_index==phaseOffsetIndices[i]);
+        REQUIRE(phaseOffsets[i].value==phaseOffsetValues[i]);
+    }
+    REQUIRE(phaseAux.constant_index==0U && phaseAux.value==0x0200U);
+    REQUIRE(transforms.family_c_22dfe_parameter3_values(
+        64U,1000U,2000U,1U,100U,phaseOffsets,phaseAux,error));
+    REQUIRE(phaseOffsets[4].offset_index==59U && phaseOffsets[4].value==32718U);
+    REQUIRE(phaseAux.constant_index==0U && phaseAux.value==0U);
+    REQUIRE(!transforms.family_c_22dfe_parameter3_values(
+        128U,1000U,2000U,0U,100U,phaseOffsets,phaseAux,error));
+
     qs300::Swp00H8MegEqRegisterMap eqMap{};
     REQUIRE(transforms.eq_register_map(false,eqMap,error));
     REQUIRE(eqMap.source_constant_indices==eqLowSource);
