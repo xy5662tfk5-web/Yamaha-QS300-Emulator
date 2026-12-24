@@ -2,12 +2,19 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 #include <vector>
 
 namespace {
-void require(bool ok) { if(!ok) std::exit(EXIT_FAILURE); }
+void require_at(bool ok,int line) {
+    if(!ok) {
+        std::fprintf(stderr,"QS300 Part-MEG refresh test failed at line %d\\n",line);
+        std::exit(EXIT_FAILURE);
+    }
+}
+#define require(ok) require_at((ok),__LINE__)
 void put_be16(std::vector<std::uint8_t>& rom,std::size_t address,std::uint16_t value) {
     rom[address]=static_cast<std::uint8_t>(value>>8U);
     rom[address+1U]=static_cast<std::uint8_t>(value);
