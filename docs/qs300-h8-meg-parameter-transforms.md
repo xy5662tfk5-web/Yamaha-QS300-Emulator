@@ -38,6 +38,12 @@ byte-indexed 128-entry tables. Lookups reject indexes outside their individual
 table bounds. ROM loading validates monotonicity and the audited endpoints;
 it does not fabricate a linear substitute.
 
+The four coefficient index groups are read from 0x72F97/0x72F9B/0x72F9F/0x72FA3.
+H8 effect selector 0x45 (rotary speaker) uses groups 1–4; selector 0x46
+(tremolo) uses groups 1–2. The group method returns only destination constant
+indexes. It does not assign values to them until the relevant handler's live
+parameters and scaling sequence have been reconstructed.
+
 The scalar table's documented destination is RAM index 119 / SWP00 constant
 address `0x2EE`. The wet/dry lookup writes MEG constant indexes
 178, 180, 181, 184, 185 and 187 through the separate H8 parameter handler.

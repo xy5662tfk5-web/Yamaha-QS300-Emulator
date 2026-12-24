@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <array>
 
 namespace {
 void require_at(bool condition, int line) {
@@ -75,6 +76,16 @@ int main() {
         put_be16(0x6F0FEU + i * 2U, static_cast<std::uint16_t>((i * 500U) / 127U));
     for (std::size_t i = 0; i < Swp00H8MegParameterTransforms::kWetDryEntries; ++i)
         put_be16(0x6EEFAU + i * 2U, static_cast<std::uint16_t>((i * 512U) / 128U));
+    constexpr std::array<std::array<std::uint8_t,4>,4> coefficientGroups{{
+        {{114U,113U,111U,115U}},
+        {{124U,123U,122U,125U}},
+        {{139U,138U,137U,140U}},
+        {{144U,143U,142U,145U}}
+    }};
+    for (std::size_t group = 0; group < coefficientGroups.size(); ++group)
+        for (std::size_t i = 0; i < coefficientGroups[group].size(); ++i)
+            rom[Swp00H8MegParameterTransforms::kCoefficientGroupAddresses[group] + i] =
+                coefficientGroups[group][i];
 
     Swp00H8MegParameterTransforms transforms;
     std::string error;
@@ -89,6 +100,21 @@ int main() {
     REQUIRE(transforms.lookup_phase_difference(127U, lut_value, error) && lut_value == 500U);
     REQUIRE(transforms.lookup_wet_dry(0U, lut_value, error) && lut_value == 0U);
     REQUIRE(transforms.lookup_wet_dry(128U, lut_value, error) && lut_value == 512U);
+    std::array<std::uint8_t,4> groups{};
+    std::uint8_t group_count = 0U;
+    REQUIRE(transforms.resolve_effect_handler_groups(0x45U, groups, group_count, error));
+    REQUIRE(group_count == 4U && groups == std::array<std::uint8_t,4>{{1U,2U,3U,4U}});
+    REQUIRE(transforms.resolve_effect_handler_groups(0x46U, groups, group_count, error));
+    REQUIRE(group_count == 2U && groups == std::array<std::uint8_t,4>{{1U,2U,0U,0U}});
+    REQUIRE(!transforms.resolve_effect_handler_groups(0x44U, groups, group_count, error));
+    REQUIRE(!error.empty());
+    std::array<std::uint8_t,4> coefficient_indices{};
+    REQUIRE(transforms.coefficient_group_register_indices(1U, coefficient_indices, error));
+    REQUIRE(coefficient_indices == std::array<std::uint8_t,4>{{114U,113U,111U,115U}});
+    REQUIRE(transforms.coefficient_group_register_indices(4U, coefficient_indices, error));
+    REQUIRE(coefficient_indices == std::array<std::uint8_t,4>{{144U,143U,142U,145U}});
+    REQUIRE(!transforms.coefficient_group_register_indices(0U, coefficient_indices, error));
+    REQUIRE(!error.empty());
     REQUIRE(!transforms.lookup_scalar_parameter(128U, lut_value, error) && !error.empty());
     REQUIRE(!transforms.lookup_phase_difference(128U, lut_value, error) && !error.empty());
     REQUIRE(!transforms.lookup_wet_dry(129U, lut_value, error) && !error.empty());
@@ -101,9 +127,10 @@ int main() {
     REQUIRE(!transforms.scale_family_c(3U, 0U, 1U, scaled, error) && !error.empty());
     REQUIRE(!transforms.scale_family_c(2U, 23U, 1U, scaled, error) && !error.empty());
 
-    auto malformed = rom;
+    auto badTable = rom;
     put_be16(0x6F0FEU + 127U * 2U, 499U);
     REQUIRE(!Swp00H8MegParameterTransforms{}.load_normalized_subcpu(rom, error));
+    auto malformed = rom;
     malformed.resize(0x7FFFFU);
     Swp00H8MegParameterTransforms rejected;
     REQUIRE(!rejected.load_normalized_subcpu(malformed, error));

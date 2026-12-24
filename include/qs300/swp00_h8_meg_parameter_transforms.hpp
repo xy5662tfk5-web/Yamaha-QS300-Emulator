@@ -28,6 +28,10 @@ public:
     static constexpr std::size_t kScalarParameterEntries = 128U;
     static constexpr std::size_t kPhaseDifferenceEntries = 128U;
     static constexpr std::size_t kWetDryEntries = 129U;
+    static constexpr std::size_t kCoefficientGroupCount = 4U;
+    static constexpr std::size_t kCoefficientGroupWidth = 4U;
+    static constexpr std::array<std::size_t, kCoefficientGroupCount>
+        kCoefficientGroupAddresses{{0x72F97U,0x72F9BU,0x72F9FU,0x72FA3U}};
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
@@ -70,6 +74,15 @@ public:
     bool lookup_wet_dry(std::uint8_t index, std::uint16_t& result,
                        std::string& error) const noexcept;
 
+    // H8 effect handler selectors: 0x45 uses groups 1..4 (rotary speaker),
+    // 0x46 uses groups 1..2 (tremolo). Returned group IDs are 1-based.
+    bool resolve_effect_handler_groups(
+        std::uint8_t selector, std::array<std::uint8_t, kCoefficientGroupCount>& groups,
+        std::uint8_t& group_count, std::string& error) const noexcept;
+    bool coefficient_group_register_indices(
+        std::uint8_t group, std::array<std::uint8_t, kCoefficientGroupWidth>& indices,
+        std::string& error) const noexcept;
+
     const std::array<std::uint8_t, kFamilyACoefficients>& family_a_table() const noexcept { return m_family_a; }
     const std::array<std::uint8_t, kFamilyBCoefficients>& family_b_table() const noexcept { return m_family_b; }
     const std::array<std::uint8_t, kFamilyCCoefficients>& family_c_table() const noexcept { return m_family_c; }
@@ -85,6 +98,8 @@ private:
     std::array<std::uint16_t, kScalarParameterEntries> m_scalar_parameter{};
     std::array<std::uint16_t, kPhaseDifferenceEntries> m_phase_difference{};
     std::array<std::uint16_t, kWetDryEntries> m_wet_dry{};
+    std::array<std::array<std::uint8_t, kCoefficientGroupWidth>,
+               kCoefficientGroupCount> m_coefficient_groups{};
 
     static std::int16_t multiply_word_and_shift_six(std::uint8_t coefficient,
                                                      std::uint16_t value) noexcept;

@@ -61,7 +61,11 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
                   kScalarParameterEntries * 2U) ||
         !range_ok(rom.size(), kPhaseDifferenceTableAddress,
                   kPhaseDifferenceEntries * 2U) ||
-        !range_ok(rom.size(), kWetDryTableAddress, kWetDryEntries * 2U)) {
+        !range_ok(rom.size(), kWetDryTableAddress, kWetDryEntries * 2U) ||
+        !range_ok(rom.size(), kCoefficientGroupAddresses[0], kCoefficientGroupWidth) ||
+        !range_ok(rom.size(), kCoefficientGroupAddresses[1], kCoefficientGroupWidth) ||
+        !range_ok(rom.size(), kCoefficientGroupAddresses[2], kCoefficientGroupWidth) ||
+        !range_ok(rom.size(), kCoefficientGroupAddresses[3], kCoefficientGroupWidth)) {
         error = "QS300 H8 MEG coefficient/lookup tables are outside SubCPU ROM";
         return false;
     }
@@ -77,6 +81,17 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         m_phase_difference[i] = read_be16(rom, kPhaseDifferenceTableAddress + i * 2U);
     for (std::size_t i = 0; i < m_wet_dry.size(); ++i)
         m_wet_dry[i] = read_be16(rom, kWetDryTableAddress + i * 2U);
+    for (std::size_t group = 0; group < m_coefficient_groups.size(); ++group) {
+        for (std::size_t i = 0; i < m_coefficient_groups[group].size(); ++i) {
+            const auto index = rom[kCoefficientGroupAddresses[group] + i];
+            if (index >= 0xC0U) {
+                clear();
+                error = "QS300 H8 MEG coefficient group contains an invalid constant index";
+                return false;
+            }
+            m_coefficient_groups[group][i] = index;
+        }
+    }
 
     // Endpoints and monotonicity are part of the audited QS300 ROM table shape.
     // The contents remain ROM-derived; this validates rather than synthesizes them.
@@ -102,6 +117,8 @@ void Swp00H8MegParameterTransforms::clear() noexcept {
     m_scalar_parameter.fill(0U);
     m_phase_difference.fill(0U);
     m_wet_dry.fill(0U);
+    for (auto& group : m_coefficient_groups)
+        group.fill(0U);
 }
 
 std::uint16_t Swp00H8MegParameterTransforms::unsigned_128_over_127(
@@ -207,6 +224,51 @@ bool Swp00H8MegParameterTransforms::lookup_wet_dry(
         return false;
     }
     result = m_wet_dry[index];
+    return true;
+}
+
+
+bool Swp00H8MegParameterTransforms::resolve_effect_handler_groups(
+    std::uint8_t selector,
+    std::array<std::uint8_t, kCoefficientGroupCount>& groups,
+    std::uint8_t& group_count,
+    std::string& error) const noexcept {
+    groups = {};
+    group_count = 0U;
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (selector == 0x45U) {
+        groups = {{1U,2U,3U,4U}};
+        group_count = 4U;
+        return true;
+    }
+    if (selector == 0x46U) {
+        groups = {{1U,2U,0U,0U}};
+        group_count = 2U;
+        return true;
+    }
+    error = "QS300 H8 MEG effect handler selector is not mapped";
+    return false;
+}
+
+bool Swp00H8MegParameterTransforms::coefficient_group_register_indices(
+    std::uint8_t group,
+    std::array<std::uint8_t, kCoefficientGroupWidth>& indices,
+    std::string& error) const noexcept {
+    indices = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (group == 0U || group > kCoefficientGroupCount) {
+        error = "QS300 H8 MEG coefficient group must be 1..4";
+        return false;
+    }
+    indices = m_coefficient_groups[static_cast<std::size_t>(group - 1U)];
     return true;
 }
 
