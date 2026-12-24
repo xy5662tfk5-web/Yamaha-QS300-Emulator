@@ -99,6 +99,16 @@ int main() {
         rom[Swp00H8MegParameterTransforms::kParameter4OffsetIndexAddress+i]=parameter4Indices[i];
     for (std::size_t i=0;i<parameter10Indices.size();++i)
         rom[Swp00H8MegParameterTransforms::kParameter10RegisterIndexAddress+i]=parameter10Indices[i];
+    constexpr std::array<std::uint8_t,3> eqLowSource{{127U,126U,128U}};
+    constexpr std::array<std::uint8_t,3> eqLowDestination{{153U,152U,154U}};
+    constexpr std::array<std::uint8_t,3> eqHighSource{{168U,167U,169U}};
+    constexpr std::array<std::uint8_t,3> eqHighDestination{{156U,155U,157U}};
+    for(std::size_t i=0;i<3U;++i) {
+        rom[Swp00H8MegParameterTransforms::kEqLowSourceTableAddress+i]=eqLowSource[i];
+        rom[Swp00H8MegParameterTransforms::kEqLowDestinationTableAddress+i]=eqLowDestination[i];
+        rom[Swp00H8MegParameterTransforms::kEqHighSourceTableAddress+i]=eqHighSource[i];
+        rom[Swp00H8MegParameterTransforms::kEqHighDestinationTableAddress+i]=eqHighDestination[i];
+    }
 
     Swp00H8MegParameterTransforms transforms;
     std::string error;
@@ -132,6 +142,17 @@ int main() {
     REQUIRE(parameter4Out==parameter4Indices);
     REQUIRE(transforms.parameter10_wet_dry_register_indices(parameter10Out,error));
     REQUIRE(parameter10Out==parameter10Indices);
+    qs300::Swp00H8MegEqRegisterMap eqMap{};
+    REQUIRE(transforms.eq_register_map(false,eqMap,error));
+    const std::array<std::uint8_t,3> eqLowSource{{127U,126U,128U}};
+    const std::array<std::uint8_t,3> eqLowDestination{{153U,152U,154U}};
+    REQUIRE(eqMap.source_constant_indices==eqLowSource);
+    REQUIRE(eqMap.destination_constant_indices==eqLowDestination);
+    REQUIRE(transforms.eq_register_map(true,eqMap,error));
+    const std::array<std::uint8_t,3> eqHighSource{{168U,167U,169U}};
+    const std::array<std::uint8_t,3> eqHighDestination{{156U,155U,157U}};
+    REQUIRE(eqMap.source_constant_indices==eqHighSource);
+    REQUIRE(eqMap.destination_constant_indices==eqHighDestination);
     std::array<std::uint8_t,4> groups{};
     std::uint8_t group_count = 0U;
     REQUIRE(transforms.resolve_effect_handler_groups(0x45U, groups, group_count, error));

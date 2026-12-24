@@ -39,6 +39,11 @@ table bounds. ROM loading validates monotonicity and the audited endpoints;
 it does not fabricate a linear substitute.
 
 The four coefficient index groups are read from 0x72F97/0x72F9B/0x72F9F/0x72FA3.
+The EQ parameter 6/7 route is a source/destination map: low band source
+constants 127/126/128 map to destination constants 153/152/154 from ROM
+0x72F34/0x72F3A; high band 168/167/169 maps to 156/155/157 from 0x72F37/
+0x72F3D. The module exposes those pairings only and does not assume that the
+source words should be copied unchanged.
 H8 effect selector 0x45 (rotary speaker) uses groups 1–4; selector 0x46
 (tremolo) uses groups 1–2. The group method returns only destination constant
 indexes. It does not assign values to them until the relevant handler's live

@@ -13,6 +13,11 @@ namespace qs300 {
 // Exact fixed-point operations recovered from QS300 H8 SubCPU routines.
 // Yamaha-level parameter names are deliberately not inferred where the
 // dispatch context has not yet established their meaning.
+struct Swp00H8MegEqRegisterMap {
+    std::array<std::uint8_t,3U> source_constant_indices{};
+    std::array<std::uint8_t,3U> destination_constant_indices{};
+};
+
 class Swp00H8MegParameterTransforms final {
 public:
     static constexpr std::size_t kRomBytes = 0x80000U;
@@ -40,6 +45,11 @@ public:
     static constexpr std::size_t kParameter4OffsetIndexCount = 10U;
     static constexpr std::size_t kParameter10RegisterIndexAddress = 0x730A4U;
     static constexpr std::size_t kParameter10RegisterIndexCount = 6U;
+    static constexpr std::size_t kEqRegisterCount = 3U;
+    static constexpr std::size_t kEqLowSourceTableAddress = 0x72F34U;
+    static constexpr std::size_t kEqLowDestinationTableAddress = 0x72F3AU;
+    static constexpr std::size_t kEqHighSourceTableAddress = 0x72F37U;
+    static constexpr std::size_t kEqHighDestinationTableAddress = 0x72F3DU;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
@@ -109,6 +119,11 @@ public:
         std::array<std::uint8_t,kParameter10RegisterIndexCount>& indices,
         std::string& error) const noexcept;
 
+    // Parameters 6/7 EQ are static source->destination register maps in ROM.
+    // This exposes address routing only; it does not copy or synthesize words.
+    bool eq_register_map(bool high_band, Swp00H8MegEqRegisterMap& map,
+                         std::string& error) const noexcept;
+
     const std::array<std::uint8_t, kFamilyACoefficients>& family_a_table() const noexcept { return m_family_a; }
     const std::array<std::uint8_t, kFamilyBCoefficients>& family_b_table() const noexcept { return m_family_b; }
     const std::array<std::uint8_t, kFamilyCCoefficients>& family_c_table() const noexcept { return m_family_c; }
@@ -130,6 +145,8 @@ private:
     std::array<std::uint8_t,2U> m_parameter3_register_indices{};
     std::array<std::uint8_t,kParameter4OffsetIndexCount> m_parameter4_offset_indices{};
     std::array<std::uint8_t,kParameter10RegisterIndexCount> m_parameter10_register_indices{};
+    Swp00H8MegEqRegisterMap m_eq_low_band{};
+    Swp00H8MegEqRegisterMap m_eq_high_band{};
 
     static std::int16_t multiply_word_and_shift_six(std::uint8_t coefficient,
                                                      std::uint16_t value) noexcept;

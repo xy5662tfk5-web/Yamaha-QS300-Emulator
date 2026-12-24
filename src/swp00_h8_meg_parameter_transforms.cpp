@@ -73,7 +73,11 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         !range_ok(rom.size(), kParameter3RegisterIndexAddresses[0], 1U) ||
         !range_ok(rom.size(), kParameter3RegisterIndexAddresses[1], 1U) ||
         !range_ok(rom.size(), kParameter4OffsetIndexAddress,kParameter4OffsetIndexCount) ||
-        !range_ok(rom.size(), kParameter10RegisterIndexAddress,kParameter10RegisterIndexCount)) {
+        !range_ok(rom.size(), kParameter10RegisterIndexAddress,kParameter10RegisterIndexCount) ||
+        !range_ok(rom.size(), kEqLowSourceTableAddress,kEqRegisterCount) ||
+        !range_ok(rom.size(), kEqLowDestinationTableAddress,kEqRegisterCount) ||
+        !range_ok(rom.size(), kEqHighSourceTableAddress,kEqRegisterCount) ||
+        !range_ok(rom.size(), kEqHighDestinationTableAddress,kEqRegisterCount)) {
         error = "QS300 H8 MEG coefficient/lookup tables are outside SubCPU ROM";
         return false;
     }
@@ -139,6 +143,33 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         }
     }
 
+    const auto read_eq_map = [&](std::size_t source_address,
+                                 std::size_t destination_address,
+                                 Swp00H8MegEqRegisterMap& map) {
+        std::array<bool,0xC0U> source_seen{};
+        std::array<bool,0xC0U> destination_seen{};
+        for (std::size_t i=0;i<kEqRegisterCount;++i) {
+            const auto source=rom[source_address+i];
+            const auto destination=rom[destination_address+i];
+            if (source>=0xC0U || destination>=0xC0U ||
+                source_seen[source] || destination_seen[destination])
+                return false;
+            source_seen[source]=true;
+            destination_seen[destination]=true;
+            map.source_constant_indices[i]=source;
+            map.destination_constant_indices[i]=destination;
+        }
+        return true;
+    };
+    if(!read_eq_map(kEqLowSourceTableAddress,kEqLowDestinationTableAddress,
+                    m_eq_low_band) ||
+       !read_eq_map(kEqHighSourceTableAddress,kEqHighDestinationTableAddress,
+                    m_eq_high_band)) {
+        clear();
+        error = "QS300 H8 EQ source/destination register map is duplicated or outside the constant bank";
+        return false;
+    }
+
     // Endpoints and monotonicity are part of the audited QS300 ROM table shape.
     // The contents remain ROM-derived; this validates rather than synthesizes them.
     if (!monotonic_non_decreasing(m_scalar_parameter) ||
@@ -169,6 +200,8 @@ void Swp00H8MegParameterTransforms::clear() noexcept {
     m_parameter3_register_indices.fill(0U);
     m_parameter4_offset_indices.fill(0U);
     m_parameter10_register_indices.fill(0U);
+    m_eq_low_band = {};
+    m_eq_high_band = {};
 }
 
 std::uint16_t Swp00H8MegParameterTransforms::unsigned_128_over_127(
@@ -377,6 +410,20 @@ bool Swp00H8MegParameterTransforms::parameter10_wet_dry_register_indices(
     indices={}; error.clear();
     if(!m_ready) { error="QS300 H8 MEG transform tables are not loaded"; return false; }
     indices=m_parameter10_register_indices; return true;
+}
+
+
+bool Swp00H8MegParameterTransforms::eq_register_map(
+    bool high_band, Swp00H8MegEqRegisterMap& map,
+    std::string& error) const noexcept {
+    map = {};
+    error.clear();
+    if(!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    map = high_band ? m_eq_high_band : m_eq_low_band;
+    return true;
 }
 
 bool Swp00H8MegParameterTransforms::scale_family_a(
