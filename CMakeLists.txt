@@ -22,6 +22,7 @@ add_library(qs300_core STATIC
     src/swp00_h8_pitch.cpp
     src/swp00_h8_effect_send.cpp
     src/swp00_h8_part_effect_state.cpp
+    src/swp00_h8_part_effect_command_dispatcher.cpp
     src/swp00_h8_voice_common_meg.cpp
     src/swp00_h8_meg_parameter_transforms.cpp
     src/swp00_h8_note_record_resolver.cpp
@@ -124,6 +125,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_h8_part_effect_state_test tests/qs300_h8_part_effect_state_test.cpp)
     target_link_libraries(qs300_h8_part_effect_state_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_part_effect_state_test COMMAND qs300_h8_part_effect_state_test)
+
+    add_executable(qs300_h8_part_effect_command_dispatcher_test tests/qs300_h8_part_effect_command_dispatcher_test.cpp)
+    target_link_libraries(qs300_h8_part_effect_command_dispatcher_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_part_effect_command_dispatcher_test COMMAND qs300_h8_part_effect_command_dispatcher_test)
 
     add_executable(qs300_h8_voice_common_meg_test tests/qs300_h8_voice_common_meg_test.cpp)
     target_link_libraries(qs300_h8_voice_common_meg_test PRIVATE qs300_core)
