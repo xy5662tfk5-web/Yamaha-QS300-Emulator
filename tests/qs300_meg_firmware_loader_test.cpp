@@ -151,5 +151,33 @@ int main() {
         image.ready || error.empty())
         FAIL_TEST();
 
+
+    // Explicit selector snapshot: Family-C mode 1 uses its own map, record
+    // bank, auxiliary words and MEG control bits.
+    qs300::Swp00MegRuntimeSelectors runtime{};
+    runtime.family_a = 12U;
+    runtime.family_b = 1U;
+    runtime.family_c = 2U;
+    runtime.family_c_mode = 1U;
+    runtime.meg_control_600042 = 0U;
+    rom[0x38C05U + 2U] = 1U;
+    constexpr std::size_t c1Record = 0x71904U + 1U * 0xD4U;
+    for (std::size_t i = 0; i < 79U; ++i)
+        write_be16(rom, c1Record + i * 2U, static_cast<std::uint16_t>(0x700U + i));
+    for (std::size_t i = 0; i < 27U; ++i)
+        write_be16(rom, c1Record + 158U + i * 2U, static_cast<std::uint16_t>(0x800U + i));
+    for (std::size_t i = 0; i < 16U; ++i)
+        write_be16(rom, 0x72982U + 2U * 0x20U + i * 2U,
+                   static_cast<std::uint16_t>(0xD000U + i));
+
+    if (!loader.load_normalized_subcpu(rom, runtime, image, error) ||
+        !image.ready || image.family_c_mode != 1U ||
+        image.family_c_selector != 2U || image.family_c_record != 1U ||
+        image.registers.meg_control() != 0x40U)
+        FAIL_TEST();
+    if (image.auxiliary.family_c[0] != 0xD000U ||
+        image.auxiliary.family_c[15] != 0xD00FU)
+        FAIL_TEST();
+
     return EXIT_SUCCESS;
 }

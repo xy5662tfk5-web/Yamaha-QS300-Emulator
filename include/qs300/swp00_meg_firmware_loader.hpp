@@ -2,6 +2,7 @@
 
 #include "qs300/firmware_rom_set.hpp"
 #include "qs300/swp00_meg_register_file.hpp"
+#include "qs300/swp00_h8_meg_selector_resolver.hpp"
 
 #include <array>
 #include <cstdint>
@@ -28,6 +29,9 @@ struct Swp00MegFirmwareImage {
     std::uint8_t variation_type_msb{};
     std::uint8_t variation_type_lsb{};
     std::uint8_t family_a_selector{};
+    std::uint8_t family_b_selector{1U};
+    std::uint8_t family_c_selector{1U};
+    std::uint8_t family_c_mode{};
     std::uint8_t family_a_record{};
     std::uint8_t family_b_record{1U};
     std::uint8_t family_c_record{1U};
@@ -45,6 +49,16 @@ public:
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
                                 std::uint8_t variation_type_msb,
                                 std::uint8_t variation_type_lsb,
+                                Swp00MegFirmwareImage& image,
+                                std::string& error) const;
+
+    bool load_factory_voice(const FirmwareRomSet& firmware,
+                            const Swp00MegRuntimeSelectors& selectors,
+                            Swp00MegFirmwareImage& image,
+                            std::string& error) const;
+
+    bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
+                                const Swp00MegRuntimeSelectors& selectors,
                                 Swp00MegFirmwareImage& image,
                                 std::string& error) const;
 };

@@ -175,6 +175,37 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
     const std::vector<std::uint8_t>& rom, std::uint8_t variation_type_msb,
     std::uint8_t variation_type_lsb, Swp00MegFirmwareImage& image,
     std::string& error) const {
+    // Compatibility path: only the A type/index pair is supplied here.
+    // For live playback use the overload taking all four 60004D/4E/4F/4C
+    // runtime selectors from Swp00H8MegSelectorResolver.
+    Swp00MegRuntimeSelectors selectors{};
+    selectors.family_a = resolve_family_a_selector(
+        rom, variation_type_msb, variation_type_lsb);
+    selectors.family_b = 1U;
+    selectors.family_c = 1U;
+    selectors.family_c_mode = 0U;
+    selectors.meg_control_600042 = 0U;
+    return load_normalized_subcpu(rom, selectors, image, error);
+}
+
+bool Swp00MegFirmwareLoader::load_factory_voice(
+    const FirmwareRomSet& firmware,
+    const Swp00MegRuntimeSelectors& selectors,
+    Swp00MegFirmwareImage& image,
+    std::string& error) const {
+    image = {};
+    if (!firmware.ready()) {
+        error = "QS300 firmware ROM set is not loaded and verified";
+        return false;
+    }
+    return load_normalized_subcpu(firmware.sub_cpu_rom(), selectors, image, error);
+}
+
+bool Swp00MegFirmwareLoader::load_normalized_subcpu(
+    const std::vector<std::uint8_t>& rom,
+    const Swp00MegRuntimeSelectors& selectors,
+    Swp00MegFirmwareImage& image,
+    std::string& error) const {
     image = {};
     error.clear();
     if (rom.size() != kRomBytes)
@@ -216,19 +247,32 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
             return fail(image, error, "QS300 MEG offset-bias code is unsupported");
     }
 
-    constexpr std::uint8_t family_b_selector = 1U;
-    constexpr std::uint8_t family_c_selector = 1U;
-    const auto family_a_selector = resolve_family_a_selector(
-        rom, variation_type_msb, variation_type_lsb);
+    const auto family_a_selector = selectors.family_a;
+    const auto family_b_selector = selectors.family_b;
+    const auto family_c_selector = selectors.family_c;
+    const auto family_c_mode = selectors.family_c_mode;
+    if (family_a_selector >= 45U || family_b_selector >= 28U ||
+        family_c_selector >= 23U || family_c_mode > 3U)
+        return fail(image, error, "QS300 runtime MEG selector is outside its H8 map");
 
+    constexpr std::array<std::size_t,4> family_c_selector_maps{{
+        0x38BEEU,0x38C05U,0x38C08U,0x38C11U
+    }};
+    constexpr std::array<std::size_t,4> family_c_record_bases{{
+        0x70FE8U,0x71904U,0x71B80U,0x71ED0U
+    }};
+    constexpr std::array<std::size_t,4> family_c_auxiliary_bases{{
+        0x726A2U,0x72982U,0x729E2U,0x72B02U
+    }};
+    const auto family_c_map = family_c_selector_maps[family_c_mode];
     if (!range_ok(rom.size(), kFamilyASelectorTable + family_a_selector, 1U) ||
         !range_ok(rom.size(), kFamilyBSelectorTable + family_b_selector, 1U) ||
-        !range_ok(rom.size(), kFamilyCSelectorTableMode0 + family_c_selector, 1U))
+        !range_ok(rom.size(), family_c_map + family_c_selector, 1U))
         return fail(image, error, "QS300 MEG selector table is outside ROM");
 
     const auto family_a_record = rom[kFamilyASelectorTable + family_a_selector];
     const auto family_b_record = rom[kFamilyBSelectorTable + family_b_selector];
-    const auto family_c_record = rom[kFamilyCSelectorTableMode0 + family_c_selector];
+    const auto family_c_record = rom[family_c_map + family_c_selector];
     // 0x38BD2 has 45 entries and returns Family-A record IDs 0..10.
     // 0x38BDF has 28 entries and returns Family-B record IDs 0..7.
     if (family_a_record > 10U || family_b_record > 7U)
@@ -238,7 +282,7 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
         static_cast<std::size_t>(family_a_record) * kARecordBytes;
     const auto b_base = kFamilyBRecordBase +
         static_cast<std::size_t>(family_b_record) * kBRecordBytes;
-    const auto c_base = kFamilyCRecordBaseMode0 +
+    const auto c_base = family_c_record_bases[family_c_mode] +
         static_cast<std::size_t>(family_c_record) * kCRecordBytes;
     if (!range_ok(rom.size(), a_base, kARecordBytes) ||
         !range_ok(rom.size(), b_base, kBRecordBytes) ||
@@ -300,7 +344,7 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
         static_cast<std::size_t>(family_a_selector) * 0x20U;
     const auto b_parameter_base = kFamilyBParameterBase +
         static_cast<std::size_t>(family_b_selector) * 0x20U;
-    const auto c_parameter_base = kFamilyCParameterBase +
+    const auto c_parameter_base = family_c_auxiliary_bases[family_c_mode] +
         static_cast<std::size_t>(family_c_selector) * 0x20U;
     if (!range_ok(rom.size(), a_parameter_base, 0x20U) ||
         !range_ok(rom.size(), b_parameter_base, 0x20U) ||
@@ -320,11 +364,18 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
         rom[kFamilyAEffectSelector1 + selector_index];
 
     // Power-on init sets both mode bytes to zero before calling H8 0x27F7A.
-    image.registers.load_words(offsets, constants, 0U);
+    // H8 0x27F7A writes (RAM 0x600042 << 1) | (RAM 0x60004C << 6).
+    const auto meg_control = static_cast<std::uint8_t>(
+        (static_cast<std::uint16_t>(selectors.meg_control_600042) << 1U) |
+        (static_cast<std::uint16_t>(family_c_mode) << 6U));
+    image.registers.load_words(offsets, constants, meg_control);
     image.send_attenuation = send_curve;
     image.variation_type_msb = variation_type_msb;
     image.variation_type_lsb = variation_type_lsb;
     image.family_a_selector = family_a_selector;
+    image.family_b_selector = family_b_selector;
+    image.family_c_selector = family_c_selector;
+    image.family_c_mode = family_c_mode;
     image.family_a_record = family_a_record;
     image.family_b_record = family_b_record;
     image.family_c_record = family_c_record;

@@ -50,3 +50,8 @@ comparison.
 ## Selector-record table bounds correction
 
 Type/index lookup outputs are not final record IDs. H8 0x190F6 performs a second lookup: Family A reads the 45-byte map at 0x38BD2 and produces record IDs 0..10; Family B reads the 28-byte map at 0x38BDF and produces IDs 0..7. Family C uses a mode-specific map at 0x38BEE, 0x38C05, 0x38C08 or 0x38C11. The former A<4/B<7 guard rejected valid records, and the former A type branch had its 0..4 and 5..15 ranges reversed. Both are corrected. The current production overload still receives the A type/index pair and uses power-on Family-B selector 1 and Family-C mode 0 selector 1 until the runtime PartState snapshot is threaded through the renderer.
+
+
+## H8 runtime Family A/B/C selector resolver
+
+The runtime selector bytes are independent: A uses RAM 611BFE/BFF, B uses 611C12/13, C uses 611C28/29. H8 15FC2 resolves them to 60004D, 60004E, 60004F and 60004C. The C-family mode selects one of four record maps and record bases: mode 0 uses 38BEE / 70FE8 / 726A2; mode 1 uses 38C05 / 71904 / 72982; mode 2 uses 38C08 / 71B80 / 729E2; mode 3 uses 38C11 / 71ED0 / 72B02. H8 27F7A builds the DSP control byte as (600042 << 1) | (60004C << 6). The new loader overload accepts a complete Swp00MegRuntimeSelectors snapshot; the two-byte legacy overload remains only as a compatibility path with B/C power-on defaults.
