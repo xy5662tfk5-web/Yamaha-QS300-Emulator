@@ -175,6 +175,7 @@ int main() {
     send_context.variation_scale = 104U;
     send_context.variation_correction_index = 7U;
     send_context.object_mode = 1U;
+    send_context.part_state_mode_tag = 1U; // PartState +0x10D differs from 0x611C43.
     send_context.global_mode_selector = 0U;
     send_context.global_send_mode = 0U;
     qs300::Swp00H8EffectSendOutput send_output{};
