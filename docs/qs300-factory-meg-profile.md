@@ -32,6 +32,26 @@ claimed to be final DSP register values yet.
 Factory Common Reverb and Chorus values are converted with the verified ROM
 attenuation curve before reaching SWP00 send registers.
 
+## Factory Voice Common commands preserved in the renderer
+
+The factory Voice parser exposes the complete 61-byte Common block. The
+playback resolver now retains the nine commands built by
+`Swp00H8VoiceCommonMegCommandBuilder` in each `FactoryVoiceNotePlan`, and
+`ReferenceVoiceRenderer` caches the command set for all 128 programs so the
+active program's commands can be retrieved without reparsing the Voice ROM.
+
+The command set includes:
+
+- Common `+0x0F` Reverb Send → staging `0x60034D`, parameter ID 7/group 3.
+- Common `+0x10` Chorus Send → staging `0x60034E`, parameter ID 8/group 3.
+- Common `+0x11` Send Chorus To Reverb → staging `0x6002CC`, parameter ID 4/group 3.
+- Variation parameters at `+0x14/+0x16/+0x18/+0x1A/+0x1C` and parameter 10 at `+0x1F`.
+
+This is a data-preservation and routing-preparation stage only. The commands
+have not yet been executed through the full H8 dispatcher at `0x190F6`, and
+the cached commands are not final MEG coefficients. The next required block is
+the missing parameter-range/RAM dispatch plus effect-specific register writes.
+
 ## Deliberate limits
 
 This is not yet the complete original effect path. The exact per-note H8 send
