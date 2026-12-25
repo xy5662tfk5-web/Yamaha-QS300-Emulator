@@ -230,11 +230,10 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
     result.phase_lut_index=static_cast<std::uint8_t>(phase_index);
     result.phase_increment=static_cast<std::uint16_t>(phase_increment);
 
-    std::uint16_t first_base=0U;
-    if(!registers.read_offset_word(m_phase_base1_index,first_base)) {
-        error="QS300 selector-1 applier could not read first phase-offset base";
-        return false;
-    }
+    // The loader keeps raw H8 RAM 0x6001E4 words separately from the
+    // already-biased hardware register image. H8 reads this raw shadow,
+    // then writer 0x27908 applies the ROM bias exactly once.
+    const auto first_base=image.offset_shadow[m_phase_base1_index];
     const auto state6002a0=image.auxiliary.family_b[14];
     const bool special=state6002a0==1U;
     const auto state600054=kPowerOnState600054;
@@ -262,13 +261,7 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
         return false;
     result.constant_words_written+=write.words_written;
 
-    std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offset_shadow{};
-    for(std::size_t i=0;i<offset_shadow.size();++i) {
-        if(!registers.read_offset_word(i,offset_shadow[i])) {
-            error="QS300 selector-1 applier could not refresh offset shadow";
-            return false;
-        }
-    }
+    auto offset_shadow=image.offset_shadow;
     offset_shadow[m_phase_base2_index]=second_base;
     constexpr std::array<std::uint16_t,4U> increments{{1U,2U,0x41U,0x42U}};
     for(std::size_t i=0;i<increments.size();++i) {
