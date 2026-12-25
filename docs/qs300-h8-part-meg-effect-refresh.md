@@ -52,9 +52,14 @@ setter:
 
 The resolver reports whether 0x34B was written, which setter is selected,
 whether the complementary busy gate allows 0x34C to be written, and whether
-the MEG refresh is triggered. It does not model the later post-refresh logic
-after 0x1157A; `0x60FDBA` is retained as a 16-bit incremented input for that
-downstream branch but its remaining effects are not inferred here.
+the MEG refresh is triggered. The generic `0x17CC6` refresh itself has no
+internal `0x600344` guard; the setters own the gating. In particular,
+`0x17C72` enters the refresh when busy is zero, while `0x1887E` enters it
+when busy is one. By contrast, the partial Reverb/Chorus helpers at
+`0x17B28` and `0x17B96` each check busy and return early when nonzero.
+It does not model the later post-refresh logic after `0x1157A`;
+`0x60FDBA` is retained as a 16-bit incremented input for that downstream
+branch but its remaining effects are not inferred here.
 
 `0x60034F` remains a separate H8 parameter: the caller at `0x00F2A` reads
 runtime PartState+0x0E, substitutes `0x40` when zero, and passes it to setter
@@ -81,8 +86,9 @@ calls `0x27702`. The resulting address map is:
 A full `refresh_all` commits all six words; `refresh_reverb` and
 `refresh_chorus` commit only their respective pairs, matching the H8 update
 granularity. The writer uses the byte-addressed MEG register-file interface and
-big-endian word order, and suppresses writes when the H8 `0x600344` guard
-prevented the refresh.
+big-endian word order. Full `0x17CC6` transfers are committed after the
+caller-side setter branch allows the refresh; partial Reverb/Chorus updates
+remain suppressed by their own H8 busy guards.
 
 The register image can now be consumed by the running effect path.
 `Swp00MegProcessor::update_registers` replaces the offset/constants/control

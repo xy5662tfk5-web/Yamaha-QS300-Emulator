@@ -128,11 +128,24 @@ int main() {
 
     // 0x600344 protects the DSP from mid-write updates.
     input.update_busy_600344=1U;
+    // Unlike the partial 0x17B28/0x17B96 helpers, H8 0x17CC6 has no
+    // internal busy guard. The setter caller decides whether to enter it.
+    qs300::Swp00H8PartMegEffectInputs full_refresh_busy=input;
+    full_refresh_busy.update_busy_600344=1U;
+    qs300::Swp00H8PartMegEffectShadow full_busy{};
+    require(refresh.refresh_all(full_refresh_busy,full_busy,error));
+    require(full_busy.updated);
+    require(refresh.write_all_registers(full_busy,meg_registers,write_result,error));
+    require(write_result.words_written==6U && !write_result.skipped_not_updated);
+
+    // Partial Reverb/Chorus helpers contain their own 0x600344!=0 early exit.
     qs300::Swp00H8PartMegEffectShadow locked{};
-    require(refresh.refresh_all(input,locked,error));
+    require(refresh.refresh_reverb(full_refresh_busy,locked,error));
     require(!locked.updated);
-    require(refresh.write_all_registers(locked,meg_registers,write_result,error));
+    require(refresh.write_reverb_registers(locked,meg_registers,write_result,error));
     require(write_result.skipped_not_updated && write_result.words_written==0U);
+    require(refresh.refresh_chorus(full_refresh_busy,locked,error));
+    require(!locked.updated);
 
     auto bad=rom;
     bad[0x2E582U+2U]=0xFFU;

@@ -11,7 +11,6 @@ constexpr std::size_t kSelectorPartValue = 0x7AU;
 constexpr std::size_t kSelectorPartVoiceDescriptorPointer = 0xBEU;
 constexpr std::size_t kSelectorPartMegMode = 0xE3U;
 constexpr std::size_t kSelectorPartModeTag = 0x10DU;
-constexpr std::size_t kSelectorPartRefreshFlag = 0x102U;
 constexpr std::size_t kVoiceDescriptorSelector = 0x1EU;
 
 std::uint32_t read_be32(const std::array<std::uint8_t,0x120U>& bytes,

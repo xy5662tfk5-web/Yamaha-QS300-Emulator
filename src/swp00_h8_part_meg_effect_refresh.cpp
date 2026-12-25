@@ -170,7 +170,8 @@ bool Swp00H8PartMegEffectRefresh::refresh_all(
     output={};
     error.clear();
     if(!m_ready) { error="QS300 H8 Part-MEG refresh tables are not loaded"; return false; }
-    if(input.update_busy_600344!=0U) return true;
+    // H8 0x17CC6 contains no 0x600344 test. The caller-side setters
+    // (0x17C24/0x17C4C/0x17C72/0x1887E) own the complementary busy gates.
     if(input.reverb_scale_60034D>=128U || input.chorus_scale_60034E>=128U ||
        input.selector_60034B>=128U || input.selector_60034C>=128U ||
        input.global_selector_60FDBA>=128U || input.parameter_60034F>128U) {
