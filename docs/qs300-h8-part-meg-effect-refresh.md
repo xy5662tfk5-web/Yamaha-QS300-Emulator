@@ -52,14 +52,17 @@ prevented the refresh.
 
 The register image can now be consumed by the running effect path.
 `Swp00MegProcessor::update_registers` replaces the offset/constants/control
-words without clearing delay RAM, LFO phases, or filter histories. The
-`ReferenceVoiceRenderer` exposes copy/update methods for the active program
-profile so a caller can apply H8 refresh output and retain the current DSP tail.
-Program changes continue to use the existing full `load_registers` path.
+words without clearing delay RAM, LFO phases, or filter histories.
+`ReferenceVoiceRenderer` now provides `apply_part_meg_effect_shadow`,
+`apply_part_meg_reverb_shadow`, and `apply_part_meg_chorus_shadow`. Each
+copies the active program profile, applies the corresponding H8 RAM-to-MEG
+transfer, and commits the new image to the running processor without a DSP
+reset. Busy/no-update shadows do not touch the live register image. Invoke
+these methods on the renderer's owning/audio thread, not concurrently with
+`render_sample`.
 
-This does not yet make H8 PartState refresh automatic in JUCE: the live caller
-still needs verified selector provenance and must invoke the refresh, commit
-the resulting words into a copy of the active MEG register image, then pass the
-image to `ReferenceVoiceRenderer::update_meg_registers`. The MAME-derived MEG
-effect processor is already in the per-sample audio path; this update bridge
-preserves its state while changing parameters.
+The remaining integration gap is upstream delivery of the live H8 selector
+and PartState snapshots into `Swp00H8PartMegEffectInputs` from the MIDI /
+PartState command path. The MAME-derived MEG effect processor is already in
+the per-sample audio path; the new renderer bridge now carries verified H8
+coefficient shadows into that active DSP path.

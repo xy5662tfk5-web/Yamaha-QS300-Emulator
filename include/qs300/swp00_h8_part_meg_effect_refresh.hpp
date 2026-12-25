@@ -16,9 +16,9 @@ namespace qs300 {
 // is assigned to the selector bytes until the corresponding Voice/Part
 // update dispatcher has supplied them.
 struct Swp00H8PartMegEffectInputs {
-    std::uint8_t reverb_scale_60034D{};       // PartState +0x13
-    std::uint8_t chorus_scale_60034E{};       // PartState +0x12
-    std::uint8_t parameter_60034F{};          // H8 caller supplies PartState +0x0E
+    std::uint8_t reverb_scale_60034D{};       // active PartState +0x0F; runtime context mirror +0x13
+    std::uint8_t chorus_scale_60034E{};       // active PartState +0x10; runtime context mirror +0x12
+    std::uint8_t parameter_60034F{};          // runtime PartState +0x0E; zero defaults to 0x40
     std::uint8_t selector_60034B{};            // H8 runtime selector
     std::uint8_t selector_60034C{};            // H8 runtime selector
     std::uint8_t global_selector_60FDBA{};     // H8 runtime selector

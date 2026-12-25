@@ -1,8 +1,12 @@
 #include "qs300/swp00_meg_processor.hpp"
+#include "qs300/reference_voice_bank.hpp"
+#include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
+#include <vector>
 
 namespace {
 void require_at(bool condition, int line) {
@@ -58,6 +62,69 @@ int main() {
     const auto after = live.process(input);
     REQUIRE(after.left != control.process(input).left);
     REQUIRE(live.configured());
+
+    // End-to-end bridge: commit the H8 shadow into the active profile and the
+    // running renderer without reloading/resetting the MEG processor.
+    std::vector<std::uint8_t> rom(0x80000U,0U);
+    for(std::size_t i=0;i<128U;++i) {
+        rom[0x2E582U+i]=static_cast<std::uint8_t>(255U-(i*255U)/127U);
+        rom[0x705EEU+i]=static_cast<std::uint8_t>(255U-(i*255U)/127U);
+        const auto value=static_cast<std::uint16_t>(512U-(i*512U)/127U);
+        rom[0x7046EU+i*2U]=static_cast<std::uint8_t>(value>>8U);
+        rom[0x7046EU+i*2U+1U]=static_cast<std::uint8_t>(value);
+        rom[0x7056EU+i]=static_cast<std::uint8_t>(128U-i);
+    }
+    rom[0x7056EU]=0xFFU;
+    rom[0x7056EU+1U]=0xFFU;
+    rom[0x7056EU+128U]=0xFFU;
+
+    qs300::Swp00H8PartMegEffectRefresh part_refresh;
+    std::string error;
+    REQUIRE(part_refresh.load_normalized_subcpu(rom,error));
+    qs300::Swp00H8PartMegEffectInputs part_input{};
+    part_input.reverb_scale_60034D=64U;
+    part_input.chorus_scale_60034E=72U;
+    part_input.parameter_60034F=64U;
+    part_input.selector_60034B=80U;
+    part_input.selector_60034C=90U;
+    part_input.global_selector_60FDBA=100U;
+    qs300::Swp00H8PartMegEffectShadow part_shadow{};
+    REQUIRE(part_refresh.refresh_all(part_input,part_shadow,error));
+
+    qs300::ReferenceVoiceRenderer renderer;
+    REQUIRE(renderer.load_meg_registers(initial));
+    qs300::Swp00H8PartMegEffectRegisterWriteResult bridge_result{};
+    REQUIRE(renderer.apply_part_meg_effect_shadow(
+        part_refresh,part_shadow,bridge_result,error));
+    REQUIRE(bridge_result.words_written==6U && !bridge_result.skipped_not_updated);
+    qs300::Swp00MegRegisterFile active_after;
+    REQUIRE(renderer.copy_active_meg_registers(active_after));
+    REQUIRE(active_after.read_constant_word(24U,meg_word) &&
+            meg_word==part_shadow.coefficient_600006);
+    REQUIRE(active_after.read_constant_word(15U,meg_word) &&
+            meg_word==part_shadow.coefficient_600008);
+    REQUIRE(active_after.read_constant_word(20U,meg_word) &&
+            meg_word==part_shadow.reverb_60000A);
+    REQUIRE(active_after.read_constant_word(3U,meg_word) &&
+            meg_word==part_shadow.chorus_60000E);
+
+    // Partial Reverb update leaves the active Chorus coefficient untouched.
+    part_input.reverb_scale_60034D=48U;
+    REQUIRE(part_refresh.refresh_reverb(part_input,part_shadow,error));
+    REQUIRE(renderer.apply_part_meg_reverb_shadow(
+        part_refresh,part_shadow,bridge_result,error));
+    REQUIRE(bridge_result.words_written==2U);
+    REQUIRE(renderer.copy_active_meg_registers(active_after));
+    REQUIRE(active_after.read_constant_word(20U,meg_word) &&
+            meg_word==part_shadow.reverb_60000A);
+    REQUIRE(active_after.read_constant_word(3U,meg_word) &&
+            meg_word==part_shadow.chorus_60000E);
+
+    // The H8 busy/no-update state must not touch the running image.
+    part_shadow.updated=false;
+    REQUIRE(renderer.apply_part_meg_effect_shadow(
+        part_refresh,part_shadow,bridge_result,error));
+    REQUIRE(bridge_result.skipped_not_updated && bridge_result.words_written==0U);
 
     return EXIT_SUCCESS;
 }

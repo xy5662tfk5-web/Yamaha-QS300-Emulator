@@ -5,6 +5,7 @@
 #include "qs300/swp00_meg_firmware_loader.hpp"
 #include "qs300/factory_voice_playback_resolver.hpp"
 #include "qs300/swp00_h8_voice_common_meg.hpp"
+#include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
 
 #include <array>
 #include <cstddef>
@@ -130,6 +131,24 @@ public:
     // update_meg_registers() to apply live values without resetting DSP tails.
     bool copy_active_meg_registers(Swp00MegRegisterFile& registers) const noexcept;
     bool update_meg_registers(const Swp00MegRegisterFile& registers) noexcept;
+    // Apply H8-computed coefficients to the current active program image and
+    // commit them to the running MEG without resetting its delay/filter state.
+    // Call on the renderer's owning/audio thread, not concurrently with render_sample().
+    bool apply_part_meg_effect_shadow(
+        const Swp00H8PartMegEffectRefresh& refresh,
+        const Swp00H8PartMegEffectShadow& shadow,
+        Swp00H8PartMegEffectRegisterWriteResult& result,
+        std::string& error) noexcept;
+    bool apply_part_meg_reverb_shadow(
+        const Swp00H8PartMegEffectRefresh& refresh,
+        const Swp00H8PartMegEffectShadow& shadow,
+        Swp00H8PartMegEffectRegisterWriteResult& result,
+        std::string& error) noexcept;
+    bool apply_part_meg_chorus_shadow(
+        const Swp00H8PartMegEffectRefresh& refresh,
+        const Swp00H8PartMegEffectShadow& shadow,
+        Swp00H8PartMegEffectRegisterWriteResult& result,
+        std::string& error) noexcept;
     bool meg_configured() const noexcept { return m_meg.configured(); }
 
     // Copy the nine H8 Voice Common MEG staging commands for the current

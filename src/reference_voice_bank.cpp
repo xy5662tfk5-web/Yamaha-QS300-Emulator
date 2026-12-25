@@ -682,6 +682,78 @@ bool ReferenceVoiceRenderer::update_meg_registers(
     return true;
 }
 
+bool ReferenceVoiceRenderer::apply_part_meg_effect_shadow(
+    const Swp00H8PartMegEffectRefresh& refresh,
+    const Swp00H8PartMegEffectShadow& shadow,
+    Swp00H8PartMegEffectRegisterWriteResult& result,
+    std::string& error) noexcept {
+    result={};
+    error.clear();
+    Swp00MegRegisterFile candidate;
+    if(!copy_active_meg_registers(candidate)) {
+        error="QS300 active MEG register image is not configured";
+        return false;
+    }
+    if(!refresh.write_all_registers(shadow,candidate,result,error))
+        return false;
+    if(result.skipped_not_updated)
+        return true;
+    if(!update_meg_registers(candidate)) {
+        result={};
+        error="QS300 live MEG processor rejected the refreshed register image";
+        return false;
+    }
+    return true;
+}
+
+bool ReferenceVoiceRenderer::apply_part_meg_reverb_shadow(
+    const Swp00H8PartMegEffectRefresh& refresh,
+    const Swp00H8PartMegEffectShadow& shadow,
+    Swp00H8PartMegEffectRegisterWriteResult& result,
+    std::string& error) noexcept {
+    result={};
+    error.clear();
+    Swp00MegRegisterFile candidate;
+    if(!copy_active_meg_registers(candidate)) {
+        error="QS300 active MEG register image is not configured";
+        return false;
+    }
+    if(!refresh.write_reverb_registers(shadow,candidate,result,error))
+        return false;
+    if(result.skipped_not_updated)
+        return true;
+    if(!update_meg_registers(candidate)) {
+        result={};
+        error="QS300 live MEG processor rejected the Reverb register image";
+        return false;
+    }
+    return true;
+}
+
+bool ReferenceVoiceRenderer::apply_part_meg_chorus_shadow(
+    const Swp00H8PartMegEffectRefresh& refresh,
+    const Swp00H8PartMegEffectShadow& shadow,
+    Swp00H8PartMegEffectRegisterWriteResult& result,
+    std::string& error) noexcept {
+    result={};
+    error.clear();
+    Swp00MegRegisterFile candidate;
+    if(!copy_active_meg_registers(candidate)) {
+        error="QS300 active MEG register image is not configured";
+        return false;
+    }
+    if(!refresh.write_chorus_registers(shadow,candidate,result,error))
+        return false;
+    if(result.skipped_not_updated)
+        return true;
+    if(!update_meg_registers(candidate)) {
+        result={};
+        error="QS300 live MEG processor rejected the Chorus register image";
+        return false;
+    }
+    return true;
+}
+
 std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
     const std::array<std::uint8_t, 16>& base,
     std::uint8_t cutoff, std::uint8_t resonance,
