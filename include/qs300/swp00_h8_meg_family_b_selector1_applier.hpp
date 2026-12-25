@@ -30,10 +30,11 @@ public:
     static constexpr std::uint8_t kPowerOnFamilyBMode = 1U; // H8 0x15A8A -> RAM 0x60004E
     static constexpr std::uint16_t kPowerOnState600054 = 0x6A34U; // H8 0x159B6
     static constexpr std::uint16_t kPowerOnState600056 = 0x83F2U; // H8 0x159C0
-    static constexpr std::size_t kSubId5CurveAAddress = 0x6E9FCU;
-    static constexpr std::size_t kSubId5CurveBAddress = 0x6EA2AU;
-    static constexpr std::size_t kSubId5CurveEntryCount = 256U;
+    static constexpr std::size_t kCurveAAddress = 0x6E9FCU;
+    static constexpr std::size_t kCurveBAddress = 0x6EA2AU;
+    static constexpr std::size_t kCurveEntryCount = 256U;
     static constexpr std::size_t kSubId5DestinationAddress = 0x72F31U;
+    static constexpr std::size_t kSubId7DestinationAddress = 0x72F2EU;
 
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_subcpu,
                                 std::string& error);
@@ -63,9 +64,10 @@ private:
     std::uint8_t m_phase_base2_index{};
     std::array<std::uint8_t,4U> m_phase_second_destinations{};
     std::uint8_t m_phase_aux_constant_destination{};
-    std::array<float,kSubId5CurveEntryCount> m_subid5_curve_a{};
-    std::array<float,kSubId5CurveEntryCount> m_subid5_curve_b{};
+    std::array<float,kCurveEntryCount> m_curve_a{};
+    std::array<float,kCurveEntryCount> m_curve_b{};
     std::array<std::uint8_t,3U> m_subid5_destinations{};
+    std::array<std::uint8_t,3U> m_subid7_destinations{};
     Swp00H8MegRegisterWriter m_writer;
 
     static std::uint16_t read_be16(const std::vector<std::uint8_t>& rom,
