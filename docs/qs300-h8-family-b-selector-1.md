@@ -100,8 +100,24 @@ subtracts `0.5`; negative results remain signed two's-complement words.
 `0x1FE62` writes the three values to destinations at `0x72F31..0x72F33`.
 For the verified factory inputs, ROM values are A=0.0356340371 and B=1.0;
 the resulting signed 10-bit values are `127, 905 (-119), 118`, written to constant indexes
-`64, 63, 65`. This path is now implemented and tested in the applier.
-Sub-ID 7 (mode 3) now reproduces the factory route's three coefficient writes; both R1H curve-table branches are implemented.
+`64, 63, 65`. This high-R1H path is implemented and tested in the applier.
+
+For R1H below `0x40`, H8 instead reads the alternate B curve from
+`0x6EAFA + 4*(0x4C-R1H)`, equivalent to shared curve-table index
+`128-R1H`. That path swaps the A/product temporary slots, producing:
+
+```
+v0 = (1 + A)   / (1 + A*B)
+v1 = (A - 1)   / (1 + A*B)
+v2 = (1 - A*B) / (1 + A*B)
+```
+
+A regression case with R1H=32 and B[96]=0.75 produces signed 10-bit
+words `128, 904, 120` at constant indexes `64, 63, 65`. The zero-ratio
+case retains H8's special +0.5 half-step; nonzero ratios use -0.5.
+
+Sub-ID 7 (mode 3) also commits three coefficients through `0x72F2E`;
+it does not write five destinations.
 
 ## Explicitly incomplete paths
 
@@ -137,19 +153,37 @@ two coefficients, so the carry-correction branch at `0x1E4E8..0x1E61E`
 does not adjust either value. The resulting words are committed through
 `0x72F2E` to constant indexes `61, 60, 62`.
 
-Sub-ID 7 now also supports the low-R1H route. In that branch H8 reads the
-alternate curve value from `0x6EAFA + 4*(0x4C-R1H)`, equivalent to shared
-curve-table index `128-R1H`, and reverses the first mode-3 subtraction to
-`(1+A)-(B+A)`. The same signed quantizer and residual carry logic is
-applied. A regression test uses R1H=32 and B[96]=0.75 to exercise the
-non-zero residual correction path.
+Sub-ID 7 supports both curve branches. For R1H at or above `0x40`,
+the mode-3 intermediates are:
 
-The low-R1H route for sub-ID 5 remains unported. For profiles which select
-that route the applier keeps `result.complete=false`. For the verified
-factory selector-12 power-on descriptor, both sub-ID 5 and sub-ID 7 use
-R1H=64; the high-R1H branches are selected and the applier reports
-`result.complete=true`. The helper `0x28710` called after sub-ID E updates
-a separate runtime status byte and is not a MEG register write. None of
-these register-image checks establishes full original-audio parity: the
-remaining SWP00 effects, AWM2 playback, and runtime DSP behavior still
-need independent validation.
+```
+t0 = (B + A) - (1 + A)
+t1 = (A - B) - (1 + A)
+t2 = (1 - A) - (1 + A)
+```
+
+For R1H below `0x40`, H8 obtains B from the alternate curve table and
+preserves a different binary32 operation order:
+
+```
+t0 = (1 + A) - (B + A)
+t1 = (A - 1) - (B + A)
+t2 = (B - A) - (B + A)
+```
+
+The factory values A=0.2929231822, B=1.0 yield intermediate values
+`0, -2, -0.5858464241`; after the H8 128/512 quantizer the ten-bit words
+are `0, 768, 724` at indexes `61, 60, 62`. The alternate table test
+uses R1H=32 and B[96]=0.75 to exercise the negative residual carry
+(`31, 801, 724`), and R1H=31 with B[97]=1.29999995 to exercise the
+positive carry (`986, 729, 724`). The carry selector compares the signed
+residuals using the H8 float comparison helpers, not absolute magnitudes.
+
+Both sub-ID 5 and sub-ID 7 now support the high and low R1H branches.
+For the verified factory selector-12 descriptor, R1H=64 selects both
+high branches and the applier reports `result.complete=true`. The
+helper `0x28710` called after sub-ID E updates a separate runtime status
+byte and is not itself a MEG register write. A complete Family-B MEG
+register image does not establish full original-audio parity: AWM2
+playback and runtime DSP/effect behavior still require independent
+validation.
