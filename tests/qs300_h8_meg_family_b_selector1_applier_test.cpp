@@ -20,6 +20,12 @@ void put_be16(std::vector<std::uint8_t>& rom,std::size_t address,std::uint16_t v
     rom[address]=static_cast<std::uint8_t>(value>>8U);
     rom[address+1U]=static_cast<std::uint8_t>(value&0xFFU);
 }
+void put_be32(std::vector<std::uint8_t>& rom,std::size_t address,std::uint32_t value) {
+    rom[address]=static_cast<std::uint8_t>(value>>24U);
+    rom[address+1U]=static_cast<std::uint8_t>((value>>16U)&0xFFU);
+    rom[address+2U]=static_cast<std::uint8_t>((value>>8U)&0xFFU);
+    rom[address+3U]=static_cast<std::uint8_t>(value&0xFFU);
+}
 }
 int main() {
     using namespace qs300;
@@ -35,6 +41,11 @@ int main() {
         put_be16(rom,0x6F0FEU+i*2U,phase);
     }
     rom[0x70303U+1U]=63U;
+    // Exact SubCPU ROM values used by power-on sub-ID 5: table A[28]
+    // is 0.0356340371f and table B[64] is 1.0f.
+    put_be32(rom,0x6E9FCU+28U*4U,0x3D11F4FFU);
+    put_be32(rom,0x6EA2AU+64U*4U,0x3F800000U);
+    rom[0x72F31U]=64U; rom[0x72F32U]=63U; rom[0x72F33U]=65U;
     rom[0x72F70U]=9U;
     rom[0x72F82U]=26U; rom[0x72F83U]=40U; rom[0x72F84U]=55U;
     rom[0x73054U]=79U; rom[0x73055U]=66U;
@@ -63,6 +74,8 @@ int main() {
     image.auxiliary.family_b[1]=0x0020U; // 600287 -> SHLL.B -> 64
     image.auxiliary.family_b[2]=0x0040U; // 600288 -> centered output 0
     image.auxiliary.family_b[3]=0U; // 60028A -> phase LUT[0] = 0
+    image.auxiliary.family_b[5]=28U; // R1L for H8 sub-ID 5.
+    image.auxiliary.family_b[6]=64U; // R1H for H8 sub-ID 5.
     image.auxiliary.family_b[14]=0U; // 6002A0 selects constant 0x0200 / offset base 0
 
     std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
@@ -77,7 +90,7 @@ int main() {
     Swp00H8FamilyBSelector1ApplyResult result{};
     REQUIRE(applier.apply(image,image.registers,result,error));
     REQUIRE(result.handled && !result.complete);
-    REQUIRE(result.constant_words_written==9U);
+    REQUIRE(result.constant_words_written==12U);
     REQUIRE(result.offset_words_written==9U);
     REQUIRE(result.phase_lut_index==0U);
     const auto expectedPhase=static_cast<std::uint16_t>(
@@ -94,6 +107,11 @@ int main() {
     REQUIRE(image.registers.read_constant_word(79U,word) && word==0U);
     REQUIRE(image.registers.read_constant_word(66U,word) && word==0U);
     REQUIRE(image.registers.read_constant_word(80U,word) && word==0x0200U);
+    // H8 sub-ID 5: (1+A*B)/(1+A), (1-A*B)/(1+A), (1-A)/(1+A),
+    // scaled through 1E24A and committed by 1FE62 to ROM map 72F31.
+    REQUIRE(image.registers.read_constant_word(64U,word) && word==127U);
+    REQUIRE(image.registers.read_constant_word(63U,word) && word==118U);
+    REQUIRE(image.registers.read_constant_word(65U,word) && word==118U);
 
     constexpr std::uint16_t kH8Bias=0x6A34U;
     const std::uint16_t secondBase=0U;
