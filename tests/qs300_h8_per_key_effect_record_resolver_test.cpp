@@ -1,0 +1,78 @@
+#include "qs300/swp00_h8_per_key_effect_record_resolver.hpp"
+
+#include <cstdlib>
+#include <cstdio>
+#include <string>
+
+namespace {
+void require_at(bool condition,int line) {
+    if(!condition) {
+        std::fprintf(stderr,"QS300 per-key effect record resolver test failed at line %d\n",line);
+        std::exit(EXIT_FAILURE);
+    }
+}
+#define REQUIRE(x) require_at((x),__LINE__)
+}
+
+int main() {
+    using namespace qs300;
+    Swp00H8NoteRecordInput input{};
+    input.alternate_key=60U;
+    input.normalized_midi_key=60U;
+    input.per_key_record_table=0x00200000U;
+
+    Swp00H8NoteRecordResult selected{};
+    selected.primary_record_found=true;
+    selected.secondary_pointer_kind=Swp00H8RecordPointerKind::PerKeyRecordTable;
+    selected.secondary_record_address=0x002002F0U; // (60-13)*0x10
+
+    Swp00H8PerKeyEffectRecordMemorySnapshot memory{};
+    memory.base_address=0x00200000U;
+    memory.ready=true;
+    memory.records[47U][0]=0xA0U;
+    memory.records[47U][5]=17U;
+    memory.records[47U][6]=29U;
+    memory.records[47U][7]=0U;
+
+    Swp00H8PerKeyEffectRecordResolver resolver;
+    Swp00H8PerKeyEffectRecordSelection result{};
+    std::string error;
+    REQUIRE(resolver.resolve(input,selected,memory,result,error));
+    REQUIRE(result.resolved && result.record_index==47U);
+    REQUIRE(result.address==0x002002F0U);
+    REQUIRE(result.prefix[0]==0xA0U);
+    REQUIRE(result.prefix[5]==17U && result.prefix[6]==29U && result.prefix[7]==0U);
+
+    // The range gate uses alternate_key, while the record offset uses the
+    // separate normalized key 0x611564.
+    input.alternate_key=13U;
+    input.normalized_midi_key=91U;
+    selected.secondary_record_address=0x002004E0U;
+    memory.records[78U][5]=41U;
+    memory.records[78U][6]=42U;
+    memory.records[78U][7]=43U;
+    REQUIRE(resolver.resolve(input,selected,memory,result,error));
+    REQUIRE(result.record_index==78U && result.address==0x002004E0U);
+    REQUIRE(result.prefix[5]==41U && result.prefix[6]==42U && result.prefix[7]==43U);
+
+    auto wrong_base=memory;
+    wrong_base.base_address=0x00210000U;
+    REQUIRE(!resolver.resolve(input,selected,wrong_base,result,error));
+    REQUIRE(!error.empty() && !result.resolved);
+
+    auto unavailable=memory;
+    unavailable.ready=false;
+    REQUIRE(!resolver.resolve(input,selected,unavailable,result,error));
+
+    auto wrong_address=selected;
+    wrong_address.secondary_record_address++;
+    REQUIRE(!resolver.resolve(input,wrong_address,memory,result,error));
+
+    auto wrong_pointer=selected;
+    wrong_pointer.secondary_pointer_kind=Swp00H8RecordPointerKind::PrimaryNoteMapRecord;
+    REQUIRE(!resolver.resolve(input,wrong_pointer,memory,result,error));
+
+    input.alternate_key=92U;
+    REQUIRE(!resolver.resolve(input,selected,memory,result,error));
+    return EXIT_SUCCESS;
+}
