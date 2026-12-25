@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -15,6 +16,36 @@ namespace qs300 {
 namespace {
 bool range_ok(std::size_t size,std::size_t address,std::size_t length) noexcept {
     return address<=size && length<=size-address;
+}
+
+float h8_add_f32(float lhs,float rhs) noexcept {
+    volatile float rounded=lhs+rhs;
+    return rounded;
+}
+
+float h8_sub_f32(float lhs,float rhs) noexcept {
+    volatile float rounded=lhs-rhs;
+    return rounded;
+}
+
+float h8_round_f32(double value) noexcept {
+    volatile float rounded=static_cast<float>(value);
+    return rounded;
+}
+
+bool h8_float_to_integer(float value,std::int32_t& result) noexcept {
+    const double promoted=static_cast<double>(value);
+    if(!std::isfinite(promoted) || promoted<-2147483648.0 ||
+       promoted>=2147483648.0) return false;
+    // H8 helper 0x2A00A truncates the absolute significand, then reapplies
+    // the sign; C++ conversion to a signed integer has the same truncation.
+    result=static_cast<std::int32_t>(value);
+    return true;
+}
+
+std::uint16_t h8_signed_ten_bit(std::int32_t value) noexcept {
+    return static_cast<std::uint16_t>(
+        static_cast<std::uint32_t>(value)&0x03FFU);
 }
 }
 
@@ -41,13 +72,13 @@ bool Swp00H8MegFamilyBSelector1Applier::load_normalized_subcpu(
         error="Normalized QS300 SubCPU ROM must be exactly 512 KiB";
         return false;
     }
-    constexpr std::array<std::pair<std::size_t,std::size_t>,12U> spans{{
+    constexpr std::array<std::pair<std::size_t,std::size_t>,13U> spans{{
         {0x6E6D4U,256U},{0x6F0FEU,256U},{0x70303U,15U},
         {0x72F70U,1U},{0x72F82U,3U},{0x73054U,2U},
         {0x73081U,10U},{0x7309FU,4U},{0x7309BU,1U},
-        {kSubId5CurveAAddress,kSubId5CurveEntryCount*4U},
-        {kSubId5CurveBAddress,kSubId5CurveEntryCount*4U},
-        {kSubId5DestinationAddress,3U}
+        {kCurveAAddress,kCurveEntryCount*4U},
+        {kCurveBAddress,kCurveEntryCount*4U},
+        {kSubId5DestinationAddress,3U},{kSubId7DestinationAddress,3U}
     }};
     for(const auto& span:spans) {
         if(!range_ok(rom.size(),span.first,span.second)) {
@@ -77,13 +108,15 @@ bool Swp00H8MegFamilyBSelector1Applier::load_normalized_subcpu(
                 m_phase_second_destinations.begin());
     m_phase_aux_constant_destination=rom[0x7309BU];
     for(std::size_t i=0;i<kSubId5CurveEntryCount;++i) {
-        const auto curve_a_bits=read_be32(rom,kSubId5CurveAAddress+i*4U);
-        const auto curve_b_bits=read_be32(rom,kSubId5CurveBAddress+i*4U);
-        std::memcpy(&m_subid5_curve_a[i],&curve_a_bits,sizeof(curve_a_bits));
-        std::memcpy(&m_subid5_curve_b[i],&curve_b_bits,sizeof(curve_b_bits));
+        const auto curve_a_bits=read_be32(rom,kCurveAAddress+i*4U);
+        const auto curve_b_bits=read_be32(rom,kCurveBAddress+i*4U);
+        std::memcpy(&m_curve_a[i],&curve_a_bits,sizeof(curve_a_bits));
+        std::memcpy(&m_curve_b[i],&curve_b_bits,sizeof(curve_b_bits));
     }
     std::copy_n(rom.begin()+kSubId5DestinationAddress,
                 m_subid5_destinations.size(),m_subid5_destinations.begin());
+    std::copy_n(rom.begin()+kSubId7DestinationAddress,
+                m_subid7_destinations.size(),m_subid7_destinations.begin());
 
     const auto valid_constants=[](const auto& values) {
         return std::all_of(values.begin(),values.end(),
@@ -98,6 +131,7 @@ bool Swp00H8MegFamilyBSelector1Applier::load_normalized_subcpu(
        !valid_constants(m_parameter2_destinations) ||
        !valid_constants(m_default_constant_destinations) ||
        !valid_constants(m_subid5_destinations) ||
+       !valid_constants(m_subid7_destinations) ||
        !valid_offsets(m_phase_first_destinations) ||
        !valid_offsets(m_phase_second_destinations) ||
        m_phase_base1_index>=0x40U || m_phase_base2_index>=0x40U ||
@@ -143,9 +177,10 @@ void Swp00H8MegFamilyBSelector1Applier::clear() noexcept {
     m_phase_base2_index=0U;
     m_phase_second_destinations.fill(0U);
     m_phase_aux_constant_destination=0U;
-    m_subid5_curve_a.fill(0.0F);
-    m_subid5_curve_b.fill(0.0F);
+    m_curve_a.fill(0.0F);
+    m_curve_b.fill(0.0F);
     m_subid5_destinations.fill(0U);
+    m_subid7_destinations.fill(0U);
     m_writer.clear();
 }
 
@@ -309,6 +344,8 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
         return false;
     result.offset_words_written+=write.words_written;
 
+    bool complete=true;
+
     // Sub-ID 5: H8 0x1BEBC mode 2. The verified branch requires
     // R1H >= 0x40 and calculates three normalized ratios from binary32
     // ROM curve values. The H8 2A25E multiply is rounded to binary32;
@@ -319,8 +356,8 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
     const auto curve_mode_index=static_cast<std::uint8_t>(
         image.auxiliary.family_b[6]&0x00FFU);
     if(curve_mode_index>=0x40U) {
-        const float curve_a=m_subid5_curve_a[curve_index];
-        const float curve_b=m_subid5_curve_b[curve_mode_index];
+        const float curve_a=m_curve_a[curve_index];
+        const float curve_b=m_curve_b[curve_mode_index];
         if(!std::isfinite(curve_a)||!std::isfinite(curve_b)) {
             error="QS300 Family-B sub-ID 5 curve table contains a non-finite value";
             return false;
@@ -357,11 +394,98 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
             m_subid5_destinations.size(),constant_shadow,0U,registers,write,error))
             return false;
         result.constant_words_written+=write.words_written;
+    } else {
+        // The low-R1H alternate curve table at 0x6EAFA is not implemented yet.
+        complete=false;
+    }
+
+    // Sub-ID 7: H8 0x1BEBC mode 3, R0L=1. The caller at 0x1A25A
+    // supplies auxiliary words 7/8 as R1L/R1H and maps the first three
+    // resulting coefficients through 0x72F2E.
+    const auto subid7_curve_index=static_cast<std::uint8_t>(
+        image.auxiliary.family_b[7]&0x00FFU);
+    const auto subid7_curve_mode_index=static_cast<std::uint8_t>(
+        image.auxiliary.family_b[8]&0x00FFU);
+    if(subid7_curve_mode_index>=0x40U) {
+        const float curve_a=m_curve_a[subid7_curve_index];
+        const float curve_b=m_curve_b[subid7_curve_mode_index];
+        if(!std::isfinite(curve_a)||!std::isfinite(curve_b)) {
+            error="QS300 Family-B sub-ID 7 curve table contains a non-finite value";
+            return false;
+        }
+
+        // 0x1C4E6..0x1C5F4 uses the H8 binary32 add/sub helpers to form:
+        // (B+A)-(1+A), (A-B)-(1+A), and (1-A)-(1+A).
+        const float one_plus_a=h8_add_f32(1.0F,curve_a);
+        const float t0=h8_sub_f32(h8_add_f32(curve_b,curve_a),one_plus_a);
+        const float t1=h8_sub_f32(h8_sub_f32(curve_a,curve_b),one_plus_a);
+        const float t2=h8_sub_f32(h8_sub_f32(1.0F,curve_a),one_plus_a);
+
+        // The mode-3 finalizer scales its first two intermediates by 128
+        // and the third by 512. The first two use the zero-dependent
+        // half-step, while the third always subtracts 0.5.
+        float q0=h8_round_f32(static_cast<double>(t0)*128.0+
+                              (t0==0.0F?0.5:-0.5));
+        float q1=h8_round_f32(static_cast<double>(t1)*128.0+
+                              (t1==0.0F?0.5:-0.5));
+        const float q2=h8_round_f32(static_cast<double>(t2)*512.0-0.5);
+
+        std::int32_t i0=0,i1=0,i2=0;
+        if(!h8_float_to_integer(q0,i0)||!h8_float_to_integer(q1,i1)||
+           !h8_float_to_integer(q2,i2)) {
+            error="QS300 Family-B sub-ID 7 quantizer overflowed its H8 integer range";
+            return false;
+        }
+
+        // 0x1E418..0x1E4D6 computes binary32 residuals:
+        // integer coefficient minus its unrounded (intermediate * scale).
+        const float residual0=h8_round_f32(
+            static_cast<double>(i0)-static_cast<double>(t0)*128.0);
+        const float residual1=h8_round_f32(
+            static_cast<double>(i1)-static_cast<double>(t1)*128.0);
+        const float residual_sum=h8_add_f32(residual0,residual1);
+
+        // 0x1E4E8..0x1E61E applies a carry correction only when the
+        // residual sum falls outside [-0.5, +0.5). It adjusts the member
+        // with the larger-magnitude signed residual by one coefficient.
+        if(residual_sum < -0.5F) {
+            if(residual0<residual1)
+                q0=h8_round_f32(static_cast<double>(q0)+1.0);
+            else
+                q1=h8_round_f32(static_cast<double>(q1)+1.0);
+        } else if(residual_sum>=0.5F) {
+            if(residual0<residual1)
+                q1=h8_round_f32(static_cast<double>(q1)-1.0);
+            else
+                q0=h8_round_f32(static_cast<double>(q0)-1.0);
+        }
+
+        if(!h8_float_to_integer(q0,i0)||!h8_float_to_integer(q1,i1)) {
+            error="QS300 Family-B sub-ID 7 corrected coefficient exceeded its H8 integer range";
+            return false;
+        }
+        const std::array<std::uint16_t,3U> values{{
+            h8_signed_ten_bit(i0),h8_signed_ten_bit(i1),h8_signed_ten_bit(i2)
+        }};
+        for(std::size_t i=0;i<constant_shadow.size();++i) {
+            if(!registers.read_constant_word(i,constant_shadow[i])) {
+                error="QS300 selector-1 sub-ID 7 could not refresh constant shadow";
+                return false;
+            }
+        }
+        for(std::size_t i=0;i<values.size();++i)
+            constant_shadow[m_subid7_destinations[i]]=values[i];
+        if(!m_writer.write_constant_batch(m_subid7_destinations.data(),
+            m_subid7_destinations.size(),constant_shadow,0U,registers,write,error))
+            return false;
+        result.constant_words_written+=write.words_written;
+    } else {
+        // Mode-3's alternate low-R1H curve lookup starts at 0x6EAFA.
+        complete=false;
     }
 
     result.handled=true;
-    // Sub-ID 7 remains unported, so do not advertise a full image.
-    result.complete=false;
+    result.complete=complete;
     return true;
 }
 
