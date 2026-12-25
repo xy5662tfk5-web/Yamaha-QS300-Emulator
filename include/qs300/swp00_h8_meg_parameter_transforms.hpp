@@ -30,6 +30,11 @@ struct Swp00H8MegOffsetValue {
     std::uint16_t value{};
 };
 
+struct Swp00H8MegCommonParameterRange {
+    std::int16_t lower{};
+    std::int16_t upper{};
+};
+
 class Swp00H8MegParameterTransforms final {
 public:
     static constexpr std::size_t kRomBytes = 0x80000U;
@@ -69,6 +74,12 @@ public:
     static constexpr std::size_t kFamilyC22DfeParameter3OffsetCount = 9U;
     static constexpr std::size_t kFamilyC22DfeParameter9PrimaryWriteCount = 2U;
     static constexpr std::size_t kFamilyC22DfeParameter9SecondaryWriteCount = 4U;
+    static constexpr std::size_t kCommonParameterRangeModeCount = 4U;
+    static constexpr std::size_t kCommonParameterRangeSelectorCount = 23U;
+    static constexpr std::size_t kCommonParameterRangeParameterCount = 10U;
+    static constexpr std::size_t kCommonParameterRangeSelectorTableAddress = 0x297C0U;
+    static constexpr std::size_t kCommonParameterRangeRecordTableAddress = 0x29224U;
+    static constexpr std::size_t kCommonParameterRangeRecordBytes = 0x40U;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
@@ -190,6 +201,15 @@ public:
         std::size_t& value_count,
         std::string& error) const noexcept;
 
+    // ROM path 0x28EF8 selects the 0x40-byte clamp record from
+    // 0x297C0 + 23*mode + selector; H8 0x28F7C reads signed min/max
+    // words at record + 4*parameter and +4*parameter+2.
+    bool common_parameter_range(std::uint8_t family_c_mode,
+                                std::uint8_t family_c_selector,
+                                std::uint8_t parameter,
+                                Swp00H8MegCommonParameterRange& range,
+                                std::string& error) const noexcept;
+
     // Parameters 6/7 EQ are static source->destination register maps in ROM.
     // This exposes address routing only; it does not copy or synthesize words.
     bool eq_register_map(bool high_band, Swp00H8MegEqRegisterMap& map,
@@ -211,6 +231,9 @@ private:
     std::uint8_t m_scalar_parameter_register_index{};
     std::array<std::uint16_t, kPhaseDifferenceEntries> m_phase_difference{};
     std::array<std::uint16_t, kWetDryEntries> m_wet_dry{};
+    std::array<std::array<std::array<Swp00H8MegCommonParameterRange,
+        kCommonParameterRangeParameterCount>,kCommonParameterRangeSelectorCount>,
+        kCommonParameterRangeModeCount> m_common_parameter_ranges{};
     std::array<std::array<std::uint8_t, kCoefficientGroupWidth>,
                kCoefficientGroupCount> m_coefficient_groups{};
     std::array<std::uint8_t,4U> m_parameter2_register_indices{};
