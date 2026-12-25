@@ -8,6 +8,7 @@
 #include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
 #include "qs300/swp00_h8_part_meg_selector_resolver.hpp"
 #include "qs300/swp00_h8_global_meg_selector_resolver.hpp"
+#include "qs300/swp00_h8_part_note_page_resolver.hpp"
 #include "qs300/swp00_h8_effect_send.hpp"
 
 #include <array>
@@ -152,6 +153,27 @@ public:
         const Swp00H8PartMegEffectShadow& shadow,
         Swp00H8PartMegEffectRegisterWriteResult& result,
         std::string& error) noexcept;
+    // Resolve the MIDI/routing tag to its current 0x120-byte PartState,
+    // replay the H8 0x114D8 selector + 0x17CC6 refresh for that one part,
+    // persist the selector side effects back into the snapshot, and update
+    // the live MEG register file without resetting DSP delay/filter history.
+    // runtime_context supplies the global H8 RAM/descriptor fields; its
+    // part_state member is replaced by the selected snapshot record.
+    bool apply_h8_part_meg_refresh_for_midi_part(
+        const Swp00PartStateSlotMap& slot_map,
+        Swp00H8PartStateSnapshot& part_state_snapshot,
+        std::uint8_t midi_status,
+        std::uint8_t routing_tag,
+        const Swp00H8PartMegSelectorInputs& runtime_context,
+        const Swp00H8PartMegSelectorResolver& selector_resolver,
+        const Swp00H8PartMegEffectRefresh& refresh,
+        Swp00PartStateSlotSelection& selection,
+        Swp00H8PartMegSelectorResult& selector_result,
+        Swp00H8PartMegEffectShadow& shadow,
+        Swp00H8PartMegEffectRegisterWriteResult& write_result,
+        bool& refresh_applied,
+        std::string& error) noexcept;
+
     bool apply_h8_part_meg_refresh(
         const Swp00H8PartMegSelectorResolver& selector_resolver,
         Swp00H8PartMegSelectorInputs& selector_input,
