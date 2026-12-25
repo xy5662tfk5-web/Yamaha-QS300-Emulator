@@ -126,11 +126,15 @@ int main() {
     require(refresh.refresh_chorus(input,partial,error));
     require(partial.chorus_scale_60034E==64U && partial.reverb_60000A==shadow.reverb_60000A);
 
-    // 0x600344 protects the DSP from mid-write updates.
-    input.update_busy_600344=1U;
+    // The full 0x17CC6 entry is reached from setter routines with different
+    // busy gates. Restore the original test scales, then verify the full
+    // routine computes all six words even when entered with busy==1.
+    input.reverb_scale_60034D=127U;
+    input.chorus_scale_60034E=127U;
+    input.chorus_state_600373=0U;
+    qs300::Swp00H8PartMegEffectInputs full_refresh_busy=input;
     // Unlike the partial 0x17B28/0x17B96 helpers, H8 0x17CC6 has no
     // internal busy guard. The setter caller decides whether to enter it.
-    qs300::Swp00H8PartMegEffectInputs full_refresh_busy=input;
     full_refresh_busy.update_busy_600344=1U;
     qs300::Swp00H8PartMegEffectShadow full_busy{};
     require(refresh.refresh_all(full_refresh_busy,full_busy,error));
