@@ -37,6 +37,14 @@ scaled path it records the unsigned product, the sign-extended dividend and
 signed quotient, preserving the H8's 16-bit sign-extension behavior rather
 than replacing it with floating-point scaling.
 
+`ReferenceVoiceRenderer::apply_h8_global_meg_selector_refresh_all` joins
+the global resolver to the part-context pass. It propagates the computed
+global byte into all 32 context snapshots. Only the scaled `0x1514E` source
+sets `refresh_all_32_part_contexts` and enters `0x11488`; the direct
+descriptor copy from `0x100BC` updates the shared selector but does not
+trigger a 32-slot pass. Tests verify both branches and that the direct-copy
+path leaves the active MEG register image unchanged.
+
 ## H8 selector routing at 0x114D8
 
 The initial `0x60034B/0x60034C` routing branch is now modeled by
@@ -88,9 +96,9 @@ internal `0x600344` guard; the setters own the gating. In particular,
 when busy is one. The full `0x17CC6` routine calculates both Reverb and Chorus
 blocks directly in either admitted case. By contrast, the partial Reverb/
 Chorus helpers at `0x17B28` and `0x17B96` each check busy and return early
-when nonzero. It does not model the later post-refresh logic after
-`0x1157A`; `0x60FDBA` is retained as a 16-bit incremented input for that
-downstream branch but its remaining effects are not inferred here.
+when nonzero. The resolver models the post-refresh logic through `0x115DC`, including
+the writes to PartState+0x102 and +0x11E. The global `0x60FDBA` input is
+resolved separately by the global selector resolver below.
 
 `0x60034F` remains a separate H8 parameter: the caller at `0x00F2A` reads
 runtime PartState+0x0E, substitutes `0x40` when zero, and passes it to setter

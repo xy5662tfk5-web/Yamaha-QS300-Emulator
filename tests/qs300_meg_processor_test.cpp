@@ -199,5 +199,45 @@ int main() {
     REQUIRE(active_after.read_constant_word(20U,meg_word) &&
             meg_word==shadows[31].reverb_60000A);
 
+    // Full global source -> 0x60FDBA -> 0x11488 -> all 32 PartState routes.
+    qs300::Swp00H8GlobalMegSelectorResolver global_resolver;
+    qs300::Swp00H8GlobalMegSelectorInputs global_input{};
+    global_input.source=qs300::Swp00H8GlobalMegSelectorSource::ScaledParameter611711;
+    global_input.parameter_611711=100U; // signed quotient 127 (0x7F)
+    qs300::Swp00H8GlobalMegSelectorResult global_result{};
+    bool context_loop_entered=false;
+    REQUIRE(renderer.apply_h8_global_meg_selector_refresh_all(
+        global_resolver,global_input,selector_resolver,contexts,part_refresh,
+        global_result,selector_results,shadows,writes,refreshes_applied,
+        context_loop_entered,error));
+    REQUIRE(global_result.selector_60FDBA==0x7FU);
+    REQUIRE(global_result.refresh_all_32_part_contexts);
+    REQUIRE(context_loop_entered && refreshes_applied==31U);
+    for(const auto& context:contexts)
+        REQUIRE(context.global_selector_60FDBA==0x7FU);
+    REQUIRE(selector_results[0].global_selector_incremented==0x80U);
+    REQUIRE(renderer.copy_active_meg_registers(active_after));
+    REQUIRE(active_after.read_constant_word(20U,meg_word) &&
+            meg_word==shadows[31].reverb_60000A);
+
+    // 0x100BC's descriptor-copy path updates the global byte, but does not
+    // call 0x11488. It must not rewrite the current live MEG image.
+    std::uint16_t before_direct=0U;
+    REQUIRE(active_after.read_constant_word(20U,before_direct));
+    global_input={};
+    global_input.source=qs300::Swp00H8GlobalMegSelectorSource::VoiceDescriptorByte04;
+    global_input.voice_descriptor_byte_04=0x57U;
+    REQUIRE(renderer.apply_h8_global_meg_selector_refresh_all(
+        global_resolver,global_input,selector_resolver,contexts,part_refresh,
+        global_result,selector_results,shadows,writes,refreshes_applied,
+        context_loop_entered,error));
+    REQUIRE(global_result.selector_60FDBA==0x57U);
+    REQUIRE(!global_result.refresh_all_32_part_contexts);
+    REQUIRE(!context_loop_entered && refreshes_applied==0U);
+    for(const auto& context:contexts)
+        REQUIRE(context.global_selector_60FDBA==0x57U);
+    REQUIRE(renderer.copy_active_meg_registers(active_after));
+    REQUIRE(active_after.read_constant_word(20U,meg_word) && meg_word==before_direct);
+
     return EXIT_SUCCESS;
 }

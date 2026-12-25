@@ -865,6 +865,44 @@ bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh_all(
     return true;
 }
 
+bool ReferenceVoiceRenderer::apply_h8_global_meg_selector_refresh_all(
+    const Swp00H8GlobalMegSelectorResolver& global_resolver,
+    const Swp00H8GlobalMegSelectorInputs& global_input,
+    const Swp00H8PartMegSelectorResolver& selector_resolver,
+    std::array<Swp00H8PartMegSelectorInputs,kH8PartMegContextCount>& contexts,
+    const Swp00H8PartMegEffectRefresh& refresh,
+    Swp00H8GlobalMegSelectorResult& global_result,
+    std::array<Swp00H8PartMegSelectorResult,kH8PartMegContextCount>& selector_results,
+    std::array<Swp00H8PartMegEffectShadow,kH8PartMegContextCount>& shadows,
+    std::array<Swp00H8PartMegEffectRegisterWriteResult,kH8PartMegContextCount>& write_results,
+    std::size_t& refreshes_applied,
+    bool& context_loop_entered,
+    std::string& error) noexcept {
+    global_result={};
+    selector_results={};
+    shadows={};
+    write_results={};
+    refreshes_applied=0U;
+    context_loop_entered=false;
+    error.clear();
+
+    if(!global_resolver.resolve(global_input,global_result,error))
+        return false;
+
+    // 0x60FDBA is a global H8 RAM byte, shared by all 32 calls into
+    // 0x114D8. Mirror the same resolved value into every supplied context.
+    for(auto& context:contexts)
+        context.global_selector_60FDBA=global_result.selector_60FDBA;
+
+    if(!global_result.refresh_all_32_part_contexts)
+        return true;
+
+    context_loop_entered=true;
+    return apply_h8_part_meg_refresh_all(
+        selector_resolver,contexts,refresh,selector_results,shadows,
+        write_results,refreshes_applied,error);
+}
+
 std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
     const std::array<std::uint8_t, 16>& base,
     std::uint8_t cutoff, std::uint8_t resonance,

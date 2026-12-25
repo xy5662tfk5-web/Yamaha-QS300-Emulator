@@ -7,6 +7,7 @@
 #include "qs300/swp00_h8_voice_common_meg.hpp"
 #include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
 #include "qs300/swp00_h8_part_meg_selector_resolver.hpp"
+#include "qs300/swp00_h8_global_meg_selector_resolver.hpp"
 #include "qs300/swp00_h8_effect_send.hpp"
 
 #include <array>
@@ -170,6 +171,24 @@ public:
         std::array<Swp00H8PartMegEffectShadow,kH8PartMegContextCount>& shadows,
         std::array<Swp00H8PartMegEffectRegisterWriteResult,kH8PartMegContextCount>& write_results,
         std::size_t& refreshes_applied,
+        std::string& error) noexcept;
+
+    // Full H8 global path: resolve 0x60FDBA, propagate it into every part
+    // context, and enter the 0x11488 32-slot loop only for the 0x1514E
+    // scaled-parameter source. The 0x100BC descriptor copy updates only the
+    // global selector and does not invoke that loop.
+    bool apply_h8_global_meg_selector_refresh_all(
+        const Swp00H8GlobalMegSelectorResolver& global_resolver,
+        const Swp00H8GlobalMegSelectorInputs& global_input,
+        const Swp00H8PartMegSelectorResolver& selector_resolver,
+        std::array<Swp00H8PartMegSelectorInputs,kH8PartMegContextCount>& contexts,
+        const Swp00H8PartMegEffectRefresh& refresh,
+        Swp00H8GlobalMegSelectorResult& global_result,
+        std::array<Swp00H8PartMegSelectorResult,kH8PartMegContextCount>& selector_results,
+        std::array<Swp00H8PartMegEffectShadow,kH8PartMegContextCount>& shadows,
+        std::array<Swp00H8PartMegEffectRegisterWriteResult,kH8PartMegContextCount>& write_results,
+        std::size_t& refreshes_applied,
+        bool& context_loop_entered,
         std::string& error) noexcept;
     bool meg_configured() const noexcept { return m_meg.configured(); }
 
