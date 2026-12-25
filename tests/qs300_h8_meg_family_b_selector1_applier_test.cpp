@@ -35,6 +35,7 @@ int main() {
         put_be16(rom,0x6F0FEU+i*2U,phase);
     }
     rom[0x70303U+1U]=63U;
+    put_be16(rom,0x6E6D4U+12U*2U,72U); // Actual selector-12 scalar LUT point.
     rom[0x72F70U]=9U;
     rom[0x72F82U]=26U; rom[0x72F83U]=40U; rom[0x72F84U]=55U;
     rom[0x73054U]=79U; rom[0x73055U]=66U;
@@ -57,12 +58,12 @@ int main() {
 
     Swp00MegFirmwareImage image{};
     image.ready=true;
-    image.family_b_selector=3U; // ROM: type 0x41, index 8 -> selector 3
+    image.family_b_selector=12U; // ROM: type 0x41, index 8 -> selector 12
     image.family_b_mode=1U; // independent H8 RAM 0x60004E power-on mode
-    image.auxiliary.family_b[0]=4U; // 600285 -> scalar LUT[4] = 32
-    image.auxiliary.family_b[1]=0x002CU; // 600287 -> SHLL.B -> 88
+    image.auxiliary.family_b[0]=12U; // 600285 -> scalar LUT[12] = 72
+    image.auxiliary.family_b[1]=0x0020U; // 600287 -> SHLL.B -> 64
     image.auxiliary.family_b[2]=0x0040U; // 600288 -> centered output 0
-    image.auxiliary.family_b[3]=0x006EU; // 60028A -> phase LUT[110] = 233
+    image.auxiliary.family_b[3]=0U; // 60028A -> phase LUT[0] = 0
     image.auxiliary.family_b[14]=0U; // 6002A0 selects constant 0x0200 / offset base 0
 
     std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
@@ -79,18 +80,18 @@ int main() {
     REQUIRE(result.handled && !result.complete);
     REQUIRE(result.constant_words_written==9U);
     REQUIRE(result.offset_words_written==9U);
-    REQUIRE(result.phase_lut_index==110U);
+    REQUIRE(result.phase_lut_index==0U);
     const auto expectedPhase=static_cast<std::uint16_t>(
-        Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(233U));
+        Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(0U));
     REQUIRE(result.phase_increment==expectedPhase);
 
     std::uint16_t word=0U;
     REQUIRE(image.registers.read_constant_word(96U,word) && word==504U);
     REQUIRE(image.registers.read_constant_word(105U,word) && word==504U);
-    REQUIRE(image.registers.read_constant_word(9U,word) && word==32U);
-    REQUIRE(image.registers.read_constant_word(26U,word) && word==88U);
-    REQUIRE(image.registers.read_constant_word(40U,word) && word==88U);
-    REQUIRE(image.registers.read_constant_word(55U,word) && word==88U);
+    REQUIRE(image.registers.read_constant_word(9U,word) && word==72U);
+    REQUIRE(image.registers.read_constant_word(26U,word) && word==64U);
+    REQUIRE(image.registers.read_constant_word(40U,word) && word==64U);
+    REQUIRE(image.registers.read_constant_word(55U,word) && word==64U);
     REQUIRE(image.registers.read_constant_word(79U,word) && word==0U);
     REQUIRE(image.registers.read_constant_word(66U,word) && word==0U);
     REQUIRE(image.registers.read_constant_word(80U,word) && word==0x0200U);
