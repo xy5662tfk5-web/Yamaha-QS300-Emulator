@@ -122,16 +122,27 @@ three binary32 intermediate values:
 ```
 t0 = (B + A) - (1 + A) = 0
 t1 = (A - B) - (1 + A) = -2
-t2 = (1 - A) - (1 + A) = -2*A ~= -0.5858463645
+t2 = (1 - A) - (1 + A) = -2*A ~= -0.5858464241
 ```
 
-The finalizer then applies the 128/512 scaling, signed half-step
-adjustments, integer conversion and residual correction using constants
-`0x72D82` (128), `0x72D8A` (0.5), `0x72D92` (512),
-`0x72D4A` (1.0), and `0x72D9A` (-0.5). The complete rounding and
-residual-correction sequence has not yet been ported or regression-tested.
-The helper `0x28710` called after sub-ID E updates a separate runtime status
-byte and is not modeled as a MEG register write.
+The mode-3 finalizer scales the first two values by 128 and the third by
+512. The first two use a zero-dependent half-step (add 0.5 for an exact
+zero, otherwise subtract 0.5); the third subtracts 0.5. H8 helper
+`0x2A00A` truncates these values toward zero and the result is masked to
+ten bits. For the factory inputs the three pre-correction values are
+`0.5`, `-256.5`, and approximately `-300.4533691`, producing
+`0`, `-256`, and `-300` (ten-bit words `0`, `768`, `724`).
+The residuals computed by `0x1E418..0x1E4D6` are both zero for the first
+two coefficients, so the carry-correction branch at `0x1E4E8..0x1E61E`
+does not adjust either value. The resulting words are committed through
+`0x72F2E` to constant indexes `61, 60, 62`.
+
+The applier now implements the verified high-R1H branch for both sub-ID 5
+and sub-ID 7. The alternate low-R1H curve route through `0x6EAFA` remains
+unported; for profiles that select it the applier keeps
+`result.complete=false`. The helper `0x28710` called after sub-ID E
+updates a separate runtime status byte and is not modeled as a MEG register
+write.
 
 For this reason the result reports `complete=false`. The integration
 reproduces the verified sub-IDs 0, 1, 2 and E, but does not claim a full
