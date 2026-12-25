@@ -29,7 +29,10 @@ struct Swp00MegFirmwareImage {
     std::uint8_t variation_type_msb{};
     std::uint8_t variation_type_lsb{};
     std::uint8_t family_a_selector{};
+    // Family-B ROM record selector (0..14), not the H8 0x60004E mode byte.
     std::uint8_t family_b_selector{1U};
+    // Cold-start H8 state: 0x15A8A sets RAM 0x60004E to mode 1.
+    std::uint8_t family_b_mode{1U};
     std::uint8_t family_c_selector{1U};
     std::uint8_t family_c_mode{};
     std::uint8_t family_a_record{};
