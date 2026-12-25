@@ -354,11 +354,11 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
     const auto curve_mode_index=static_cast<std::uint8_t>(
         image.auxiliary.family_b[6]&0x00FFU);
     const bool subid5_high_curve=curve_mode_index>=0x40U;
-    const auto subid5_subid5_curve_b_index=subid5_high_curve
+    const auto subid5_curve_b_index=subid5_high_curve
         ? curve_mode_index
         : static_cast<std::uint8_t>(128U-curve_mode_index);
-    const float subid5_curve_a=m_subid5_curve_a[curve_index];
-    const float subid5_curve_b=m_subid5_curve_b[subid5_subid5_curve_b_index];
+    const float subid5_curve_a=m_curve_a[curve_index];
+    const float subid5_curve_b=m_curve_b[subid5_subid5_curve_b_index];
     if(!std::isfinite(subid5_curve_a)||!std::isfinite(subid5_curve_b)) {
         error="QS300 Family-B sub-ID 5 curve table contains a non-finite value";
         return false;
