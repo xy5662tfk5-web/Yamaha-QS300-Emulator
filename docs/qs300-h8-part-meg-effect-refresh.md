@@ -67,6 +67,16 @@ setter:
   PartState+0x7A. That setter writes 0x60034C and triggers the refresh only
   when `0x600344 == 0`.
 
+The resolver also reproduces H8's post-route arithmetic at
+`0x1157C..0x115DC`. It calculates the 16-bit `(selector+1)*global` products,
+keeps the low-word shift and SUBX carry behavior, lets PartState+0x7A replace
+the first result when that second selector is nonzero, and writes the final
+low byte to PartState+0x11E. Special route A bypasses that scaling and writes
+the incremented global selector low byte directly. PartState+0x102 remains
+`0x80` for the selected mode-tag route; otherwise the post-route result is
+written there too. These two RAM side effects are now applied to the mutable
+single or 32-context snapshot.
+
 The resolver reports whether 0x34B was written, which setter is selected,
 whether the complementary busy gate allows 0x34C to be written, and whether
 the MEG refresh is triggered. The generic `0x17CC6` refresh itself has no

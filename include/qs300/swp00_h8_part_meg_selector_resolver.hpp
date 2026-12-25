@@ -41,6 +41,7 @@ struct Swp00H8PartMegSelectorResult {
     Swp00H8PartMegSelectorRoute route{Swp00H8PartMegSelectorRoute::None};
     std::uint16_t global_selector_incremented{};
     std::uint8_t chorus_state_600373{};
+    std::uint8_t selector_60034B_candidate{}; // R5H used by H8 post-route math
     std::uint8_t selector_60034B{};
     std::uint8_t selector_60034C{};
     bool selector_60034B_written{};
@@ -48,6 +49,9 @@ struct Swp00H8PartMegSelectorResult {
     bool selector_60034C_written{};
     bool full_refresh_triggered{};
     bool part_state_offset_102_written{};
+    std::uint8_t part_state_offset_102_value{};
+    bool part_state_offset_11E_written{};
+    std::uint8_t part_state_offset_11E_value{};
 };
 
 // Reproduces the two 0x114D8 routing branches that stage 0x60034B and call

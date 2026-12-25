@@ -13,6 +13,27 @@ constexpr std::size_t kSelectorPartMegMode = 0xE3U;
 constexpr std::size_t kSelectorPartModeTag = 0x10DU;
 constexpr std::size_t kVoiceDescriptorSelector = 0x1EU;
 
+// Exact H8 0x11588/0x115AE sequence. The unsigned 16x16 product is
+// reduced through the low word, shifted once, then its carry fills the high
+// byte via SUBX.B. The low byte that is ultimately written is bits 7..14 of
+// the low product word; an all-zero result is replaced with word value 1.
+std::uint16_t h8_selector_scale_word(std::uint16_t value,
+                                     std::uint16_t global_selector) noexcept {
+    const auto factor=static_cast<std::uint16_t>(value+1U);
+    const auto product=static_cast<std::uint16_t>(
+        static_cast<std::uint32_t>(factor)*global_selector);
+    const auto shifted=static_cast<std::uint16_t>(
+        static_cast<std::uint32_t>(product)<<1U);
+    const auto high_byte=static_cast<std::uint8_t>(shifted>>8U);
+    const auto carry=(product&0x8000U)!=0U;
+    auto result=static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(carry?0xFFU:0U)<<8U) |
+        static_cast<std::uint16_t>(high_byte));
+    if(result==0U)
+        result=1U;
+    return result;
+}
+
 std::uint32_t read_be32(const std::array<std::uint8_t,0x120U>& bytes,
                         std::size_t offset) noexcept {
     return (static_cast<std::uint32_t>(bytes[offset])<<24U) |
@@ -70,6 +91,8 @@ bool Swp00H8PartMegSelectorResolver::resolve(
         selector_34B=static_cast<std::uint8_t>(shifted>>8U);
     }
 
+    result.selector_60034B_candidate=selector_34B;
+
     const bool special_route=
         input.global_gate_60FDC4==1U &&
         input.part_state[kSelectorPartMegMode]==1U &&
@@ -79,25 +102,60 @@ bool Swp00H8PartMegSelectorResolver::resolve(
         input.part_state[kSelectorPartModeTag]==
             input.global_mode_selector_611C43;
 
-    if(!special_route && !mode_tag_route)
+    if(special_route || mode_tag_route) {
+        result.route=special_route
+            ? Swp00H8PartMegSelectorRoute::GlobalSpecialCondition
+            : Swp00H8PartMegSelectorRoute::ModeTagMatch;
+        result.selector_60034B=selector_34B;
+        result.selector_60034C=input.part_state[kSelectorPartValue];
+        result.selector_60034B_written=true;
+        result.selector_60034C_setter_called=true;
+        result.part_state_offset_102_written=true;
+        result.part_state_offset_102_value=0x80U;
+
+        // 0x1887E writes 0x60034C only for busy==1, 0x17C72 only
+        // for busy==0. Both calls are reached after the +0x102=0x80 store.
+        result.selector_60034C_written = special_route
+            ? input.update_busy_600344==1U
+            : input.update_busy_600344==0U;
+        result.full_refresh_triggered=result.selector_60034C_written;
+    }
+
+    if(special_route) {
+        // H8 0x1154A branches straight to 0x115DC. It bypasses the
+        // selector scaling below and copies the incremented global selector
+        // low byte directly to PartState+0x11E.
+        result.part_state_offset_11E_written=true;
+        result.part_state_offset_11E_value=
+            static_cast<std::uint8_t>(result.global_selector_incremented);
         return true;
+    }
 
-    result.route=special_route
-        ? Swp00H8PartMegSelectorRoute::GlobalSpecialCondition
-        : Swp00H8PartMegSelectorRoute::ModeTagMatch;
-    result.selector_60034B=selector_34B;
-    result.selector_60034C=input.part_state[kSelectorPartValue];
-    result.selector_60034B_written=true;
-    result.selector_60034C_setter_called=true;
-    result.part_state_offset_102_written=true;
+    // H8 0x1157C..0x115C2. If R0 starts nonzero, first scale R5H+1 by
+    // the incremented global selector. If the PartState+0x7A selector is
+    // nonzero and the first R0 is still nonzero, its second scale replaces
+    // the first result. All multiply/shift operations are 16-bit H8 words.
+    auto post_selector=result.global_selector_incremented;
+    if(post_selector!=0U) {
+        if(selector_34B!=0U)
+            post_selector=h8_selector_scale_word(selector_34B,post_selector);
+        if(post_selector!=0U) {
+            const auto secondary=input.part_state[kSelectorPartValue];
+            if(secondary!=0U)
+                post_selector=h8_selector_scale_word(secondary,post_selector);
+        }
+    }
 
-    // Both selected routes write 0x80 to the active context +0x102 before
-    // setting 0x60034B. Their 0x60034C helpers have complementary busy gates:
-    // 0x1887E writes only when busy==1; 0x17C72 writes only when busy==0.
-    result.selector_60034C_written = special_route
-        ? input.update_busy_600344==1U
-        : input.update_busy_600344==0U;
-    result.full_refresh_triggered=result.selector_60034C_written;
+    const auto post_byte=static_cast<std::uint8_t>(post_selector);
+    // If the mode-tag route matched, the earlier +0x102=0x80 store remains
+    // in place; otherwise 0x115D8 writes the post-selector result there.
+    if(input.global_send_mode_611C42!=0U ||
+       input.part_state[kSelectorPartModeTag]!=input.global_mode_selector_611C43) {
+        result.part_state_offset_102_written=true;
+        result.part_state_offset_102_value=post_byte;
+    }
+    result.part_state_offset_11E_written=true;
+    result.part_state_offset_11E_value=post_byte;
     return true;
 }
 

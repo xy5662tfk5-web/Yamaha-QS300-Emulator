@@ -191,7 +191,10 @@ int main() {
     REQUIRE(selector_results[2].route==qs300::Swp00H8PartMegSelectorRoute::None);
     REQUIRE(contexts[0].part_state[0x102U]==0x80U);
     REQUIRE(contexts[1].part_state[0x102U]==0x80U);
-    REQUIRE(contexts[2].part_state[0x102U]==0U);
+    REQUIRE(contexts[2].part_state[0x102U]==selector_results[2].part_state_offset_102_value);
+    REQUIRE(contexts[0].part_state[0x11EU]==selector_results[0].part_state_offset_11E_value);
+    REQUIRE(contexts[1].part_state[0x11EU]==selector_results[1].part_state_offset_11E_value);
+    REQUIRE(contexts[2].part_state[0x11EU]==selector_results[2].part_state_offset_11E_value);
     REQUIRE(renderer.copy_active_meg_registers(active_after));
     REQUIRE(active_after.read_constant_word(20U,meg_word) &&
             meg_word==shadows[31].reverb_60000A);

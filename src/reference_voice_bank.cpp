@@ -772,7 +772,9 @@ bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh(
     if(!selector_resolver.resolve(selector_input,selector_result,error))
         return false;
     if(selector_result.part_state_offset_102_written)
-        selector_input.part_state[0x102U]=0x80U;
+        selector_input.part_state[0x102U]=selector_result.part_state_offset_102_value;
+    if(selector_result.part_state_offset_11E_written)
+        selector_input.part_state[0x11EU]=selector_result.part_state_offset_11E_value;
     if(!selector_result.selector_60034B_written ||
        !selector_result.selector_60034C_setter_called)
         return true;
@@ -847,7 +849,9 @@ bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh_all(
     // declines its 0x34C write because the busy gate is closed.
     for(std::size_t i=0;i<kH8PartMegContextCount;++i) {
         if(selector_results[i].part_state_offset_102_written)
-            contexts[i].part_state[0x102U]=0x80U;
+            contexts[i].part_state[0x102U]=selector_results[i].part_state_offset_102_value;
+        if(selector_results[i].part_state_offset_11E_written)
+            contexts[i].part_state[0x11EU]=selector_results[i].part_state_offset_11E_value;
         if(!refresh_requested[i])
             continue;
         if(!apply_part_meg_effect_shadow(
