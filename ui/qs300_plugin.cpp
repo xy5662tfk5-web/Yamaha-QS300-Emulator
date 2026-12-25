@@ -571,14 +571,48 @@ public:
                     }
                 }
             }
+            bool noteStartedWithH8Sends = false;
+            if (auto* h8 = m_activeH8Runtime.load(std::memory_order_acquire))
+            {
+                const auto rawStatus = static_cast<std::uint8_t>(message.getRawData()[0]);
+                qs300::Swp00H8PartStateSnapshot activeSnapshot{};
+                qs300::Swp00H8NoteEffectPipelineInput noteInput{};
+                qs300::Swp00H8PerKeyEffectRecordMemorySnapshot perKeyMemory{};
+                qs300::Swp00PartStateSlotSelection noteSelection{};
+                if (h8->runtime.copy_part_state_snapshot(activeSnapshot, h8->last_error) &&
+                    h8->ram.make_note_effect_pipeline_input(
+                        h8->runtime.part_state_slot_map(), activeSnapshot, rawStatus,
+                        static_cast<std::uint8_t>(message.getNoteNumber()),
+                        static_cast<std::uint8_t>(message.getVelocity()),
+                        noteInput, perKeyMemory, noteSelection, h8->last_error))
+                {
+                    qs300::Swp00H8NoteEffectPipelineResult noteEffects{};
+                    if (h8->runtime.process_note(noteInput, noteEffects, h8->last_error) &&
+                        noteEffects.note_record_found &&
+                        noteEffects.attenuation_values_valid)
+                    {
+                        (void)renderer.note_on_with_effect_sends(
+                            static_cast<std::uint8_t>(message.getChannel() - 1),
+                            static_cast<std::uint8_t>(message.getNoteNumber()),
+                            static_cast<std::uint8_t>(message.getVelocity()),
+                            m_sampleRate.load(std::memory_order_relaxed),
+                            noteEffects.attenuation);
+                        noteStartedWithH8Sends = true;
+                    }
+                }
+            }
+
             markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
-            (void)renderer.note_on(
-                static_cast<std::uint8_t>(message.getChannel() - 1),
-                static_cast<std::uint8_t>(message.getNoteNumber()),
-                static_cast<std::uint8_t>(message.getVelocity()),
-                m_sampleRate.load(std::memory_order_relaxed));
+            if (!noteStartedWithH8Sends)
+            {
+                (void)renderer.note_on(
+                    static_cast<std::uint8_t>(message.getChannel() - 1),
+                    static_cast<std::uint8_t>(message.getNoteNumber()),
+                    static_cast<std::uint8_t>(message.getVelocity()),
+                    m_sampleRate.load(std::memory_order_relaxed));
+            }
             m_midiEvents.fetch_add(1, std::memory_order_relaxed);
         }
         else if (message.isNoteOff())
