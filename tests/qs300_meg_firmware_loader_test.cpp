@@ -32,6 +32,7 @@ int main() {
     rom[0x6FFA0 + 3U * 10U] = 12U;
     rom[0x38BD2 + 12U] = 3U;
     rom[0x38BDF + 1U] = 1U;
+    rom[0x38BDF + 12U] = 1U;
     rom[0x38BEE + 1U] = 1U;
 
     // Keep the three post-pass output-ramp indexes (0x0B, 0x57, 0xBC)
@@ -72,7 +73,7 @@ int main() {
     for (std::size_t i = 0; i < 16U; ++i) {
         write_be16(rom, 0x72322U + 12U * 0x20U + i * 2U,
                    static_cast<std::uint16_t>(0xA000U + i));
-        write_be16(rom, 0x724C2U + 1U * 0x20U + i * 2U,
+        write_be16(rom, 0x724C2U + 12U * 0x20U + i * 2U,
                    static_cast<std::uint16_t>(0xB000U + i));
         write_be16(rom, 0x726A2U + 1U * 0x20U + i * 2U,
                    static_cast<std::uint16_t>(0xC000U + i));
@@ -82,11 +83,12 @@ int main() {
 
     // H8 power-on initializer blocks: A/B/C descriptor pairs.
     rom[0x7028EU] = 1U; rom[0x7028FU] = 0U;
-    rom[0x702E0U] = 0x41U; rom[0x702E1U] = 0U; // mode-0 B -> selector 1.
+    rom[0x702E0U] = 0x41U; rom[0x702E1U] = 8U; // factory B -> selector 12.
     rom[0x702A2U] = 0x41U; rom[0x702A3U] = 0U; // alternate B -> selector 1.
     rom[0x702B8U] = 5U; rom[0x702B9U] = 0U;
     rom[0x702B8U + 0x1AU] = 0U; // bit 0 of 6002D6 clear -> C selector 1.
     rom[0x6FFD2U] = 1U;
+    rom[0x6FFD2U + 8U] = 12U;
 
     constexpr std::size_t a = 0x70B94U + 3U * 0x90U;
     constexpr std::size_t b = 0x70DD4U + 1U * 0x4CU;
@@ -118,8 +120,9 @@ int main() {
     std::string error;
     if (!loader.load_normalized_subcpu(rom, 0x13U, 0U, image, error) ||
         !image.ready || image.family_a_selector != 12U ||
-        image.family_a_record != 3U || image.family_b_record != 1U ||
-        image.family_c_record != 1U || image.family_b_mode != 1U ||
+        image.family_a_record != 3U || image.family_b_selector != 12U ||
+        image.family_b_record != 1U || image.family_c_record != 1U ||
+        image.family_b_mode != 1U ||
         image.registers.meg_control() != 0U)
         FAIL_TEST();
 
