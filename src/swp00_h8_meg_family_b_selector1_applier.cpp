@@ -495,7 +495,6 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
             m_subid7_destinations.size(),constant_shadow,0U,registers,write,error))
             return false;
         result.constant_words_written+=write.words_written;
-    }
 
     result.handled=true;
     result.complete=complete;
