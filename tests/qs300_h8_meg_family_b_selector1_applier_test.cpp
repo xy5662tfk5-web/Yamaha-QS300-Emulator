@@ -41,10 +41,13 @@ int main() {
         put_be16(rom,0x6F0FEU+i*2U,phase);
     }
     rom[0x70303U+1U]=63U;
-    // Exact SubCPU ROM values used by power-on sub-ID 5: table A[28]
-    // is 0.0356340371f and table B[64] is 1.0f.
+    // Exact SubCPU ROM values used by the factory power-on Family-B path:
+    // sub-ID 5 uses A[28]=0.0356340371f; sub-ID 7 uses A[46]=0.2929231822f;
+    // both use B[64]=1.0f.
     put_be32(rom,0x6E9FCU+28U*4U,0x3D11F4FFU);
+    put_be32(rom,0x6E9FCU+46U*4U,0x3E95FA07U);
     put_be32(rom,0x6EA2AU+64U*4U,0x3F800000U);
+    rom[0x72F2EU]=61U; rom[0x72F2FU]=60U; rom[0x72F30U]=62U;
     rom[0x72F31U]=64U; rom[0x72F32U]=63U; rom[0x72F33U]=65U;
     rom[0x72F70U]=9U;
     rom[0x72F82U]=26U; rom[0x72F83U]=40U; rom[0x72F84U]=55U;
@@ -76,6 +79,8 @@ int main() {
     image.auxiliary.family_b[3]=0U; // 60028A -> phase LUT[0] = 0
     image.auxiliary.family_b[5]=28U; // R1L for H8 sub-ID 5.
     image.auxiliary.family_b[6]=64U; // R1H for H8 sub-ID 5.
+    image.auxiliary.family_b[7]=46U; // R1L for H8 sub-ID 7.
+    image.auxiliary.family_b[8]=64U; // R1H for H8 sub-ID 7.
     image.auxiliary.family_b[14]=0U; // 6002A0 selects constant 0x0200 / offset base 0
 
     std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
@@ -89,8 +94,8 @@ int main() {
 
     Swp00H8FamilyBSelector1ApplyResult result{};
     REQUIRE(applier.apply(image,image.registers,result,error));
-    REQUIRE(result.handled && !result.complete);
-    REQUIRE(result.constant_words_written==12U);
+    REQUIRE(result.handled && result.complete);
+    REQUIRE(result.constant_words_written==15U);
     REQUIRE(result.offset_words_written==9U);
     REQUIRE(result.phase_lut_index==0U);
     const auto expectedPhase=static_cast<std::uint16_t>(
@@ -112,6 +117,11 @@ int main() {
     REQUIRE(image.registers.read_constant_word(64U,word) && word==127U);
     REQUIRE(image.registers.read_constant_word(63U,word) && word==905U);
     REQUIRE(image.registers.read_constant_word(65U,word) && word==118U);
+    // H8 sub-ID 7 (mode 3): factory inputs A=0.2929231822, B=1.0.
+    // Three coefficients are committed through 72F2E -> indexes 61,60,62.
+    REQUIRE(image.registers.read_constant_word(61U,word) && word==0U);
+    REQUIRE(image.registers.read_constant_word(60U,word) && word==768U);
+    REQUIRE(image.registers.read_constant_word(62U,word) && word==724U);
 
     constexpr std::uint16_t kH8Bias=0x6A34U;
     const std::uint16_t secondBase=0U;
