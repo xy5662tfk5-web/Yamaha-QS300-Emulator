@@ -134,6 +134,42 @@ int main() {
     REQUIRE(inputs.mode_600352==0x43U);
     REQUIRE(inputs.source_6002A3==0x22U);
 
+    // The per-note path consumes the same current snapshot and extracts the
+    // selected 0x500-byte secondary-object block only when H8's pointer branch
+    // actually selects PartState+0xC2.
+    auto note_snapshot=state;
+    auto& note_part=note_snapshot.records[1U];
+    note_part[0x07U]=0U; // not the global-mode-0 primary-record alias branch
+    note_part[0xC2U]=0x00U;
+    note_part[0xC3U]=0x60U;
+    note_part[0xC4U]=0xE9U;
+    note_part[0xC5U]=0xBEU;
+    constexpr std::uint32_t per_key_base=0x60E9BEU;
+    const auto per_key_offset=to_offset(per_key_base);
+    ram[per_key_offset+47U*0x10U+5U]=17U;
+    ram[per_key_offset+47U*0x10U+6U]=29U;
+    ram[per_key_offset+47U*0x10U+7U]=0U;
+    Swp00H8RuntimeRamSnapshot note_capture;
+    REQUIRE(note_capture.load(ram,error));
+    Swp00H8NoteEffectPipelineInput note_input{};
+    Swp00H8PerKeyEffectRecordMemorySnapshot per_key_memory{};
+    REQUIRE(note_capture.make_note_effect_pipeline_input(
+        slot_map,note_snapshot,0x90U,60U,100U,note_input,per_key_memory,
+        selection,error));
+    REQUIRE(selection.slot_index==1U);
+    REQUIRE(note_input.global_mode==0U);
+    REQUIRE(note_input.normalized_midi_key==60U);
+    REQUIRE(note_input.velocity==100U);
+    REQUIRE(note_input.alternate_key==60U);
+    REQUIRE(note_input.state_600372_is_zero);
+    REQUIRE(note_input.state_600373_is_zero);
+    REQUIRE(note_input.derive_effect_object_state_from_note_record);
+    REQUIRE(note_input.per_key_effect_record_memory==&per_key_memory);
+    REQUIRE(per_key_memory.ready && per_key_memory.base_address==per_key_base);
+    REQUIRE(per_key_memory.records[47U][5U]==17U);
+    REQUIRE(per_key_memory.records[47U][6U]==29U);
+
+    // The descriptor pointer in PartState +0xBE must be independently valid.
     // Descriptor path: slot 1 now points to a descriptor inside this same
     // captured RAM window. The parser preserves the exact base and 0x20 bytes.
     constexpr std::uint32_t descriptor=0x600500U;
