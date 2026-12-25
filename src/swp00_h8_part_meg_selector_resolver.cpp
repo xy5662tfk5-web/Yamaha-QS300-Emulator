@@ -36,6 +36,15 @@ bool Swp00H8PartMegSelectorResolver::resolve(
     if(result.global_selector_incremented!=0U)
         ++result.global_selector_incremented;
 
+    // H8 0x28710: busy clears 0x600373; otherwise mode 0x43 forces one,
+    // and all other modes copy 0x6002A3.
+    if(input.update_busy_600344!=0U)
+        result.chorus_state_600373=0U;
+    else if(input.mode_600352==0x43U)
+        result.chorus_state_600373=1U;
+    else
+        result.chorus_state_600373=input.source_6002A3;
+
     const auto part_flag=input.part_state[kSelectorPartFlag];
     std::uint8_t selector_34B=0U;
     if(part_flag!=0U) {
@@ -95,7 +104,6 @@ bool Swp00H8PartMegSelectorResolver::resolve(
 bool Swp00H8PartMegSelectorResolver::make_effect_refresh_inputs(
     const Swp00H8PartMegSelectorInputs& input,
     const Swp00H8PartMegSelectorResult& selector,
-    std::uint8_t chorus_state_600373,
     Swp00H8PartMegEffectInputs& effect_inputs,
     bool& refresh_requested,
     std::string& error) const {
@@ -115,7 +123,7 @@ bool Swp00H8PartMegSelectorResolver::make_effect_refresh_inputs(
     effect_inputs.selector_60034B=selector.selector_60034B;
     effect_inputs.selector_60034C=selector.selector_60034C;
     effect_inputs.global_selector_60FDBA=input.global_selector_60FDBA;
-    effect_inputs.chorus_state_600373=chorus_state_600373;
+    effect_inputs.chorus_state_600373=selector.chorus_state_600373;
     effect_inputs.update_busy_600344=input.update_busy_600344;
     refresh_requested=selector.full_refresh_triggered;
     return true;

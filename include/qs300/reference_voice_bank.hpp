@@ -154,7 +154,6 @@ public:
     bool apply_h8_part_meg_refresh(
         const Swp00H8PartMegSelectorResolver& selector_resolver,
         const Swp00H8PartMegSelectorInputs& selector_input,
-        std::uint8_t chorus_state_600373,
         const Swp00H8PartMegEffectRefresh& refresh,
         Swp00H8PartMegSelectorResult& selector_result,
         Swp00H8PartMegEffectShadow& shadow,

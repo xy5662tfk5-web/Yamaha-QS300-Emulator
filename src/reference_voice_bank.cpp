@@ -757,7 +757,6 @@ bool ReferenceVoiceRenderer::apply_part_meg_chorus_shadow(
 bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh(
     const Swp00H8PartMegSelectorResolver& selector_resolver,
     const Swp00H8PartMegSelectorInputs& selector_input,
-    std::uint8_t chorus_state_600373,
     const Swp00H8PartMegEffectRefresh& refresh,
     Swp00H8PartMegSelectorResult& selector_result,
     Swp00H8PartMegEffectShadow& shadow,
@@ -779,8 +778,8 @@ bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh(
     Swp00H8PartMegEffectInputs effect_inputs{};
     bool refresh_requested=false;
     if(!selector_resolver.make_effect_refresh_inputs(
-            selector_input,selector_result,chorus_state_600373,
-            effect_inputs,refresh_requested,error))
+            selector_input,selector_result,effect_inputs,
+            refresh_requested,error))
         return false;
     if(!refresh_requested)
         return true;

@@ -32,11 +32,15 @@ struct Swp00H8PartMegSelectorInputs {
     std::uint8_t global_send_mode_611C42{};
     std::uint8_t global_mode_selector_611C43{};
     std::uint8_t update_busy_600344{};
+    // H8 0x28710 inputs for the derived 0x600373 Chorus mode byte.
+    std::uint8_t mode_600352{};
+    std::uint8_t source_6002A3{};
 };
 
 struct Swp00H8PartMegSelectorResult {
     Swp00H8PartMegSelectorRoute route{Swp00H8PartMegSelectorRoute::None};
     std::uint16_t global_selector_incremented{};
+    std::uint8_t chorus_state_600373{};
     std::uint8_t selector_60034B{};
     std::uint8_t selector_60034C{};
     bool selector_60034B_written{};
@@ -58,7 +62,6 @@ public:
     bool make_effect_refresh_inputs(
         const Swp00H8PartMegSelectorInputs& input,
         const Swp00H8PartMegSelectorResult& selector,
-        std::uint8_t chorus_state_600373,
         Swp00H8PartMegEffectInputs& effect_inputs,
         bool& refresh_requested,
         std::string& error) const;

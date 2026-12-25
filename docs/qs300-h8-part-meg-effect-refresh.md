@@ -105,9 +105,11 @@ these methods on the renderer's owning/audio thread, not concurrently with
 The H8 full-refresh chain is now available as
 `ReferenceVoiceRenderer::apply_h8_part_meg_refresh`: it resolves the
 `0x114D8` selector route, maps active PartState +0x0F/+0x10 and the +0x0E
-parameter (zero defaults to 0x40), supplies the selector bytes, runs the
-`0x17CC6` arithmetic, and commits all six coefficients into the active
-MEG without resetting DSP tails. It requires a caller-provided, correctly
+parameter (zero defaults to 0x40), derives `0x600373` from the exact
+`0x28710` rule (busy -> 0; otherwise mode `0x43` -> 1; else copy
+`0x6002A3`), supplies the selector bytes, runs the `0x17CC6` arithmetic,
+and commits all six coefficients into the active MEG without resetting DSP
+tails. It requires a caller-provided, correctly
 captured PartState/descriptor/global snapshot and must run on the renderer's
 owning/audio thread.
 

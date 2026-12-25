@@ -40,6 +40,8 @@ int main() {
     input.global_send_mode_611C42=0U;
     input.global_selector_60FDBA=0x7FU;
     input.update_busy_600344=0U;
+    input.mode_600352=0x43U;
+    input.source_6002A3=0x25U;
     REQUIRE(resolver.resolve(input,result,error));
     REQUIRE(result.route==Swp00H8PartMegSelectorRoute::ModeTagMatch);
     REQUIRE(result.selector_60034B_written && result.selector_60034B==0x35U);
@@ -112,7 +114,7 @@ int main() {
     Swp00H8PartMegEffectInputs effect_inputs{};
     bool refresh_requested=false;
     REQUIRE(resolver.make_effect_refresh_inputs(
-        input,result,0x01U,effect_inputs,refresh_requested,error));
+        input,result,effect_inputs,refresh_requested,error));
     REQUIRE(refresh_requested);
     REQUIRE(effect_inputs.reverb_scale_60034D==64U);
     REQUIRE(effect_inputs.chorus_scale_60034E==72U);
@@ -127,8 +129,16 @@ int main() {
     REQUIRE(resolver.resolve(input,result,error));
     REQUIRE(!result.full_refresh_triggered);
     REQUIRE(resolver.make_effect_refresh_inputs(
-        input,result,0x00U,effect_inputs,refresh_requested,error));
+        input,result,effect_inputs,refresh_requested,error));
     REQUIRE(!refresh_requested && effect_inputs.update_busy_600344==1U);
+    REQUIRE(effect_inputs.chorus_state_600373==0U);
+
+    // In a non-busy mode other than 0x43, H8 copies 0x6002A3.
+    input.update_busy_600344=0U;
+    input.mode_600352=0x42U;
+    input.source_6002A3=0xA5U;
+    REQUIRE(resolver.resolve(input,result,error));
+    REQUIRE(result.chorus_state_600373==0xA5U);
 
     return EXIT_SUCCESS;
 }

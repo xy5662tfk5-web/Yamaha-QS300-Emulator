@@ -139,12 +139,13 @@ int main() {
     selector_input.global_send_mode_611C42=0U;
     selector_input.global_mode_selector_611C43=0x22U;
     selector_input.update_busy_600344=0U;
+    selector_input.mode_600352=0x43U;
     qs300::Swp00H8PartMegSelectorResolver selector_resolver;
     qs300::Swp00H8PartMegSelectorResult selector_result{};
     qs300::Swp00H8PartMegEffectShadow live_shadow{};
     bool refresh_applied=false;
     REQUIRE(renderer.apply_h8_part_meg_refresh(
-        selector_resolver,selector_input,1U,part_refresh,
+        selector_resolver,selector_input,part_refresh,
         selector_result,live_shadow,bridge_result,refresh_applied,error));
     REQUIRE(selector_result.route==qs300::Swp00H8PartMegSelectorRoute::ModeTagMatch);
     REQUIRE(refresh_applied && bridge_result.words_written==6U);
