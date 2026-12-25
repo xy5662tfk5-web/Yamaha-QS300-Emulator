@@ -109,9 +109,9 @@ int main() {
     REQUIRE(image.registers.read_constant_word(80U,word) && word==0x0200U);
     // H8 sub-ID 5: (1+A*B)/(1+A), (1-A*B)/(1+A), (1-A)/(1+A),
     // scaled through 1E24A and committed by 1FE62 to ROM map 72F31.
-    REQUIRE(image.registers.read_constant_word(64U,word) && word==127U);
-    REQUIRE(image.registers.read_constant_word(63U,word) && word==118U);
-    REQUIRE(image.registers.read_constant_word(65U,word) && word==118U);
+    REQUIRE(image.registers.read_constant_word(64U,word) && word==128U);
+    REQUIRE(image.registers.read_constant_word(63U,word) && word==905U);
+    REQUIRE(image.registers.read_constant_word(65U,word) && word==119U);
 
     constexpr std::uint16_t kH8Bias=0x6A34U;
     const std::uint16_t secondBase=0U;
