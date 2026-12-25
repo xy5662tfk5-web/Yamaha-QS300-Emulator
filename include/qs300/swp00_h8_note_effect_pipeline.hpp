@@ -24,6 +24,11 @@ struct Swp00H8NoteEffectPipelineInput {
     std::uint8_t global_mode_selector{};      // RAM 0x611C43
     std::uint8_t variation_correction_index{};// ER3+0x41
     bool expanded_object_active{};            // ER3+0x4A != 0
+    // Enable only when the active H8 object is materialized from the
+    // selected record extension: byte +0x10 marks extension presence and
+    // byte +0x11 carries its correction index. Otherwise supply the exact
+    // live ER3 values above.
+    bool derive_effect_object_state_from_note_record{};
     bool state_600372_is_zero{};
     bool state_600373_is_zero{};
     // First eight bytes at H8's secondary 0x6115B6 address.
