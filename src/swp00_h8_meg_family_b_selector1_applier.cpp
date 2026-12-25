@@ -4,8 +4,8 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
+#include <cstring>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -77,10 +77,10 @@ bool Swp00H8MegFamilyBSelector1Applier::load_normalized_subcpu(
                 m_phase_second_destinations.begin());
     m_phase_aux_constant_destination=rom[0x7309BU];
     for(std::size_t i=0;i<kSubId5CurveEntryCount;++i) {
-        m_subid5_curve_a[i]=std::bit_cast<float>(
-            read_be32(rom,kSubId5CurveAAddress+i*4U));
-        m_subid5_curve_b[i]=std::bit_cast<float>(
-            read_be32(rom,kSubId5CurveBAddress+i*4U));
+        const auto curve_a_bits=read_be32(rom,kSubId5CurveAAddress+i*4U);
+        const auto curve_b_bits=read_be32(rom,kSubId5CurveBAddress+i*4U);
+        std::memcpy(&m_subid5_curve_a[i],&curve_a_bits,sizeof(curve_a_bits));
+        std::memcpy(&m_subid5_curve_b[i],&curve_b_bits,sizeof(curve_b_bits));
     }
     std::copy_n(rom.begin()+kSubId5DestinationAddress,
                 m_subid5_destinations.size(),m_subid5_destinations.begin());
