@@ -115,9 +115,10 @@ int main() {
     REQUIRE(result.skipped_by_guard && result.constant_words_written==0U);
 
     runtime={};
+    registers.load_words(offsets,constants,0U);
     REQUIRE(applier.apply_parameter9(voice,0U,4U,runtime,registers,result,error));
     REQUIRE(result.handled && result.constant_words_written==6U);
-    REQUIRE(registers.read_constant_word(180U,value) && value==138U);
+    REQUIRE(registers.read_constant_word(180U,value) && value==136U);
     REQUIRE(registers.read_constant_word(181U,value) && value==500U);
     REQUIRE(registers.read_constant_word(187U,value) && value==500U);
 
