@@ -143,9 +143,14 @@ The new `Swp00H8MegFactoryVoiceApplier` composes the clamp, both
 sub-ID-9 transforms and H8 conditional writer `0x277A6` against an
 existing factory MEG profile. `ReferenceVoiceRenderer::load_factory_bank`
 now applies this parameter-9 update to supported Family-C mode-0 voices
-before storing their MEG profiles. The renderer currently supplies a
-zero-initialized H8 runtime state for cold-start audition; values from
-persistent/system state still need a runtime bridge. The applier only
+before storing their MEG profiles. The applier also reconstructs two cold-start inputs from the ROM initializer
+at `0x702B8`, copied by H8 into RAM `0x611C28`: `E0` is byte
+`+0x25` (which becomes RAM `0x6002C0` through the `0x1793A` copy),
+and the `0x6002D6` state is byte `+0x1A`. In the verified IC09 dump these
+are `0x2E` and `0x00`. The renderer uses these ROM-derived defaults
+instead of assuming both values are zero. The update guards remain zero
+for the factory-profile initialization path; runtime state updates from
+system/panel events still need a live bridge. The applier only
 processes modes/selectors whose ROM clamp range fits the 0..128 LUT domain. The incoming `E0`
 argument is not hard-coded to address `0x6002C0`: the initialization
 caller loads it from that RAM word, while normal part dispatch loads it
