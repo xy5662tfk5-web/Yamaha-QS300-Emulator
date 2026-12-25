@@ -421,15 +421,19 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
 
     // 0x1C4E6..0x1C5F4 mode 3. The high branch forms
     // (B+A)-(1+A); the low branch reverses those operands to
-    // (1+A)-(B+A). The remaining two intermediates are shared:
-    // (A-B)-(1+A), and (1-A)-(1+A).
+    // (1+A)-(B+A). The low branch also uses its own operation order
+    // for (A-1)-(B+A) and (B-A)-(B+A); preserve H8 binary32 rounding.
     const float one_plus_a=h8_add_f32(1.0F,curve_a);
     const float sum_b_a=h8_add_f32(curve_b,curve_a);
     const float t0=subid7_high_curve
         ? h8_sub_f32(sum_b_a,one_plus_a)
         : h8_sub_f32(one_plus_a,sum_b_a);
-    const float t1=h8_sub_f32(h8_sub_f32(curve_a,curve_b),one_plus_a);
-    const float t2=h8_sub_f32(h8_sub_f32(1.0F,curve_a),one_plus_a);
+    const float t1=subid7_high_curve
+        ? h8_sub_f32(h8_sub_f32(curve_a,curve_b),one_plus_a)
+        : h8_sub_f32(h8_sub_f32(curve_a,1.0F),sum_b_a);
+    const float t2=subid7_high_curve
+        ? h8_sub_f32(h8_sub_f32(1.0F,curve_a),one_plus_a)
+        : h8_sub_f32(h8_sub_f32(curve_b,curve_a),sum_b_a);
 
         // The mode-3 finalizer scales its first two intermediates by 128
         // and the third by 512. The first two use the zero-dependent
