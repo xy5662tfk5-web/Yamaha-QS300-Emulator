@@ -2,6 +2,8 @@
 
 #include "qs300/swp00_h8_part_meg_selector_resolver.hpp"
 #include "qs300/swp00_h8_part_note_page_resolver.hpp"
+#include "qs300/swp00_h8_note_effect_pipeline.hpp"
+#include "qs300/swp00_h8_per_key_effect_record_resolver.hpp"
 #include "qs300/swp00_part_state_slot_map.hpp"
 
 #include <array>
@@ -30,6 +32,10 @@ public:
     static constexpr std::uint32_t kUpdateBusyAddress=0x600344U;
     static constexpr std::uint32_t kChorusModeAddress=0x600352U;
     static constexpr std::uint32_t kChorusSourceAddress=0x6002A3U;
+    static constexpr std::uint32_t kGlobalModeAddress=0x60FDC0U;
+    static constexpr std::uint32_t kState600372Address=0x600372U;
+    static constexpr std::uint32_t kState600373Address=0x600373U;
+    static constexpr std::uint32_t kPerKeyEffectPoolAddress=0x60E9BEU;
 
     bool load(const std::vector<std::uint8_t>& raw_ram,std::string& error);
     void clear() noexcept;
@@ -43,6 +49,22 @@ public:
     // permutation and build selector inputs entirely from captured RAM.
     // If PartState+0x07 is zero, the Voice Descriptor pointer at +0xBE must
     // point to a complete 0x20-byte descriptor inside this captured window.
+    // Build the per-note H8 calculation context from the captured globals,
+    // one current PartState snapshot and the actual MIDI Note On values.
+    // When PartState selects a per-key secondary object, its full 0x500-byte
+    // block is copied into per_key_memory; other secondary pointer types are
+    // deliberately left unresolved unless they alias the primary ROM record.
+    bool make_note_effect_pipeline_input(
+        const Swp00PartStateSlotMap& slot_map,
+        const Swp00H8PartStateSnapshot& active_snapshot,
+        std::uint8_t midi_status,
+        std::uint8_t note_key,
+        std::uint8_t velocity,
+        Swp00H8NoteEffectPipelineInput& input,
+        Swp00H8PerKeyEffectRecordMemorySnapshot& per_key_memory,
+        Swp00PartStateSlotSelection& selection,
+        std::string& error) const noexcept;
+
     bool make_part_meg_selector_inputs(
         const Swp00PartStateSlotMap& slot_map,
         std::uint8_t midi_status,
