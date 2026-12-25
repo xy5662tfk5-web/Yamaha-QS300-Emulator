@@ -349,6 +349,27 @@ int main() {
         (factory_frame.fault_channels & 0x07U) != 0U ||
         (factory_frame.dry_left == 0 && factory_frame.dry_right == 0))
         return EXIT_FAILURE;
+
+    // H8 pipeline attenuation is now an explicit note-on input. All four
+    // send buses at maximum attenuation must produce silence on this note.
+    qs300::ReferenceVoiceRenderer h8_send_renderer;
+    if(!h8_send_renderer.load_factory_bank(bank,wave_directory,
+                                           factory_wave_rom,error))
+        return EXIT_FAILURE;
+    h8_send_renderer.set_program(0U,0U,1U);
+    qs300::Swp00H8EffectSendOutput h8_sends{};
+    h8_sends.dry_attenuation=0xFFU;
+    h8_sends.reverb_attenuation=0xFFU;
+    h8_sends.chorus_attenuation=0xFFU;
+    h8_sends.variation_attenuation=0xFFU;
+    if(h8_send_renderer.note_on_with_effect_sends(
+            0U,60U,100U,44100.0,h8_sends)!=3U)
+        return EXIT_FAILURE;
+    const auto h8_muted_frame=h8_send_renderer.render_sample();
+    if((h8_muted_frame.active_channels&0x07U)!=0x07U ||
+       (h8_muted_frame.fault_channels&0x07U)!=0U ||
+       h8_muted_frame.dry_left!=0 || h8_muted_frame.dry_right!=0)
+        return EXIT_FAILURE;
     if (resolver.resolve(0U, 60U, 100U, note_plan, error) ||
         resolver.resolve(129U, 60U, 100U, note_plan, error))
         return EXIT_FAILURE;

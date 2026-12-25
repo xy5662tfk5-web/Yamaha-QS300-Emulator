@@ -63,6 +63,12 @@ these methods on the renderer's owning/audio thread, not concurrently with
 
 The remaining integration gap is upstream delivery of the live H8 selector
 and PartState snapshots into `Swp00H8PartMegEffectInputs` from the MIDI /
-PartState command path. The MAME-derived MEG effect processor is already in
-the per-sample audio path; the new renderer bridge now carries verified H8
-coefficient shadows into that active DSP path.
+PartState command path. For per-note effects, `ReferenceVoiceRenderer` now
+also offers `note_on_with_effect_sends`: it writes the four output values from
+`Swp00H8EffectSendCalculator` into AWM2 registers `0x2A..0x2D` before key-on
+(Reverb, Dry, Chorus, Variation), for both factory and reference zones. This
+connects the calculated H8 attenuation bytes to the actual channel buses which
+are summed into the MEG input. The renderer caller still must resolve the
+note through `Swp00H8EffectRuntime::process_note` and pass the valid
+`result.attenuation`; this per-note path is an explicit API, not an automatic
+JUCE MIDI callback integration yet.

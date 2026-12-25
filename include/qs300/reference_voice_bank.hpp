@@ -6,6 +6,7 @@
 #include "qs300/factory_voice_playback_resolver.hpp"
 #include "qs300/swp00_h8_voice_common_meg.hpp"
 #include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
+#include "qs300/swp00_h8_effect_send.hpp"
 
 #include <array>
 #include <cstddef>
@@ -161,6 +162,12 @@ public:
                       std::uint8_t attack, std::uint8_t release) noexcept;
     std::size_t note_on(std::uint8_t midi_channel, std::uint8_t key,
                         std::uint8_t velocity, double sample_rate) noexcept;
+    // Starts the note using H8-computed per-note AWM2 bus attenuations
+    // (0x2A Reverb, 0x2B Dry, 0x2C Chorus, 0x2D Variation).
+    std::size_t note_on_with_effect_sends(
+        std::uint8_t midi_channel, std::uint8_t key,
+        std::uint8_t velocity, double sample_rate,
+        const Swp00H8EffectSendOutput& effect_sends) noexcept;
     void note_off(std::uint8_t midi_channel, std::uint8_t key) noexcept;
     void set_pitch_bend(std::uint8_t midi_channel, std::uint16_t value) noexcept;
     void set_pitch_bend_sensitivity(std::uint8_t midi_channel, std::uint8_t semitones) noexcept;
@@ -189,8 +196,14 @@ public:
                                                double cents) noexcept;
 
 private:
-    std::size_t factory_note_on(std::uint8_t midi_channel, std::uint8_t key,
-                                std::uint8_t velocity, double sample_rate) noexcept;
+    std::size_t note_on_internal(
+        std::uint8_t midi_channel, std::uint8_t key,
+        std::uint8_t velocity, double sample_rate,
+        const Swp00H8EffectSendOutput* effect_sends) noexcept;
+    std::size_t factory_note_on(
+        std::uint8_t midi_channel, std::uint8_t key,
+        std::uint8_t velocity, double sample_rate,
+        const Swp00H8EffectSendOutput* effect_sends) noexcept;
     static std::array<std::uint8_t, 16> factory_element_registers(
         const FactoryVoiceNotePlan& voice,
         const FactoryVoiceElement& element) noexcept;
