@@ -47,8 +47,10 @@ int main() {
     put_be32(rom,0x6E9FCU+28U*4U,0x3D11F4FFU);
     put_be32(rom,0x6E9FCU+46U*4U,0x3E95FA07U);
     put_be32(rom,0x6EA2AU+64U*4U,0x3F800000U);
-    // Alternate sub-ID 7 branch maps R1H=32 to curve-B index 96.
+    // Alternate sub-ID 7 branches map R1H=32/31 to curve-B indexes
+    // 96/97, exercising both negative and positive residual carries.
     put_be32(rom,0x6EA2AU+96U*4U,0x3F400000U); // 0.75f
+    put_be32(rom,0x6EA2AU+97U*4U,0x3FA66666U); // 1.29999995f
     rom[0x72F2EU]=61U; rom[0x72F2FU]=60U; rom[0x72F30U]=62U;
     rom[0x72F31U]=64U; rom[0x72F32U]=63U; rom[0x72F33U]=65U;
     rom[0x72F70U]=9U;
@@ -149,6 +151,17 @@ int main() {
     REQUIRE(lowCurve.registers.read_constant_word(61U,word) && word==31U);
     REQUIRE(lowCurve.registers.read_constant_word(60U,word) && word==801U);
     REQUIRE(lowCurve.registers.read_constant_word(62U,word) && word==724U);
+
+    // Positive residual carry: R1H=31 selects B[97]=1.29999995.
+    auto positiveCurve=image;
+    positiveCurve.auxiliary.family_b[8]=31U;
+    Swp00H8FamilyBSelector1ApplyResult positiveResult{};
+    REQUIRE(applier.apply(positiveCurve,positiveCurve.registers,positiveResult,error));
+    REQUIRE(positiveResult.handled && positiveResult.complete);
+    REQUIRE(positiveResult.constant_words_written==15U);
+    REQUIRE(positiveCurve.registers.read_constant_word(61U,word) && word==986U);
+    REQUIRE(positiveCurve.registers.read_constant_word(60U,word) && word==729U);
+    REQUIRE(positiveCurve.registers.read_constant_word(62U,word) && word==724U);
 
     auto noOp=image;
     noOp.family_b_mode=0U;
