@@ -172,7 +172,7 @@ int main() {
     input.part_state[0x7AU]=1U;
     REQUIRE(resolver.resolve(input,result,error));
     REQUIRE(result.selector_60034B_candidate==0U);
-    REQUIRE(result.part_state_offset_11E_value==0x01U);
+    REQUIRE(result.part_state_offset_11E_value==0x02U);
 
     return EXIT_SUCCESS;
 }
