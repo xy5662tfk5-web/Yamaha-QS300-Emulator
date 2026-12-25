@@ -30,10 +30,17 @@ struct Swp00H8MegFactoryVoiceApplyResult {
 // profile. Unsupported effect selectors are deliberately left unchanged.
 class Swp00H8MegFactoryVoiceApplier final {
 public:
+    static constexpr std::size_t kPowerOnFamilyCDefaultsAddress = 0x702B8U;
+    static constexpr std::size_t kPowerOnInputE0Offset = 0x25U;
+    static constexpr std::size_t kPowerOnState6002d6Offset = 0x1AU;
+
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_subcpu,
                                 std::string& error);
     void clear() noexcept;
     bool ready() const noexcept { return m_ready; }
+    const Swp00H8MegFactoryVoiceRuntimeState& power_on_runtime_state() const noexcept {
+        return m_power_on_runtime_state;
+    }
 
     bool apply_parameter9(
         const FactoryNormalVoice& voice,
@@ -45,6 +52,7 @@ public:
 
 private:
     bool m_ready{};
+    Swp00H8MegFactoryVoiceRuntimeState m_power_on_runtime_state{};
     Swp00H8MegParameterTransforms m_transforms;
     Swp00H8MegRegisterWriter m_writer;
 };
