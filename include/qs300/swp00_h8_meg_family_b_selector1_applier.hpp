@@ -36,9 +36,10 @@ public:
     void clear() noexcept;
     bool ready() const noexcept { return m_ready; }
 
-    // Returns success/no-op for other selector/mode combinations. For
-    // selector 1 + mode 0, the verified H8 steps are applied to the supplied
-    // factory MEG image. Sub-IDs 5 and 7 remain explicitly unimplemented.
+    // Returns success/no-op when the independent H8 Family-B mode is not 1.
+    // The ROM-selected Family-B profile selector may be any valid table entry
+    // (12 for the verified factory power-on descriptor). Sub-IDs 5 and 7
+    // remain explicitly unimplemented.
     bool apply(const Swp00MegFirmwareImage& image,
                Swp00MegRegisterFile& registers,
                Swp00H8FamilyBSelector1ApplyResult& result,
