@@ -455,22 +455,21 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
             static_cast<double>(i1)-static_cast<double>(t1)*128.0);
         const float residual_sum=h8_add_f32(residual0,residual1);
 
-        // 0x1E4E8..0x1E61E compares absolute residual magnitudes:
-        // 2A0EC is true only when |r0|>|r1|; 2A080/2A0A0 use
-        // >= and > variants for the signed carry branches.
-        const bool residual0_has_larger_magnitude=
-            std::abs(residual0)>std::abs(residual1);
+        // 0x1E4E8..0x1E61E compares the signed residual values.
+        // The H8 helpers normalize IEEE sign bits before comparing, so
+        // 2A0EC/2A0A0 test r0>r1 (not absolute magnitudes).
+        const bool residual0_greater=residual0>residual1;
         if(residual_sum < -0.5F) {
-            // 2A0EC is true when |r0|>|r1|: adjust coefficient 0;
+            // 2A0EC is true when r0>r1: carry +1 into coefficient 0;
             // otherwise carry into coefficient 1.
-            if(residual0_has_larger_magnitude)
+            if(residual0_greater)
                 q0=h8_round_f32(static_cast<double>(q0)+1.0);
             else
                 q1=h8_round_f32(static_cast<double>(q1)+1.0);
         } else if(residual_sum>=0.5F) {
-            // The positive branch uses the same strict-magnitude compare,
-            // but subtracts one from the dominant coefficient.
-            if(residual0_has_larger_magnitude)
+            // The positive branch uses the same signed compare and
+            // subtracts one from the selected coefficient.
+            if(residual0_greater)
                 q0=h8_round_f32(static_cast<double>(q0)-1.0);
             else
                 q1=h8_round_f32(static_cast<double>(q1)-1.0);
