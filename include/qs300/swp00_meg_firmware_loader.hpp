@@ -24,6 +24,9 @@ struct Swp00MegAuxiliaryParameters {
 
 struct Swp00MegFirmwareImage {
     Swp00MegRegisterFile registers{};
+    // Raw H8 RAM 0x6001E4 shadow words before the per-index bias is applied
+    // by writer 0x27908. registers.offsets() holds the final SWP00 values.
+    std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offset_shadow{};
     Swp00MegAuxiliaryParameters auxiliary{};
     std::array<std::uint8_t, 128> send_attenuation{};
     std::uint8_t variation_type_msb{};
