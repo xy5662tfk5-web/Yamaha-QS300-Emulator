@@ -22,6 +22,9 @@ class Swp00H8RuntimeRamSnapshot final {
 public:
     static constexpr std::uint32_t kRamBaseAddress=0x600000U;
     static constexpr std::size_t kRamBytes=0x12000U;
+    // Optional complete low+high H8 RAM image from address 0 through 0x611FFF.
+    static constexpr std::size_t kFullRamImageBytes=0x612000U;
+    static constexpr std::uint32_t kFixedEffectRecordAddress=0x00002198U;
 
     static constexpr std::uint32_t kPartStateBaseAddress=0x60C5AEU;
     static constexpr std::uint32_t kRoutingTagAddress=0x611F03U;
@@ -75,6 +78,8 @@ public:
 private:
     bool m_ready{};
     std::array<std::uint8_t,kRamBytes> m_ram{};
+    std::array<std::uint8_t,8U> m_fixed_effect_record_prefix{};
+    bool m_fixed_effect_record_available{};
 
     bool contains(std::uint32_t address,std::size_t length) const noexcept;
     std::uint8_t read8(std::uint32_t address) const noexcept;
