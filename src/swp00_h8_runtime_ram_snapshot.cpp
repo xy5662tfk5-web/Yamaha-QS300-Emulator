@@ -12,11 +12,20 @@ bool Swp00H8RuntimeRamSnapshot::load(
     const std::vector<std::uint8_t>& raw_ram,std::string& error) {
     clear();
     error.clear();
-    if(raw_ram.size()!=kRamBytes) {
-        error="QS300 H8 RAM capture must be exactly 0x12000 bytes for 0x600000..0x611FFF";
+    if(raw_ram.size()!=kRamBytes && raw_ram.size()!=kFullRamImageBytes) {
+        error="QS300 H8 RAM capture must be either 0x12000 bytes at 0x600000 or a full 0x612000-byte image at address zero";
         return false;
     }
-    std::copy(raw_ram.begin(),raw_ram.end(),m_ram.begin());
+    if(raw_ram.size()==kFullRamImageBytes) {
+        std::copy_n(raw_ram.begin()+static_cast<std::ptrdiff_t>(kRamBaseAddress),
+                    kRamBytes,m_ram.begin());
+        std::copy_n(raw_ram.begin()+static_cast<std::ptrdiff_t>(kFixedEffectRecordAddress),
+                    m_fixed_effect_record_prefix.size(),
+                    m_fixed_effect_record_prefix.begin());
+        m_fixed_effect_record_available=true;
+    } else {
+        std::copy(raw_ram.begin(),raw_ram.end(),m_ram.begin());
+    }
     m_ready=true;
     return true;
 }
@@ -24,6 +33,8 @@ bool Swp00H8RuntimeRamSnapshot::load(
 void Swp00H8RuntimeRamSnapshot::clear() noexcept {
     m_ready=false;
     m_ram.fill(0U);
+    m_fixed_effect_record_prefix.fill(0U);
+    m_fixed_effect_record_available=false;
 }
 
 bool Swp00H8RuntimeRamSnapshot::contains(
@@ -130,6 +141,8 @@ bool Swp00H8RuntimeRamSnapshot::make_note_effect_pipeline_input(
     input.global_mode_selector=read8(kGlobalModeSelectorAddress);
     input.state_600372_is_zero=(read8(kState600372Address)==0U);
     input.state_600373_is_zero=(read8(kState600373Address)==0U);
+    input.secondary_effect_record_available=m_fixed_effect_record_available;
+    input.secondary_effect_record_prefix=m_fixed_effect_record_prefix;
     // The note-record extension supplies the variation correction metadata
     // and expanded-object presence after the ROM map lookup.
     input.derive_effect_object_state_from_note_record=true;
