@@ -358,7 +358,7 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
         ? curve_mode_index
         : static_cast<std::uint8_t>(128U-curve_mode_index);
     const float subid5_curve_a=m_curve_a[curve_index];
-    const float subid5_curve_b=m_curve_b[subid5_subid5_curve_b_index];
+    const float subid5_curve_b=m_curve_b[subid5_curve_b_index];
     if(!std::isfinite(subid5_curve_a)||!std::isfinite(subid5_curve_b)) {
         error="QS300 Family-B sub-ID 5 curve table contains a non-finite value";
         return false;
