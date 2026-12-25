@@ -375,6 +375,7 @@ int main() {
     input.per_key_effect_record_memory=nullptr;
     input.secondary_effect_record_available=false;
     input.expanded_object_active=false;
+    input.derive_effect_object_state_from_note_record=false;
     require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
                              send_calculator,input,result,error));
     require(result.note_record_found && !result.attenuation_values_valid);
