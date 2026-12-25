@@ -73,6 +73,110 @@ bool Swp00H8RuntimeRamSnapshot::copy_part_state_snapshot(
     return true;
 }
 
+bool Swp00H8RuntimeRamSnapshot::make_note_effect_pipeline_input(
+    const Swp00PartStateSlotMap& slot_map,
+    const Swp00H8PartStateSnapshot& active_snapshot,
+    std::uint8_t midi_status,
+    std::uint8_t note_key,
+    std::uint8_t velocity,
+    Swp00H8NoteEffectPipelineInput& input,
+    Swp00H8PerKeyEffectRecordMemorySnapshot& per_key_memory,
+    Swp00PartStateSlotSelection& selection,
+    std::string& error) const noexcept {
+    input={};
+    per_key_memory={};
+    selection={};
+    error.clear();
+
+    if(!m_ready) {
+        error="QS300 H8 RAM capture is not loaded";
+        return false;
+    }
+    if(!active_snapshot.ready) {
+        error="QS300 active PartState snapshot is not loaded";
+        return false;
+    }
+    if(!slot_map.ready()) {
+        error="QS300 H8 PartState slot map is not loaded";
+        return false;
+    }
+    if(note_key>127U || velocity==0U || velocity>127U) {
+        error="QS300 H8 note pipeline needs a MIDI key 0..127 and velocity 1..127";
+        return false;
+    }
+    if(!slot_map.resolve(midi_status,routing_tag(),selection)) {
+        error="Captured H8 routing tag did not resolve a PartState slot for this note";
+        return false;
+    }
+    if(selection.slot_index>=active_snapshot.records.size()) {
+        selection={};
+        error="QS300 H8 note pipeline slot is outside the imported 32-record snapshot";
+        return false;
+    }
+
+    const auto& part=active_snapshot.records[selection.slot_index];
+    input.midi_status=midi_status;
+    input.routing_tag=routing_tag();
+    input.global_mode=read8(kGlobalModeAddress);
+    // A standard JUCE Note On supplies the same physical key/velocity fields
+    // which H8 stores at 0x611564/0x611565 before PartState velocity shaping.
+    // The alternate-key field is the same raw MIDI key for this event; if a
+    // future packet decoder supplies a distinct H8 alternate key, it can
+    // replace this value explicitly.
+    input.normalized_midi_key=note_key;
+    input.velocity=velocity;
+    input.alternate_key=note_key;
+    input.global_send_mode=read8(kGlobalSendModeAddress);
+    input.global_mode_selector=read8(kGlobalModeSelectorAddress);
+    input.state_600372_is_zero=(read8(kState600372Address)==0U);
+    input.state_600373_is_zero=(read8(kState600373Address)==0U);
+    // The note-record extension supplies the variation correction metadata
+    // and expanded-object presence after the ROM map lookup.
+    input.derive_effect_object_state_from_note_record=true;
+
+    const auto global_mode=input.global_mode;
+    const auto part_flag_7=part[0x07U];
+    const bool per_key_pointer_selected=
+        !(global_mode==0U && part_flag_7==1U) &&
+        !(global_mode==1U && part_flag_7==1U) &&
+        note_key>=Swp00H8PerKeyEffectRecordMemorySnapshot::kFirstAlternateKey &&
+        note_key<=Swp00H8PerKeyEffectRecordMemorySnapshot::kLastAlternateKey;
+    if(per_key_pointer_selected) {
+        const auto pointer=(static_cast<std::uint32_t>(part[0xC2U])<<24U) |
+                           (static_cast<std::uint32_t>(part[0xC3U])<<16U) |
+                           (static_cast<std::uint32_t>(part[0xC4U])<<8U) |
+                           static_cast<std::uint32_t>(part[0xC5U]);
+        if(pointer<Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress) {
+            selection={};
+            input={};
+            error="Selected H8 per-key effect table pointer precedes the verified 0x60E9BE object pool";
+            return false;
+        }
+        const auto pool_offset=pointer-
+            Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress;
+        if(pool_offset%Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride!=0U ||
+           pool_offset/Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride>=
+               Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectCount ||
+           !contains(pointer,Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride)) {
+            selection={};
+            input={};
+            error="Selected H8 per-key effect table does not reference a complete captured 0x500-byte object";
+            return false;
+        }
+        per_key_memory.base_address=pointer;
+        const auto offset=static_cast<std::size_t>(pointer-kRamBaseAddress);
+        std::size_t cursor=offset;
+        for(auto& record:per_key_memory.records) {
+            std::copy_n(m_ram.begin()+static_cast<std::ptrdiff_t>(cursor),
+                        record.size(),record.begin());
+            cursor+=record.size();
+        }
+        per_key_memory.ready=true;
+        input.per_key_effect_record_memory=&per_key_memory;
+    }
+    return true;
+}
+
 bool Swp00H8RuntimeRamSnapshot::make_part_meg_selector_inputs(
     const Swp00PartStateSlotMap& slot_map,
     std::uint8_t midi_status,
