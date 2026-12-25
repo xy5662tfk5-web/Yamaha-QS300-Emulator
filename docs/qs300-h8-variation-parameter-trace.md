@@ -106,12 +106,22 @@ them or write the physical DSP.
 ## Sub-ID 9: recovered second wet/dry conversion branch
 
 The Family-C mode-0 sub-ID 9 handler at `0x232BE` calls helper
-`0x2569A`. Its second output path is traced through
-`0x6EEFA` → `0x1BE2A`:
+`0x2569A`. It produces a primary pair and a secondary pair.
 
+**Primary pair — H8 `0x1BE72`:**
+- The input parameter is inverted: the handler reads the 129-word
+  `0x6EEFA` LUT at index `0x80 - parameter`.
+- It converts that LUT word to binary64, multiplies by the ROM constant
+  `0x72D42 = 0.707945784` (`0x3FE6A77DEAB3DFE3`) through the H8
+  software floating-point multiplier `0x2A148`, then converts the result
+  to an integer through `0x29E8C`.
+- The same value is staged at `0x730A4` and `0x730A7` (indices 178
+  and 184).
+
+**Secondary pair — H8 `0x1BE2A`:**
 - The staged 16-bit wet/dry index selects the 129-word LUT at `0x6EEFA`.
-- If both `0x6002D6 == 0` and `0x6002C0 == 0`, H8 arithmetic-shifts
-  that LUT word right once. If either state word is nonzero, it uses the
+- If incoming argument `E0 == 0` and RAM `0x6002D6 == 0`, H8
+  arithmetic-shifts that LUT word right once. Otherwise it uses the
   full LUT word.
 - `0x1BE2A` selects the Family-C coefficient at
   `0x70312 + 23*0x60004C + 0x60004F`, multiplies the input word by
@@ -122,12 +132,13 @@ The Family-C mode-0 sub-ID 9 handler at `0x232BE` calls helper
 - For selectors greater than 4 except selector `0x14`, H8 also stages
   the same result at `0x730A6` and `0x730A9` (indexes 181 and 187).
 
-The C++ helper `family_c_22dfe_parameter9_secondary_values()` now
-reproduces this second conversion and its destination selection. The
-first paired output, produced by helper `0x1BE72`, is not yet ported; it
-uses a wider numeric conversion through `0x2A0C0`, `0x2A148` and
-`0x29E8C`. Thus this helper does not reconstruct the complete six-word
-sub-ID 9 result or audible Variation output. The conditional writer
+The C++ helpers `family_c_22dfe_parameter9_primary_values()` and
+`family_c_22dfe_parameter9_secondary_values()` now reproduce both
+arithmetic paths and their destination selection. The incoming `E0`
+argument is not hard-coded to address `0x6002C0`: the initialization
+caller loads it from that RAM word, while normal part dispatch loads it
+from the part structure at offset `+0x1D`. Both helpers return shadow
+values only; they do not make an audible Variation claim. The conditional writer
 `0x277A6` additionally requires both `0x600043` and `0x600349` to be
 zero before committing the six-entry map at `0x730A4`.
 
