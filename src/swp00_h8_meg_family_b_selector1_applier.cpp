@@ -6,7 +6,6 @@
 #include <array>
 #include <cmath>
 #include <cstring>
-#include <limits>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -107,7 +106,7 @@ bool Swp00H8MegFamilyBSelector1Applier::load_normalized_subcpu(
     std::copy_n(rom.begin()+0x73087U,m_phase_second_destinations.size(),
                 m_phase_second_destinations.begin());
     m_phase_aux_constant_destination=rom[0x7309BU];
-    for(std::size_t i=0;i<kSubId5CurveEntryCount;++i) {
+    for(std::size_t i=0;i<kCurveEntryCount;++i) {
         const auto curve_a_bits=read_be32(rom,kCurveAAddress+i*4U);
         const auto curve_b_bits=read_be32(rom,kCurveBAddress+i*4U);
         std::memcpy(&m_curve_a[i],&curve_a_bits,sizeof(curve_a_bits));
