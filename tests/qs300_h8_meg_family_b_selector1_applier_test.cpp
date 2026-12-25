@@ -25,9 +25,9 @@ int main() {
     using namespace qs300;
     std::vector<std::uint8_t> rom(0x80000U,0U);
     for(std::size_t i=0;i<128U;++i) {
-        const auto scalar = i<=6U
-            ? static_cast<std::uint16_t>(i*8U)
-            : static_cast<std::uint16_t>(48U+((i-6U)*(886U-48U))/121U);
+        const auto scalar = i<=12U
+            ? static_cast<std::uint16_t>(i*6U)
+            : static_cast<std::uint16_t>(72U+((i-12U)*(886U-72U))/115U);
         const auto phase = i<=106U
             ? static_cast<std::uint16_t>((i*171U)/106U)
             : static_cast<std::uint16_t>(171U+((i-106U)*(500U-171U))/21U);
@@ -35,7 +35,6 @@ int main() {
         put_be16(rom,0x6F0FEU+i*2U,phase);
     }
     rom[0x70303U+1U]=63U;
-    put_be16(rom,0x6E6D4U+12U*2U,72U); // Actual selector-12 scalar LUT point.
     rom[0x72F70U]=9U;
     rom[0x72F82U]=26U; rom[0x72F83U]=40U; rom[0x72F84U]=55U;
     rom[0x73054U]=79U; rom[0x73055U]=66U;
