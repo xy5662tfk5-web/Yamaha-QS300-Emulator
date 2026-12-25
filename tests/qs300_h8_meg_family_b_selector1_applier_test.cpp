@@ -25,8 +25,14 @@ int main() {
     using namespace qs300;
     std::vector<std::uint8_t> rom(0x80000U,0U);
     for(std::size_t i=0;i<128U;++i) {
-        put_be16(rom,0x6E6D4U+i*2U,static_cast<std::uint16_t>(i*4U));
-        put_be16(rom,0x6F0FEU+i*2U,static_cast<std::uint16_t>(i*10U));
+        const auto scalar = i<=6U
+            ? static_cast<std::uint16_t>(i*8U)
+            : static_cast<std::uint16_t>(48U+((i-6U)*(886U-48U))/121U);
+        const auto phase = i<=106U
+            ? static_cast<std::uint16_t>((i*171U)/106U)
+            : static_cast<std::uint16_t>(171U+((i-106U)*(500U-171U))/21U);
+        put_be16(rom,0x6E6D4U+i*2U,scalar);
+        put_be16(rom,0x6F0FEU+i*2U,phase);
     }
     rom[0x70303U+1U]=63U;
     rom[0x72F70U]=9U;
@@ -48,12 +54,11 @@ int main() {
     Swp00MegFirmwareImage image{};
     image.ready=true;
     image.family_b_selector=1U;
-    image.family_c_mode=0U;
-    image.auxiliary.family_b[0]=7U; // 600285
-    image.auxiliary.family_b[1]=10U; // 600287 -> SHLL.B -> 20
-    image.auxiliary.family_b[2]=0x0040U; // 600288 -> centered value zero
-    image.auxiliary.family_b[3]=3U; // 60028A -> phase LUT index 3, value 30
-    image.auxiliary.family_b[14]=1U; // 6002A0 special path
+    image.auxiliary.family_b[0]=6U; // 600285 -> scalar LUT[6] = 48
+    image.auxiliary.family_b[1]=0x0036U; // 600287 -> SHLL.B -> 108
+    image.auxiliary.family_b[2]=0x004DU; // 600288 -> centered output 76
+    image.auxiliary.family_b[3]=0x006AU; // 60028A -> phase LUT[106] = 171
+    image.auxiliary.family_b[14]=0U; // 6002A0 selects constant 0x0200 / offset base 0
 
     std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
     std::array<std::uint16_t,Swp00MegRegisterFile::kConstantRegisterCount> constants{};
@@ -66,24 +71,23 @@ int main() {
     REQUIRE(result.handled && !result.complete);
     REQUIRE(result.constant_words_written==9U);
     REQUIRE(result.offset_words_written==9U);
-    REQUIRE(result.phase_lut_index==3U);
+    REQUIRE(result.phase_lut_index==106U);
     const auto expectedPhase=static_cast<std::uint16_t>(
-        Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(30U));
+        Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(171U));
     REQUIRE(result.phase_increment==expectedPhase);
 
     std::uint16_t word=0U;
     REQUIRE(image.registers.read_constant_word(96U,word) && word==504U);
     REQUIRE(image.registers.read_constant_word(105U,word) && word==504U);
-    REQUIRE(image.registers.read_constant_word(9U,word) && word==28U);
-    REQUIRE(image.registers.read_constant_word(26U,word) && word==20U);
-    REQUIRE(image.registers.read_constant_word(40U,word) && word==20U);
-    REQUIRE(image.registers.read_constant_word(55U,word) && word==20U);
-    REQUIRE(image.registers.read_constant_word(79U,word) && word==0U);
-    REQUIRE(image.registers.read_constant_word(66U,word) && word==0U);
-    REQUIRE(image.registers.read_constant_word(80U,word) && word==0U);
+    REQUIRE(image.registers.read_constant_word(9U,word) && word==48U);
+    REQUIRE(image.registers.read_constant_word(26U,word) && word==108U);
+    REQUIRE(image.registers.read_constant_word(40U,word) && word==108U);
+    REQUIRE(image.registers.read_constant_word(55U,word) && word==108U);
+    REQUIRE(image.registers.read_constant_word(79U,word) && word==76U);
+    REQUIRE(image.registers.read_constant_word(66U,word) && word==76U);
+    REQUIRE(image.registers.read_constant_word(80U,word) && word==0x0200U);
 
-    const auto secondBase=static_cast<std::uint16_t>(
-        (static_cast<std::uint16_t>(0x83F2U-0x6A34U-1U)>>1U)+1U);
+    const std::uint16_t secondBase=0U;
     REQUIRE(image.registers.read_offset_word(22U,word) && word==secondBase);
     REQUIRE(image.registers.read_offset_word(9U,word) &&
             word==static_cast<std::uint16_t>(1000U+expectedPhase+1U));
