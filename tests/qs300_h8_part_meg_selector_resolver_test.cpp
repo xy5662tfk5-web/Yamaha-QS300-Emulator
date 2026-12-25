@@ -108,6 +108,7 @@ int main() {
     input.global_mode_selector_611C43=0x22U;
     input.global_send_mode_611C42=0U;
     input.global_selector_60FDBA=0x31U;
+    input.mode_600352=0x43U;
     input.update_busy_600344=0U;
     REQUIRE(resolver.resolve(input,result,error));
     REQUIRE(result.full_refresh_triggered);
