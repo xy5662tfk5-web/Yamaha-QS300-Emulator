@@ -46,6 +46,55 @@ void Swp00H8MegFactoryVoiceApplier::clear() noexcept {
     m_writer.clear();
 }
 
+bool Swp00H8MegFactoryVoiceApplier::apply_family_c_selector1_default_pair(
+    std::uint8_t family_c_mode,std::uint8_t family_c_selector,
+    Swp00MegRegisterFile& registers,
+    Swp00H8MegFactoryVoiceApplyResult& result,
+    std::string& error) const noexcept {
+    result={};
+    error.clear();
+    if(!m_ready) {
+        error="QS300 H8 factory Voice applier is not loaded from SubCPU ROM";
+        return false;
+    }
+    // The group-2 jump-table entry for selector 1 routes to H8 0x254E0.
+    if(family_c_mode!=0U || family_c_selector!=1U)
+        return true;
+
+    std::int16_t converted=0;
+    if(!m_transforms.scale_family_c(family_c_mode,family_c_selector,
+                                    0x0200U,converted,error))
+        return false;
+
+    std::array<std::uint8_t,
+        Swp00H8MegParameterTransforms::kParameter10RegisterIndexCount> parameter_map{};
+    if(!m_transforms.parameter10_wet_dry_register_indices(parameter_map,error))
+        return false;
+
+    std::array<std::uint16_t,Swp00MegRegisterFile::kConstantRegisterCount> shadow{};
+    for(std::size_t i=0;i<shadow.size();++i) {
+        if(!registers.read_constant_word(i,shadow[i])) {
+            error="QS300 Family-C selector-1 default writer could not read the base constant bank";
+            return false;
+        }
+    }
+    // H8 0x255D8 writes 730A7 first and 730A4 second.
+    const std::array<std::uint8_t,2U> index_map{{
+        parameter_map[3U],parameter_map[0U]
+    }};
+    shadow[index_map[0]]=static_cast<std::uint16_t>(converted);
+    shadow[index_map[1]]=static_cast<std::uint16_t>(converted);
+
+    Swp00H8MegRegisterWriteResult write_result{};
+    if(!m_writer.write_constant_batch(index_map.data(),index_map.size(),
+        shadow,0U,registers,write_result,error))
+        return false;
+    result.handled=true;
+    result.constant_words_written=write_result.words_written;
+    result.skipped_by_guard=write_result.skipped_by_update_guard;
+    return true;
+}
+
 bool Swp00H8MegFactoryVoiceApplier::apply_parameter9(
     const FactoryNormalVoice& voice,
     std::uint8_t family_c_mode, std::uint8_t family_c_selector,

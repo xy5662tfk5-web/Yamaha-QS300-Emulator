@@ -42,6 +42,15 @@ public:
         return m_power_on_runtime_state;
     }
 
+    // Family-C group-2 selector 1 enters H8 0x254E0. Its power-on
+    // preamble 0x255D8 calls 0x1BE2A with 0x0200 and writes the result
+    // to ROM-mapped destinations 0x730A7 and 0x730A4.
+    bool apply_family_c_selector1_default_pair(
+        std::uint8_t family_c_mode, std::uint8_t family_c_selector,
+        Swp00MegRegisterFile& registers,
+        Swp00H8MegFactoryVoiceApplyResult& result,
+        std::string& error) const noexcept;
+
     bool apply_parameter9(
         const FactoryNormalVoice& voice,
         std::uint8_t family_c_mode, std::uint8_t family_c_selector,

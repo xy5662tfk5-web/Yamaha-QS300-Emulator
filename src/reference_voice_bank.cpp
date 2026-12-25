@@ -578,6 +578,11 @@ bool ReferenceVoiceRenderer::load_factory_bank(
         if (!family_b_selector1_applier.apply(
                 image,profiles[i],family_b_selector1_result,error))
             return false;
+        Swp00H8MegFactoryVoiceApplyResult family_c_selector1_defaults{};
+        if (!voice_common_applier.apply_family_c_selector1_default_pair(
+                image.family_c_mode,image.family_c_selector,
+                profiles[i],family_c_selector1_defaults,error))
+            return false;
         Swp00H8MegFactoryVoiceApplyResult voice_common_result{};
         if (!voice_common_applier.apply_parameter9(
                 *voice,image.family_c_mode,image.family_c_selector,

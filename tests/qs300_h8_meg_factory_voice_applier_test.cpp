@@ -27,6 +27,8 @@ std::vector<std::uint8_t> make_rom() {
     for(std::size_t i=0;i<T::kFamilyACoefficients;++i) rom[T::kFamilyATableAddress+i]=static_cast<std::uint8_t>(i+1U);
     for(std::size_t i=0;i<T::kFamilyBCoefficients;++i) rom[T::kFamilyBTableAddress+i]=static_cast<std::uint8_t>(0x20U+i);
     for(std::size_t i=0;i<T::kFamilyCCoefficients;++i) rom[T::kFamilyCTableAddress+i]=static_cast<std::uint8_t>(0x40U+(i%23U));
+    // Original QS300 Family-C mode 0 / selector 1 coefficient is 0x2D.
+    rom[T::kFamilyCTableAddress+1U]=0x2DU;
     for(std::size_t i=0;i<T::kScalarParameterEntries;++i)
         put_be16(rom,T::kScalarParameterTableAddress+i*2U,static_cast<std::uint16_t>((886U*i)/127U));
     rom[T::kScalarParameterRegisterIndexAddress]=119U;
@@ -90,6 +92,23 @@ int main() {
     REQUIRE(applier.power_on_runtime_state().state_6002d6==0U);
     REQUIRE(applier.power_on_runtime_state().update_guard_600043==0U);
     REQUIRE(applier.power_on_runtime_state().update_state_600349==0U);
+
+    std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> defaultOffsets{};
+    std::array<std::uint16_t,Swp00MegRegisterFile::kConstantRegisterCount> defaultConstants{};
+    defaultConstants.fill(500U);
+    Swp00MegRegisterFile selector1Registers;
+    selector1Registers.load_words(defaultOffsets,defaultConstants,0U);
+    Swp00H8MegFactoryVoiceApplyResult selector1Result{};
+    REQUIRE(applier.apply_family_c_selector1_default_pair(
+        0U,1U,selector1Registers,selector1Result,error));
+    REQUIRE(selector1Result.handled && selector1Result.constant_words_written==2U);
+    std::uint16_t selector1Value=0U;
+    REQUIRE(selector1Registers.read_constant_word(178U,selector1Value) && selector1Value==360U);
+    REQUIRE(selector1Registers.read_constant_word(184U,selector1Value) && selector1Value==360U);
+    REQUIRE(selector1Registers.read_constant_word(180U,selector1Value) && selector1Value==500U);
+    REQUIRE(applier.apply_family_c_selector1_default_pair(
+        0U,5U,selector1Registers,selector1Result,error));
+    REQUIRE(!selector1Result.handled && selector1Result.constant_words_written==0U);
 
     FactoryNormalVoice voice{};
     voice.common_raw[0x1FU]=64U;
