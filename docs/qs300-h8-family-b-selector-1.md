@@ -105,11 +105,33 @@ Sub-ID 7 (mode 3, five destinations) remains incomplete.
 
 ## Explicitly incomplete paths
 
-The H8 initialization at `0x1A1A8..0x1A1D6` also invokes sub-ID 7
-through `0x1BEBC` and `0x1FE62`. Its mode-3 branch writes five
-destinations and remains unported. The helper `0x28710` called after
-sub-ID E updates a separate runtime status byte and is not modeled as a
-MEG register write.
+The H8 mode-1 path also invokes sub-ID 7 at caller `0x1A25A..0x1A28A`.
+For the factory selector-12 auxiliary record, it passes R0H=3, R0L=1,
+R1L=46 and R1H=64 to `0x1BEBC`, then calls `0x1FE62` with destination map
+`0x72F2E`. This specific path commits **three** coefficients, not five:
+`0x1E624..0x1E6B2` writes them to the first three dynamic indexes
+`[0x4A, 0x49, 0x4B]` and mirrors them to fixed SWP00 constant words
+`0x600356`, `0x600358`, `0x60035C`. The subsequent `0x1FE62` copy maps
+those three values to indexes `[0x3D, 0x3C, 0x3E]` (61, 60, 62).
+
+For this factory call, the ROM curve inputs are A=0.2929231822
+(binary32 at `0x6E9FC + 4*46`) and B=1.0 (binary32 at
+`0x6EA2A + 4*64`). The mode-3 branch at `0x1C4E6..0x1C5F4` first forms
+three binary32 intermediate values:
+
+```
+t0 = (B + A) - (1 + A) = 0
+t1 = (A - B) - (1 + A) = -2
+t2 = (1 - A) - (1 + A) = -2*A ~= -0.5858463645
+```
+
+The finalizer then applies the 128/512 scaling, signed half-step
+adjustments, integer conversion and residual correction using constants
+`0x72D82` (128), `0x72D8A` (0.5), `0x72D92` (512),
+`0x72D4A` (1.0), and `0x72D9A` (-0.5). The complete rounding and
+residual-correction sequence has not yet been ported or regression-tested.
+The helper `0x28710` called after sub-ID E updates a separate runtime status
+byte and is not modeled as a MEG register write.
 
 For this reason the result reports `complete=false`. The integration
 reproduces the verified sub-IDs 0, 1, 2 and E, but does not claim a full
