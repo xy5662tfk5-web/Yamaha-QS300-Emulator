@@ -20,7 +20,7 @@ bool Swp00H8MegFactoryVoiceApplier::load_normalized_subcpu(
         return false;
     }
     constexpr std::size_t kFamilyCDefaultsBytes=40U;
-    if (normalized_subcpu.size() != Swp00H8MegParameterTransforms::kSubCpuRomBytes ||
+    if (normalized_subcpu.size() != Swp00H8MegRegisterWriter::kSubCpuRomBytes ||
         kPowerOnFamilyCDefaultsAddress + kFamilyCDefaultsBytes > normalized_subcpu.size()) {
         clear();
         error="QS300 H8 Family-C power-on defaults are outside SubCPU ROM";
