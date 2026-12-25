@@ -338,7 +338,7 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
             const float ratio=static_cast<float>(numerators[i]/denominator);
             // H8 1E24A multiplies by 128, applies a sign-dependent half
             // adjustment, converts to integer, then masks to ten bits.
-            const double half_adjust=std::signbit(ratio)?-0.5:0.5;
+            const double half_adjust=(ratio==0.0F)?0.5:-0.5;
             const float scaled=static_cast<float>(
                 static_cast<double>(ratio)*128.0+half_adjust);
             const auto integer=static_cast<std::int32_t>(scaled);
