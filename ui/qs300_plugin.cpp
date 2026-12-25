@@ -4,6 +4,10 @@
 #include "qs300/firmware_rom_set.hpp"
 #include "qs300/reference_voice_bank.hpp"
 #include "qs300/swp00_output_scale.hpp"
+#include "qs300/swp00_h8_effect_runtime.hpp"
+#include "qs300/swp00_h8_runtime_ram_snapshot.hpp"
+#include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
+#include "qs300/swp00_h8_part_meg_selector_resolver.hpp"
 
 #include <array>
 #include <atomic>
@@ -15,6 +19,16 @@
 
 namespace
 {
+struct QS300H8RuntimeSession final {
+    qs300::Swp00H8RuntimeRamSnapshot ram;
+    qs300::Swp00H8EffectRuntime runtime;
+    qs300::Swp00H8PartMegSelectorResolver selector_resolver;
+    qs300::Swp00H8PartMegEffectRefresh refresh;
+    std::string last_error;
+    std::uint64_t refresh_count{};
+    std::uint8_t last_refreshed_slot{0xFFU};
+};
+
 constexpr double kPanelAspect = 510.0 / 180.0;
 constexpr float kViewX = 40.0f;
 constexpr float kViewY = 16.0f;
@@ -209,6 +223,8 @@ public:
             tree.setProperty("qs300RomFolder", m_romPath, nullptr);
         if (m_runtimeBundlePath.isNotEmpty())
             tree.setProperty("qs300RuntimeBundleFolder", m_runtimeBundlePath, nullptr);
+        if (m_h8RamSnapshotPath.isNotEmpty())
+            tree.setProperty("qs300H8RamSnapshot", m_h8RamSnapshotPath, nullptr);
         if (auto xml = tree.createXml())
             copyXmlToBinary(*xml, destination);
     }
@@ -222,8 +238,10 @@ public:
             {
                 m_romPath = tree.getProperty("qs300RomFolder").toString();
                 m_runtimeBundlePath = tree.getProperty("qs300RuntimeBundleFolder").toString();
+                m_h8RamSnapshotPath = tree.getProperty("qs300H8RamSnapshot").toString();
                 tree.removeProperty("qs300RomFolder", nullptr);
                 tree.removeProperty("qs300RuntimeBundleFolder", nullptr);
+                tree.removeProperty("qs300H8RamSnapshot", nullptr);
                 parameters.replaceState(tree);
                 if (m_romPath.isNotEmpty()) {
                     const juce::File romFolder(m_romPath);
@@ -318,8 +336,13 @@ public:
                           : juce::String(error);
         if (ok) {
             m_romPath = directory.getFullPathName();
+            m_activeH8Runtime.store(nullptr, std::memory_order_release);
+            m_h8RuntimeState.store(0, std::memory_order_release);
             if (!loadFactoryVoiceMode())
                 m_romMessage += "; factory Voice bank could not be activated";
+            if (m_h8RamSnapshotPath.isNotEmpty() &&
+                !loadH8RamSnapshotFile(juce::File(m_h8RamSnapshotPath)))
+                m_romMessage += "; H8 RAM snapshot could not be activated";
         }
         return ok;
     }
@@ -354,6 +377,65 @@ public:
         m_bundleState.store(1, std::memory_order_release);
         return true;
     }
+
+    bool loadH8RamSnapshotFile(const juce::File& file)
+    {
+        if (!m_roms.ready()) {
+            m_h8RuntimeMessage = "Load and verify the QS300 firmware ROM folder first.";
+            m_h8RuntimeState.store(-1, std::memory_order_release);
+            return false;
+        }
+        juce::MemoryBlock memory;
+        if (!file.existsAsFile() || !file.loadFileAsData(memory) ||
+            memory.getSize() != qs300::Swp00H8RuntimeRamSnapshot::kRamBytes) {
+            m_h8RuntimeMessage =
+                "H8 RAM snapshot must be a raw 0x12000-byte capture of addresses 0x600000..0x611FFF.";
+            m_h8RuntimeState.store(-1, std::memory_order_release);
+            return false;
+        }
+
+        auto candidate = std::make_unique<QS300H8RuntimeSession>();
+        std::string error;
+        if (!candidate->runtime.load(m_roms, error)) {
+            m_h8RuntimeMessage = juce::String(error);
+            m_h8RuntimeState.store(-1, std::memory_order_release);
+            return false;
+        }
+
+        const auto* bytes = static_cast<const std::uint8_t*>(memory.getData());
+        std::vector<std::uint8_t> raw(bytes, bytes + memory.getSize());
+        if (!candidate->ram.load(raw, error)) {
+            m_h8RuntimeMessage = juce::String(error);
+            m_h8RuntimeState.store(-1, std::memory_order_release);
+            return false;
+        }
+
+        qs300::Swp00H8PartStateSnapshot snapshot{};
+        if (!candidate->ram.copy_part_state_snapshot(snapshot, error) ||
+            !candidate->runtime.load_part_state_snapshot(snapshot, error) ||
+            !candidate->refresh.load(m_roms, error)) {
+            m_h8RuntimeMessage = juce::String(error);
+            m_h8RuntimeState.store(-1, std::memory_order_release);
+            return false;
+        }
+
+        const auto tag = candidate->ram.routing_tag();
+        auto* rawSession = candidate.get();
+        m_h8RuntimeHistory.push_back(std::move(candidate));
+        m_activeH8Runtime.store(rawSession, std::memory_order_release);
+        m_h8RamSnapshotPath = file.getFullPathName();
+        m_h8RuntimeMessage = "H8 RAM snapshot loaded (0x600000-0x611FFF). " +
+            juce::String("Routing tag 0x") + juce::String::toHexString(tag) +
+            "; 32 PartState records imported. Dynamic MEG refresh is armed before Note On.";
+        m_h8RuntimeState.store(1, std::memory_order_release);
+        return true;
+    }
+
+    int h8RuntimeState() const noexcept {
+        return m_h8RuntimeState.load(std::memory_order_acquire);
+    }
+    juce::String h8RuntimeMessage() const { return m_h8RuntimeMessage; }
+    juce::String h8RamSnapshotPath() const { return m_h8RamSnapshotPath; }
 
     bool loadReferenceBundle(const juce::File& directory)
     {
@@ -446,7 +528,7 @@ public:
     }
 
     void handleMidiMessage(const juce::MidiMessage& message,
-                           qs300::ReferenceVoiceRenderer& renderer) noexcept
+                           qs300::ReferenceVoiceRenderer& renderer)
     {
         if (message.isPitchWheel())
         {
@@ -457,6 +539,37 @@ public:
         }
         else if (message.isNoteOn())
         {
+            // Standard JUCE MIDI carries no H8 packet trailer. The explicit
+            // route tag is imported from RAM 0x611F03; never infer it from
+            // the MIDI channel. Refresh the currently selected PartState
+            // immediately before the note enters the AWM2/MEG audio path.
+            if (auto* h8 = m_activeH8Runtime.load(std::memory_order_acquire))
+            {
+                const auto rawStatus = static_cast<std::uint8_t>(message.getRawData()[0]);
+                qs300::Swp00PartStateSlotSelection selection{};
+                qs300::Swp00H8PartMegSelectorInputs selectorInputs{};
+                if (h8->ram.make_part_meg_selector_inputs(
+                        h8->runtime.part_state_slot_map(), rawStatus,
+                        selection, selectorInputs, h8->last_error))
+                {
+                    qs300::Swp00H8PartMegSelectorResult selectorResult{};
+                    qs300::Swp00H8PartMegEffectShadow shadow{};
+                    qs300::Swp00H8PartMegEffectRegisterWriteResult writeResult{};
+                    bool refreshApplied = false;
+                    if (renderer.apply_h8_part_meg_refresh_for_midi_part(
+                            h8->runtime, rawStatus, h8->ram.routing_tag(),
+                            selectorInputs, h8->selector_resolver, h8->refresh,
+                            selection, selectorResult, shadow, writeResult,
+                            refreshApplied, h8->last_error))
+                    {
+                        if (refreshApplied)
+                        {
+                            h8->last_refreshed_slot = selection.slot_index;
+                            ++h8->refresh_count;
+                        }
+                    }
+                }
+            }
             markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
@@ -570,6 +683,11 @@ private:
     std::array<std::uint8_t, 16> m_rpn_lsb{};
     std::vector<std::unique_ptr<qs300::ReferenceVoiceRenderer>> m_rendererHistory;
     std::atomic<qs300::ReferenceVoiceRenderer*> m_activeRenderer{nullptr};
+    std::vector<std::unique_ptr<QS300H8RuntimeSession>> m_h8RuntimeHistory;
+    std::atomic<QS300H8RuntimeSession*> m_activeH8Runtime{nullptr};
+    std::atomic<int> m_h8RuntimeState{0};
+    juce::String m_h8RuntimeMessage{"H8 RAM SNAPSHOT NOT LOADED"};
+    juce::String m_h8RamSnapshotPath;
     std::atomic<double> m_sampleRate{44100.0};
     std::atomic<int> m_bundleState{0};
     std::atomic<int> m_selectedBankMsb{127};
@@ -978,6 +1096,9 @@ private:
         menu.addSeparator();
         menu.addItem(5, "Reset program to 001");
         menu.addItem(6, "Switch to QS300 factory Voices 001-128");
+        menu.addSeparator();
+        menu.addItem(7, "Load H8 RAM snapshot (32 PartState slots)...");
+        menu.addItem(8, "Show H8 Part-MEG runtime status");
 
         juce::Component::SafePointer<QS300Editor> safeThis(this);
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this),
@@ -996,6 +1117,10 @@ private:
                     safeThis->processor.setCurrentProgram(0);
                 else if (result == 6 && !safeThis->processor.loadFactoryVoiceMode())
                     safeThis->showBundleStatus();
+                else if (result == 7)
+                    safeThis->chooseH8RamSnapshot();
+                else if (result == 8)
+                    safeThis->showH8RuntimeStatus();
                 safeThis->repaint();
             });
     }
@@ -1047,6 +1172,35 @@ private:
                     safeThis->showRomStatus();
                 safeThis->repaint();
             });
+    }
+
+    void chooseH8RamSnapshot()
+    {
+        chooser = std::make_unique<juce::FileChooser>(
+            "Select a raw 0x12000-byte QS300 H8 RAM capture (0x600000..0x611FFF)",
+            processor.h8RamSnapshotPath().isNotEmpty()
+                ? juce::File(processor.h8RamSnapshotPath())
+                : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
+            "*.bin;*.ram");
+        juce::Component::SafePointer<QS300Editor> safeThis(this);
+        chooser->launchAsync(
+            juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+            [safeThis](const juce::FileChooser& fileChooser) {
+                if (safeThis == nullptr)
+                    return;
+                const auto file = fileChooser.getResult();
+                if (file.existsAsFile() && !safeThis->processor.loadH8RamSnapshotFile(file))
+                    safeThis->showH8RuntimeStatus();
+                safeThis->repaint();
+            });
+    }
+
+    void showH8RuntimeStatus()
+    {
+        juce::AlertWindow::showMessageBoxAsync(
+            processor.h8RuntimeState() == 1 ? juce::MessageBoxIconType::InfoIcon
+                                            : juce::MessageBoxIconType::WarningIcon,
+            "QS300 H8 Part-MEG runtime", processor.h8RuntimeMessage());
     }
 
     void showRomStatus()
