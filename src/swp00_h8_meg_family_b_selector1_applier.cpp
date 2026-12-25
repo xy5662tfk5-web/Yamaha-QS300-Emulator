@@ -330,7 +330,7 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
         const double denominator=1.0+static_cast<double>(curve_a);
         const std::array<double,3U> numerators{{
             1.0+product,
-            1.0-product,
+            product-1.0,
             1.0-static_cast<double>(curve_a)
         }};
         std::array<std::uint16_t,3U> values{};
