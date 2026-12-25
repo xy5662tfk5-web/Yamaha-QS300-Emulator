@@ -98,6 +98,7 @@ int main() {
         part_refresh,part_shadow,bridge_result,error));
     REQUIRE(bridge_result.words_written==6U && !bridge_result.skipped_not_updated);
     qs300::Swp00MegRegisterFile active_after;
+    std::uint16_t meg_word=0U;
     REQUIRE(renderer.copy_active_meg_registers(active_after));
     REQUIRE(active_after.read_constant_word(24U,meg_word) &&
             meg_word==part_shadow.coefficient_600006);
