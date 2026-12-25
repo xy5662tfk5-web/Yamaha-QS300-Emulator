@@ -1,0 +1,112 @@
+#include "qs300/swp00_h8_meg_factory_voice_applier.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace qs300 {
+
+bool Swp00H8MegFactoryVoiceApplier::load_normalized_subcpu(
+    const std::vector<std::uint8_t>& normalized_subcpu, std::string& error) {
+    clear();
+    if (!m_transforms.load_normalized_subcpu(normalized_subcpu,error)) {
+        clear();
+        return false;
+    }
+    if (!m_writer.load_normalized_subcpu(normalized_subcpu,error)) {
+        clear();
+        return false;
+    }
+    m_ready=true;
+    return true;
+}
+
+void Swp00H8MegFactoryVoiceApplier::clear() noexcept {
+    m_ready=false;
+    m_transforms.clear();
+    m_writer.clear();
+}
+
+bool Swp00H8MegFactoryVoiceApplier::apply_parameter9(
+    const FactoryNormalVoice& voice,
+    std::uint8_t family_c_mode, std::uint8_t family_c_selector,
+    const Swp00H8MegFactoryVoiceRuntimeState& runtime,
+    Swp00MegRegisterFile& registers,
+    Swp00H8MegFactoryVoiceApplyResult& result,
+    std::string& error) const noexcept {
+    result={};
+    error.clear();
+    if (!m_ready) {
+        error="QS300 H8 factory Voice applier is not loaded from SubCPU ROM";
+        return false;
+    }
+
+    // This reconstruction is specifically the Family-C mode-0 branch at
+    // 0x22DFE. Other effect modes remain governed by their own H8 handlers.
+    if (family_c_mode != 0U)
+        return true;
+
+    Swp00H8MegCommonParameterRange range{};
+    if (!m_transforms.common_parameter_range(
+            family_c_mode,family_c_selector,9U,range,error))
+        return false;
+
+    // The 0x6EEFA wet/dry lookup has 129 entries and the H8 path indexes
+    // it with 0x80-parameter. Selector records whose clamp domain extends
+    // outside [0,128] belong to a different handler path; do not guess.
+    if (range.lower < 0 || range.upper > 0x80)
+        return true;
+
+    const auto raw=static_cast<std::int32_t>(voice.common_raw[0x1FU]);
+    const auto normalized=std::clamp<std::int32_t>(
+        raw,static_cast<std::int32_t>(range.lower),
+        static_cast<std::int32_t>(range.upper));
+    const auto parameter=static_cast<std::uint8_t>(normalized);
+
+    std::array<Swp00H8MegConstantValue,
+        Swp00H8MegParameterTransforms::kFamilyC22DfeParameter9PrimaryWriteCount> primary{};
+    if (!m_transforms.family_c_22dfe_parameter9_primary_values(
+            parameter,primary,error))
+        return false;
+
+    std::array<Swp00H8MegConstantValue,
+        Swp00H8MegParameterTransforms::kFamilyC22DfeParameter9SecondaryWriteCount> secondary{};
+    std::size_t secondary_count=0U;
+    if (!m_transforms.family_c_22dfe_parameter9_secondary_values(
+            parameter,runtime.input_e0,runtime.state_6002d6,
+            family_c_mode,family_c_selector,secondary,secondary_count,error))
+        return false;
+
+    std::array<std::uint16_t,Swp00MegRegisterFile::kConstantRegisterCount> shadow{};
+    for (std::size_t i=0;i<shadow.size();++i) {
+        if (!registers.read_constant_word(i,shadow[i])) {
+            error="QS300 H8 factory Voice applier could not read the base constant bank";
+            return false;
+        }
+    }
+    for (const auto& value:primary)
+        shadow[value.constant_index]=value.value;
+    for (std::size_t i=0;i<secondary_count;++i)
+        shadow[secondary[i].constant_index]=secondary[i].value;
+
+    std::array<std::uint8_t,Swp00H8MegParameterTransforms::kParameter10RegisterIndexCount> index_map{};
+    if (!m_transforms.parameter10_wet_dry_register_indices(index_map,error))
+        return false;
+
+    Swp00H8MegRegisterWriteResult write_result{};
+    if (!m_writer.write_conditional_constant_batch(
+            index_map.data(),index_map.size(),shadow,
+            runtime.update_guard_600043,runtime.update_state_600349,
+            registers,write_result,error))
+        return false;
+
+    result.handled=true;
+    result.skipped_by_guard=write_result.skipped_by_update_guard;
+    result.normalized_parameter9=parameter;
+    result.constant_words_written=write_result.words_written;
+    return true;
+}
+
+} // namespace qs300

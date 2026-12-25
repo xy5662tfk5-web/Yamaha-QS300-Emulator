@@ -28,6 +28,7 @@ add_library(qs300_core STATIC
     src/swp00_h8_voice_common_meg.cpp
     src/swp00_h8_meg_parameter_transforms.cpp
     src/swp00_h8_meg_register_writer.cpp
+    src/swp00_h8_meg_factory_voice_applier.cpp
     src/swp00_h8_part_meg_effect_refresh.cpp
     src/swp00_h8_note_record_resolver.cpp
     src/swp00_voice_blocks.cpp
@@ -149,6 +150,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_h8_meg_register_writer_test tests/qs300_h8_meg_register_writer_test.cpp)
     target_link_libraries(qs300_h8_meg_register_writer_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_meg_register_writer_test COMMAND qs300_h8_meg_register_writer_test)
+
+    add_executable(qs300_h8_meg_factory_voice_applier_test tests/qs300_h8_meg_factory_voice_applier_test.cpp)
+    target_link_libraries(qs300_h8_meg_factory_voice_applier_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_meg_factory_voice_applier_test COMMAND qs300_h8_meg_factory_voice_applier_test)
 
     add_executable(qs300_h8_part_meg_effect_refresh_test tests/qs300_h8_part_meg_effect_refresh_test.cpp)
     target_link_libraries(qs300_h8_part_meg_effect_refresh_test PRIVATE qs300_core)

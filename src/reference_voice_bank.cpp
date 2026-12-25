@@ -1,4 +1,5 @@
 #include "qs300/reference_voice_bank.hpp"
+#include "qs300/swp00_h8_meg_factory_voice_applier.hpp"
 #include "qs300/swp00_h8_pitch.hpp"
 
 #include "qs300/bundle.hpp"
@@ -549,6 +550,12 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     std::array<Swp00MegAuxiliaryParameters, 128> auxiliary_profiles{};
     std::array<std::uint8_t, 128> send_curve{};
     Swp00MegFirmwareLoader loader;
+    Swp00H8MegFactoryVoiceApplier voice_common_applier;
+    if (!voice_common_applier.load_normalized_subcpu(normalized_sub_cpu,error))
+        return false;
+    // Cold-start RAM defaults are zero. The applier also exposes the runtime
+    // H8 state explicitly so a future panel/MIDI state bridge can replace them.
+    const Swp00H8MegFactoryVoiceRuntimeState factory_power_on_state{};
     bool first = true;
     for (std::size_t i = 0; i < profiles.size(); ++i) {
         const auto* voice = voices.voice(static_cast<std::uint8_t>(i + 1U));
@@ -563,6 +570,11 @@ bool ReferenceVoiceRenderer::load_factory_bank(
                                             image, error))
             return false;
         profiles[i] = image.registers;
+        Swp00H8MegFactoryVoiceApplyResult voice_common_result{};
+        if (!voice_common_applier.apply_parameter9(
+                *voice,image.family_c_mode,image.family_c_selector,
+                factory_power_on_state,profiles[i],voice_common_result,error))
+            return false;
         auxiliary_profiles[i] = image.auxiliary;
         if (first) {
             send_curve = image.send_attenuation;

@@ -134,7 +134,19 @@ The Family-C mode-0 sub-ID 9 handler at `0x232BE` calls helper
 
 The C++ helpers `family_c_22dfe_parameter9_primary_values()` and
 `family_c_22dfe_parameter9_secondary_values()` now reproduce both
-arithmetic paths and their destination selection. The incoming `E0`
+arithmetic paths and their destination selection. The clamp limits used
+before those transforms are read from the ROM selector map at `0x297C0`
+and the 64-byte min/max records at `0x29224`. For Family-C mode 0 and
+selector 5, parameter 9 is clamped to `1..127`.
+
+The new `Swp00H8MegFactoryVoiceApplier` composes the clamp, both
+sub-ID-9 transforms and H8 conditional writer `0x277A6` against an
+existing factory MEG profile. `ReferenceVoiceRenderer::load_factory_bank`
+now applies this parameter-9 update to supported Family-C mode-0 voices
+before storing their MEG profiles. The renderer currently supplies a
+zero-initialized H8 runtime state for cold-start audition; values from
+persistent/system state still need a runtime bridge. The applier only
+processes modes/selectors whose ROM clamp range fits the 0..128 LUT domain. The incoming `E0`
 argument is not hard-coded to address `0x6002C0`: the initialization
 caller loads it from that RAM word, while normal part dispatch loads it
 from the part structure at offset `+0x1D`. Both helpers return shadow
