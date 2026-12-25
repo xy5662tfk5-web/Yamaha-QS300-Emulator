@@ -61,7 +61,7 @@ int main() {
     constants.fill(0x0555U);
     image.registers.load_words(offsets,constants,0U);
 
-    Swp00H8MegFamilyCSelector1ApplyResult result{};
+    Swp00H8FamilyBSelector1ApplyResult result{};
     REQUIRE(applier.apply(image,image.registers,result,error));
     REQUIRE(result.handled && !result.complete);
     REQUIRE(result.constant_words_written==9U);
