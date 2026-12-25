@@ -286,8 +286,9 @@ int main() {
     input.alternate_key=60U;
     input.global_send_mode=0U;
     input.global_mode_selector=3U;
-    input.variation_correction_index=7U;
-    input.expanded_object_active=true;
+    input.variation_correction_index=0U;
+    input.expanded_object_active=false;
+    input.derive_effect_object_state_from_note_record=true;
     input.state_600372_is_zero=false;
     input.state_600373_is_zero=false;
 
