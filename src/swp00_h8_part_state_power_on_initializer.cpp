@@ -170,6 +170,8 @@ bool Swp00H8PartStatePowerOnInitializer::initialize(
         record[0x93U]=0xFFU;
         record[0x92U]=0xFFU;
         record[0x45U]=0xFFU;
+        record[0x6FU]=0xFFU;
+        record[0x6EU]=0xFFU;
         record[0x7CU]=0x3CU;
         record[0x7BU]=0x3CU;
     }
