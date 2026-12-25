@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qs300/firmware_rom_set.hpp"
+#include "qs300/swp00_meg_register_file.hpp"
 
 #include <array>
 #include <cstddef>
@@ -44,6 +45,13 @@ struct Swp00H8PartMegEffectShadow {
     std::uint16_t chorus_mirror_60002C{};
 };
 
+// Result of transferring the H8 RAM effect coefficients into the modeled
+// byte-addressed SWP00 MEG constant-register window.
+struct Swp00H8PartMegEffectRegisterWriteResult {
+    std::size_t words_written{};
+    bool skipped_not_updated{};
+};
+
 class Swp00H8PartMegEffectRefresh final {
 public:
     static constexpr std::size_t kRomBytes=0x80000U;
@@ -76,6 +84,27 @@ public:
     bool refresh_chorus(const Swp00H8PartMegEffectInputs& input,
                         Swp00H8PartMegEffectShadow& in_out,
                         std::string& error) const noexcept;
+
+    // H8 single-word MEG transfers recovered in the Part-MEG refresh path:
+    // 600006 -> 0x230, 600008 -> 0x21E, 60000A -> 0x228,
+    // 60000C -> 0x22A, 60000E -> 0x206, 600010 -> 0x20C.
+    // The *_registers variants mirror the H8 routine granularity: a full
+    // refresh writes six words; Reverb/Chorus refreshes write only their pair.
+    bool write_all_registers(
+        const Swp00H8PartMegEffectShadow& shadow,
+        Swp00MegRegisterFile& registers,
+        Swp00H8PartMegEffectRegisterWriteResult& result,
+        std::string& error) const noexcept;
+    bool write_reverb_registers(
+        const Swp00H8PartMegEffectShadow& shadow,
+        Swp00MegRegisterFile& registers,
+        Swp00H8PartMegEffectRegisterWriteResult& result,
+        std::string& error) const noexcept;
+    bool write_chorus_registers(
+        const Swp00H8PartMegEffectShadow& shadow,
+        Swp00MegRegisterFile& registers,
+        Swp00H8PartMegEffectRegisterWriteResult& result,
+        std::string& error) const noexcept;
 
 private:
     bool m_ready{};

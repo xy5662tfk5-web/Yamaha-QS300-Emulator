@@ -27,7 +27,30 @@ their Voice/part provenance is not yet fully connected. `60034F` is kept
 separate from per-note Dry scale `PartState+0x11`: the H8 0x17CC6 caller updates
 it through the distinct PartState field at `+0x0E`.
 
-The helper returns exact H8 RAM coefficient shadows. It does not yet write
-those six words into `Swp00MegRegisterFile`: the subsequent H8 MEG image
-dispatcher at `0x190F6` and per-effect parameter handlers must be connected
-before these values can be asserted as audible plugin MEG registers.
+## H8 RAM shadow → MEG register transfer
+
+The Part-MEG refresh routines do not pass these six values through the generic
+image dispatcher at `0x190F6`. The recovered single-word transfer path loads
+each H8 RAM word into `E0`, places the target MEG byte address in `R0`, and
+calls `0x27702`. The resulting address map is:
+
+| H8 RAM word | MEG byte address | Constant word index |
+| --- | ---: | ---: |
+| `0x600006` | `0x230` | 24 |
+| `0x600008` | `0x21E` | 15 |
+| `0x60000A` | `0x228` | 20 |
+| `0x60000C` | `0x22A` | 21 |
+| `0x60000E` | `0x206` | 3 |
+| `0x600010` | `0x20C` | 6 |
+
+`Swp00H8PartMegEffectRefresh` now exposes three corresponding commit methods.
+A full `refresh_all` commits all six words; `refresh_reverb` and
+`refresh_chorus` commit only their respective pairs, matching the H8 update
+granularity. The writer uses the byte-addressed MEG register-file interface and
+big-endian word order, and suppresses writes when the H8 `0x600344` guard
+prevented the refresh.
+
+This confirms the RAM-shadow-to-register-window transfer, not complete audible
+effect emulation: `Swp00MegRegisterFile` is still a modeled register image, not
+the live SWP00 DSP, and the JUCE audio callback does not yet consume it.
+Selector provenance and the physical DSP effect algorithms also remain open.

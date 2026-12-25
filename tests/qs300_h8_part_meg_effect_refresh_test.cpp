@@ -67,6 +67,54 @@ int main() {
     require(shadow.chorus_mirror_60002A==shadow.chorus_60000E);
     require(shadow.chorus_mirror_60002C==shadow.chorus_600010);
 
+    // The six H8 RAM words are copied to distinct MEG constant-window
+    // byte addresses by the single-word transfer helper at 0x27702.
+    qs300::Swp00MegRegisterFile meg_registers;
+    qs300::Swp00H8PartMegEffectRegisterWriteResult write_result{};
+    require(refresh.write_all_registers(shadow,meg_registers,write_result,error));
+    require(write_result.words_written==6U && !write_result.skipped_not_updated);
+    std::uint16_t meg_word=0U;
+    require(meg_registers.read_constant_word(24U,meg_word) &&
+            meg_word==shadow.coefficient_600006); // 0x230
+    require(meg_registers.read_constant_word(15U,meg_word) &&
+            meg_word==shadow.coefficient_600008); // 0x21E
+    require(meg_registers.read_constant_word(20U,meg_word) &&
+            meg_word==shadow.reverb_60000A); // 0x228
+    require(meg_registers.read_constant_word(21U,meg_word) &&
+            meg_word==shadow.reverb_60000C); // 0x22A
+    require(meg_registers.read_constant_word(3U,meg_word) &&
+            meg_word==shadow.chorus_60000E); // 0x206
+    require(meg_registers.read_constant_word(6U,meg_word) &&
+            meg_word==shadow.chorus_600010); // 0x20C
+
+    // Partial refreshes commit only the two corresponding wet coefficients.
+    meg_registers.reset();
+    partial_test: {
+        qs300::Swp00H8PartMegEffectShadow reverb_only=shadow;
+        input.reverb_scale_60034D=64U;
+        require(refresh.refresh_reverb(input,reverb_only,error));
+        require(refresh.write_reverb_registers(reverb_only,meg_registers,write_result,error));
+        require(write_result.words_written==2U);
+        require(meg_registers.read_constant_word(20U,meg_word) &&
+                meg_word==reverb_only.reverb_60000A);
+        require(meg_registers.read_constant_word(21U,meg_word) &&
+                meg_word==reverb_only.reverb_60000C);
+        require(meg_registers.read_constant_word(24U,meg_word) && meg_word==0U);
+
+        meg_registers.reset();
+        qs300::Swp00H8PartMegEffectShadow chorus_only=shadow;
+        input.chorus_scale_60034E=64U;
+        input.chorus_state_600373=1U;
+        require(refresh.refresh_chorus(input,chorus_only,error));
+        require(refresh.write_chorus_registers(chorus_only,meg_registers,write_result,error));
+        require(write_result.words_written==2U);
+        require(meg_registers.read_constant_word(3U,meg_word) &&
+                meg_word==chorus_only.chorus_60000E);
+        require(meg_registers.read_constant_word(6U,meg_word) &&
+                meg_word==chorus_only.chorus_600010);
+        require(meg_registers.read_constant_word(20U,meg_word) && meg_word==0U);
+    }
+
     // H8 0x17B28 and 0x17B96 operate on already established base words and
     // preserve unrelated coefficient shadows.
     qs300::Swp00H8PartMegEffectShadow partial=shadow;
@@ -83,6 +131,8 @@ int main() {
     qs300::Swp00H8PartMegEffectShadow locked{};
     require(refresh.refresh_all(input,locked,error));
     require(!locked.updated);
+    require(refresh.write_all_registers(locked,meg_registers,write_result,error));
+    require(write_result.skipped_not_updated && write_result.words_written==0U);
 
     auto bad=rom;
     bad[0x2E582U+2U]=0xFFU;

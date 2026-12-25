@@ -1,4 +1,5 @@
 #include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
+#include "qs300/swp00_meg_register_file.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -23,6 +24,39 @@ bool nonincreasing(const std::array<std::uint8_t,128>& values) noexcept {
 bool nonincreasing_words(const std::array<std::uint16_t,128>& values) noexcept {
     for(std::size_t i=1;i<values.size();++i)
         if(values[i]>values[i-1U]) return false;
+    return true;
+}
+
+template <std::size_t N>
+bool write_meg_words(
+    const std::array<std::array<std::uint16_t,2>,N>& words,
+    Swp00MegRegisterFile& registers,
+    Swp00H8PartMegEffectRegisterWriteResult& result,
+    std::string& error) noexcept {
+    // Validate the entire batch before touching the register image.
+    for(const auto& word:words) {
+        const auto address=word[0];
+        if((address&1U)!=0U ||
+           address<Swp00MegRegisterFile::kConstantBase ||
+           static_cast<std::uint32_t>(address)+1U>
+               Swp00MegRegisterFile::kConstantEnd) {
+            error="QS300 H8 Part-MEG transfer maps outside the aligned MEG constant window";
+            return false;
+        }
+    }
+    for(const auto& word:words) {
+        const auto address=word[0];
+        const auto value=word[1];
+        const auto high=static_cast<std::uint8_t>(value>>8U);
+        const auto low=static_cast<std::uint8_t>(value&0x00FFU);
+        if(!registers.write_byte(address,high) ||
+           !registers.write_byte(static_cast<std::uint16_t>(address+1U),low)) {
+            result={};
+            error="QS300 H8 Part-MEG transfer could not write the SWP00 constant register";
+            return false;
+        }
+        ++result.words_written;
+    }
     return true;
 }
 } // namespace
@@ -161,6 +195,76 @@ bool Swp00H8PartMegEffectRefresh::refresh_all(
     if(!refresh_chorus(input,output,error)) { output={}; return false; }
     output.updated=true;
     return true;
+}
+
+bool Swp00H8PartMegEffectRefresh::write_all_registers(
+    const Swp00H8PartMegEffectShadow& shadow,
+    Swp00MegRegisterFile& registers,
+    Swp00H8PartMegEffectRegisterWriteResult& result,
+    std::string& error) const noexcept {
+    result={};
+    error.clear();
+    if(!m_ready) {
+        error="QS300 H8 Part-MEG refresh tables are not loaded";
+        return false;
+    }
+    if(!shadow.updated) {
+        result.skipped_not_updated=true;
+        return true;
+    }
+    const std::array<std::array<std::uint16_t,2>,6> writes{{
+        {{0x0230U,shadow.coefficient_600006}},
+        {{0x021EU,shadow.coefficient_600008}},
+        {{0x0228U,shadow.reverb_60000A}},
+        {{0x022AU,shadow.reverb_60000C}},
+        {{0x0206U,shadow.chorus_60000E}},
+        {{0x020CU,shadow.chorus_600010}}
+    }};
+    return write_meg_words(writes,registers,result,error);
+}
+
+bool Swp00H8PartMegEffectRefresh::write_reverb_registers(
+    const Swp00H8PartMegEffectShadow& shadow,
+    Swp00MegRegisterFile& registers,
+    Swp00H8PartMegEffectRegisterWriteResult& result,
+    std::string& error) const noexcept {
+    result={};
+    error.clear();
+    if(!m_ready) {
+        error="QS300 H8 Part-MEG refresh tables are not loaded";
+        return false;
+    }
+    if(!shadow.updated) {
+        result.skipped_not_updated=true;
+        return true;
+    }
+    const std::array<std::array<std::uint16_t,2>,2> writes{{
+        {{0x0228U,shadow.reverb_60000A}},
+        {{0x022AU,shadow.reverb_60000C}}
+    }};
+    return write_meg_words(writes,registers,result,error);
+}
+
+bool Swp00H8PartMegEffectRefresh::write_chorus_registers(
+    const Swp00H8PartMegEffectShadow& shadow,
+    Swp00MegRegisterFile& registers,
+    Swp00H8PartMegEffectRegisterWriteResult& result,
+    std::string& error) const noexcept {
+    result={};
+    error.clear();
+    if(!m_ready) {
+        error="QS300 H8 Part-MEG refresh tables are not loaded";
+        return false;
+    }
+    if(!shadow.updated) {
+        result.skipped_not_updated=true;
+        return true;
+    }
+    const std::array<std::array<std::uint16_t,2>,2> writes{{
+        {{0x0206U,shadow.chorus_60000E}},
+        {{0x020CU,shadow.chorus_600010}}
+    }};
+    return write_meg_words(writes,registers,result,error);
 }
 
 } // namespace qs300
