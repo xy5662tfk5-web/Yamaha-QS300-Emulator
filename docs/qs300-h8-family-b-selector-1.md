@@ -101,7 +101,7 @@ subtracts `0.5`; negative results remain signed two's-complement words.
 For the verified factory inputs, ROM values are A=0.0356340371 and B=1.0;
 the resulting signed 10-bit values are `127, 905 (-119), 118`, written to constant indexes
 `64, 63, 65`. This path is now implemented and tested in the applier.
-Sub-ID 7 (mode 3, five destinations) remains incomplete.
+Sub-ID 7 (mode 3) now reproduces the factory route's three coefficient writes; both R1H curve-table branches are implemented.
 
 ## Explicitly incomplete paths
 
@@ -137,13 +137,19 @@ two coefficients, so the carry-correction branch at `0x1E4E8..0x1E61E`
 does not adjust either value. The resulting words are committed through
 `0x72F2E` to constant indexes `61, 60, 62`.
 
-The applier now implements the verified high-R1H branch for both sub-ID 5
-and sub-ID 7. The alternate low-R1H curve route through `0x6EAFA` remains
-unported; for profiles that select it the applier keeps
-`result.complete=false`. The helper `0x28710` called after sub-ID E
-updates a separate runtime status byte and is not modeled as a MEG register
-write.
+Sub-ID 7 now also supports the low-R1H route. In that branch H8 reads the
+alternate curve value from `0x6EAFA + 4*(0x4C-R1H)`, equivalent to shared
+curve-table index `128-R1H`, and reverses the first mode-3 subtraction to
+`(1+A)-(B+A)`. The same signed quantizer and residual carry logic is
+applied. A regression test uses R1H=32 and B[96]=0.75 to exercise the
+non-zero residual correction path.
 
-For this reason the result reports `complete=false`. The integration
-reproduces the verified sub-IDs 0, 1, 2 and E, but does not claim a full
-Family-B selector-1 MEG image or original-audio parity yet.
+The low-R1H route for sub-ID 5 remains unported. For profiles which select
+that route the applier keeps `result.complete=false`. For the verified
+factory selector-12 power-on descriptor, both sub-ID 5 and sub-ID 7 use
+R1H=64; the high-R1H branches are selected and the applier reports
+`result.complete=true`. The helper `0x28710` called after sub-ID E updates
+a separate runtime status byte and is not a MEG register write. None of
+these register-image checks establishes full original-audio parity: the
+remaining SWP00 effects, AWM2 playback, and runtime DSP behavior still
+need independent validation.
