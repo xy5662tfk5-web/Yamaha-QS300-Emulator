@@ -194,6 +194,21 @@ int main() {
         128U,1000U,2000U,0U,100U,phaseOffsets,phaseAux,error));
 
     std::array<qs300::Swp00H8MegConstantValue,
+               Swp00H8MegParameterTransforms::kFamilyC22DfeParameter9PrimaryWriteCount> param9Primary{};
+    REQUIRE(transforms.family_c_22dfe_parameter9_primary_values(
+        0U,param9Primary,error));
+    REQUIRE(param9Primary[0].constant_index==178U && param9Primary[0].value==362U);
+    REQUIRE(param9Primary[1].constant_index==184U && param9Primary[1].value==362U);
+    REQUIRE(transforms.family_c_22dfe_parameter9_primary_values(
+        64U,param9Primary,error));
+    REQUIRE(param9Primary[0].value==181U && param9Primary[1].value==181U);
+    REQUIRE(transforms.family_c_22dfe_parameter9_primary_values(
+        128U,param9Primary,error));
+    REQUIRE(param9Primary[0].value==0U && param9Primary[1].value==0U);
+    REQUIRE(!transforms.family_c_22dfe_parameter9_primary_values(
+        129U,param9Primary,error));
+
+    std::array<qs300::Swp00H8MegConstantValue,
                Swp00H8MegParameterTransforms::kFamilyC22DfeParameter9SecondaryWriteCount> param9Values{};
     std::size_t param9Count=0U;
     REQUIRE(transforms.family_c_22dfe_parameter9_secondary_values(
