@@ -139,7 +139,7 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
     }
     // This is keyed by the independent H8 global mode byte 0x60004E,
     // not by image.family_b_selector. The verified power-on image has
-    // type 0x41/index 8 -> family_b_selector 3, while 0x60004E is 1.
+    // type 0x41/index 8 -> family_b_selector 12, while 0x60004E is 1.
     if(image.family_b_mode!=kPowerOnFamilyBMode)
         return true;
 
