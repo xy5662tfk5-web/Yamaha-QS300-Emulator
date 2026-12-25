@@ -553,8 +553,39 @@ bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter3_values(
     return true;
 }
 
+bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter9_primary_values(
+    std::uint8_t parameter,
+    std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter9PrimaryWriteCount>& values,
+    std::string& error) const noexcept {
+    values = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (parameter > 0x80U) {
+        error = "QS300 H8 Family-C sub-ID 9 primary wet/dry parameter exceeds 128";
+        return false;
+    }
+
+    // ROM 0x72D42 is the IEEE-754 binary64 value 0.707945784
+    // (0x3FE6A77DEAB3DFE3). H8 0x1BE72 converts the selected LUT integer
+    // to binary64, multiplies by this constant using the 52-bit software
+    // floating-point multiply (0x2A148), then 0x29E8C truncates it to int.
+    constexpr double kH8PrimaryGain = 0.707945784;
+    const auto inverse_index = static_cast<std::uint8_t>(0x80U - parameter);
+    const auto scaled = static_cast<double>(m_wet_dry[inverse_index]) * kH8PrimaryGain;
+    const auto converted = static_cast<std::uint16_t>(scaled);
+
+    // The primary output is duplicated into entries 0 and 3 of the
+    // six-element writer map at 0x730A4.
+    values[0] = {m_parameter10_register_indices[0], converted};
+    values[1] = {m_parameter10_register_indices[3], converted};
+    return true;
+}
+
 bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter9_secondary_values(
-    std::uint8_t staged_index, std::uint16_t state_6002c0,
+    std::uint8_t staged_index, std::uint16_t input_e0,
     std::uint16_t state_6002d6, std::uint8_t family_c_mode,
     std::uint8_t family_c_selector,
     std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter9SecondaryWriteCount>& values,
@@ -576,10 +607,12 @@ bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter9_secondary_values(
         return false;
     }
 
-    // 0x256FC/0x2570C: if both runtime words are zero, arithmetic-shift
-    // the selected 0x6EEFA LUT word right once before 0x1BE2A.
+    // 0x256FC/0x2570C: if the incoming E0 argument and RAM 0x6002D6
+    // are both zero, arithmetic-shift the selected LUT word once.
+    // E0 is populated from RAM 0x6002C0 during factory initialization,
+    // but normal part dispatch passes PartState byte +0x1D.
     auto wet_value = m_wet_dry[staged_index];
-    if (state_6002d6 == 0U && state_6002c0 == 0U) {
+    if (state_6002d6 == 0U && input_e0 == 0U) {
         const auto signed_value = signed_word(wet_value);
         wet_value = static_cast<std::uint16_t>(
             signed_value >= 0 ? signed_value / 2
