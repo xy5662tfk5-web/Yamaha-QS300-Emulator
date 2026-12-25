@@ -47,6 +47,8 @@ int main() {
     put_be32(rom,0x6E9FCU+28U*4U,0x3D11F4FFU);
     put_be32(rom,0x6E9FCU+46U*4U,0x3E95FA07U);
     put_be32(rom,0x6EA2AU+64U*4U,0x3F800000U);
+    // Alternate sub-ID 7 branch maps R1H=32 to curve-B index 96.
+    put_be32(rom,0x6EA2AU+96U*4U,0x3F400000U); // 0.75f
     rom[0x72F2EU]=61U; rom[0x72F2FU]=60U; rom[0x72F30U]=62U;
     rom[0x72F31U]=64U; rom[0x72F32U]=63U; rom[0x72F33U]=65U;
     rom[0x72F70U]=9U;
@@ -135,6 +137,18 @@ int main() {
             word==static_cast<std::uint16_t>(secondBase+expectedPhase+1U+kH8Bias));
     REQUIRE(image.registers.read_offset_word(26U,word) &&
             word==static_cast<std::uint16_t>(secondBase+expectedPhase+0x42U+kH8Bias));
+
+    // Exercise the sub-ID 7 alternate table at 0x6EAFA and the
+    // residual carry path: R1H=32 selects B[128-32]=B[96]=0.75.
+    auto lowCurve=image;
+    lowCurve.auxiliary.family_b[8]=32U;
+    Swp00H8FamilyBSelector1ApplyResult lowResult{};
+    REQUIRE(applier.apply(lowCurve,lowCurve.registers,lowResult,error));
+    REQUIRE(lowResult.handled && lowResult.complete);
+    REQUIRE(lowResult.constant_words_written==15U);
+    REQUIRE(lowCurve.registers.read_constant_word(61U,word) && word==31U);
+    REQUIRE(lowCurve.registers.read_constant_word(60U,word) && word==801U);
+    REQUIRE(lowCurve.registers.read_constant_word(62U,word) && word==724U);
 
     auto noOp=image;
     noOp.family_b_mode=0U;
