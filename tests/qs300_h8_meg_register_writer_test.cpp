@@ -83,23 +83,23 @@ int main() {
     REQUIRE(registers.read_constant_word(6U,word) && word==0x4567U);
 
     std::array<std::uint16_t, Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
-    offsets[1U] = 0x0100U;
-    offsets[2U] = 0x0200U;
-    offsets[3U] = 0x0300U;
-    const std::array<std::uint8_t,3U> offsetMap{{1U,2U,3U}};
+    offsets[9U] = 0x0100U;
+    offsets[36U] = 0x0200U;
+    offsets[0U] = 0x0300U;
+    const std::array<std::uint8_t,3U> offsetMap{{9U,36U,0U}};
     REQUIRE(writer.write_offset_batch(offsetMap.data(), offsetMap.size(),
                                       offsets, 0x0010U, 0x0020U, 0U,
                                       registers, result, error));
     REQUIRE(result.words_written == 3U);
-    REQUIRE(registers.read_offset_word(1U, word) && word == 0x0110U);
-    REQUIRE(registers.read_offset_word(2U, word) && word == 0x0220U);
-    REQUIRE(registers.read_offset_word(3U, word) && word == 0x0300U);
+    REQUIRE(registers.read_offset_word(9U, word) && word == 0x0110U);
+    REQUIRE(registers.read_offset_word(36U, word) && word == 0x0220U);
+    REQUIRE(registers.read_offset_word(0U, word) && word == 0x0300U);
 
     REQUIRE(writer.write_offset_batch(offsetMap.data(), offsetMap.size(),
                                       offsets, 0x0010U, 0x0020U, 1U,
                                       registers, result, error));
     REQUIRE(result.skipped_by_update_guard && result.words_written == 0U);
-    REQUIRE(registers.read_offset_word(1U, word) && word == 0x0110U);
+    REQUIRE(registers.read_offset_word(9U, word) && word == 0x0110U);
 
     const std::array<std::uint8_t,1U> invalidConstant{{192U}};
     REQUIRE(!writer.write_constant_batch(invalidConstant.data(), invalidConstant.size(),
