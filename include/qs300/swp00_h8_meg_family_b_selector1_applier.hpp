@@ -30,6 +30,10 @@ public:
     static constexpr std::uint8_t kPowerOnFamilyBMode = 1U; // H8 0x15A8A -> RAM 0x60004E
     static constexpr std::uint16_t kPowerOnState600054 = 0x6A34U; // H8 0x159B6
     static constexpr std::uint16_t kPowerOnState600056 = 0x83F2U; // H8 0x159C0
+    static constexpr std::size_t kSubId5CurveAAddress = 0x6E9FCU;
+    static constexpr std::size_t kSubId5CurveBAddress = 0x6EA2AU;
+    static constexpr std::size_t kSubId5CurveEntryCount = 256U;
+    static constexpr std::size_t kSubId5DestinationAddress = 0x72F31U;
 
     bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_subcpu,
                                 std::string& error);
@@ -38,8 +42,8 @@ public:
 
     // Returns success/no-op when the independent H8 Family-B mode is not 1.
     // The ROM-selected Family-B profile selector may be any valid table entry
-    // (12 for the verified factory power-on descriptor). Sub-IDs 5 and 7
-    // remain explicitly unimplemented.
+    // (12 for the verified factory power-on descriptor). Sub-ID 5 is handled
+    // for its mode-2/R1H>=0x40 path; sub-ID 7 remains unimplemented.
     bool apply(const Swp00MegFirmwareImage& image,
                Swp00MegRegisterFile& registers,
                Swp00H8FamilyBSelector1ApplyResult& result,
@@ -59,9 +63,14 @@ private:
     std::uint8_t m_phase_base2_index{};
     std::array<std::uint8_t,4U> m_phase_second_destinations{};
     std::uint8_t m_phase_aux_constant_destination{};
+    std::array<float,kSubId5CurveEntryCount> m_subid5_curve_a{};
+    std::array<float,kSubId5CurveEntryCount> m_subid5_curve_b{};
+    std::array<std::uint8_t,3U> m_subid5_destinations{};
     Swp00H8MegRegisterWriter m_writer;
 
     static std::uint16_t read_be16(const std::vector<std::uint8_t>& rom,
+                                   std::size_t address) noexcept;
+    static std::uint32_t read_be32(const std::vector<std::uint8_t>& rom,
                                    std::size_t address) noexcept;
 };
 
