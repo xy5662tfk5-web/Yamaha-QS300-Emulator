@@ -1,6 +1,6 @@
 #include "qs300/reference_voice_bank.hpp"
 #include "qs300/swp00_h8_meg_factory_voice_applier.hpp"
-#include "qs300/swp00_h8_meg_family_c_selector1_applier.hpp"
+#include "qs300/swp00_h8_meg_family_b_selector1_applier.hpp"
 #include "qs300/swp00_h8_pitch.hpp"
 
 #include "qs300/bundle.hpp"
@@ -554,7 +554,7 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     Swp00H8MegFactoryVoiceApplier voice_common_applier;
     if (!voice_common_applier.load_normalized_subcpu(normalized_sub_cpu,error))
         return false;
-    Swp00H8MegFamilyCSelector1Applier family_c_selector1_applier;
+    Swp00H8MegFamilyBSelector1Applier family_c_selector1_applier;
     if (!family_c_selector1_applier.load_normalized_subcpu(normalized_sub_cpu,error))
         return false;
     // Cold-start RAM defaults are zero. The applier also exposes the runtime
