@@ -461,12 +461,12 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
         const bool residual0_has_larger_magnitude=
             std::abs(residual0)>std::abs(residual1);
         if(residual_sum < -0.5F) {
-            // Carry +1 into coefficient 1 when residual 0 dominates;
-            // otherwise carry into coefficient 0.
+            // 2A0EC is true when |r0|>|r1|: adjust coefficient 0;
+            // otherwise carry into coefficient 1.
             if(residual0_has_larger_magnitude)
-                q1=h8_round_f32(static_cast<double>(q1)+1.0);
-            else
                 q0=h8_round_f32(static_cast<double>(q0)+1.0);
+            else
+                q1=h8_round_f32(static_cast<double>(q1)+1.0);
         } else if(residual_sum>=0.5F) {
             // The positive branch uses the same strict-magnitude compare,
             // but subtracts one from the dominant coefficient.
