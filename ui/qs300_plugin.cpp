@@ -544,8 +544,10 @@ public:
             // route tag is imported from RAM 0x611F03; never infer it from
             // the MIDI channel. Refresh the currently selected PartState
             // immediately before the note enters the AWM2/MEG audio path.
-            if (auto* h8 = m_activeH8Runtime.load(std::memory_order_acquire))
+            if (renderer.factory_voice_mode())
             {
+              if (auto* h8 = m_activeH8Runtime.load(std::memory_order_acquire))
+              {
                 const auto rawStatus = static_cast<std::uint8_t>(message.getRawData()[0]);
                 qs300::Swp00PartStateSlotSelection selection{};
                 qs300::Swp00H8PartMegSelectorInputs selectorInputs{};
@@ -570,10 +572,14 @@ public:
                         }
                     }
                 }
+              }
             }
             bool noteStartedWithH8Sends = false;
-            if (auto* h8 = m_activeH8Runtime.load(std::memory_order_acquire))
+            bool noteSuppressedByH8NoRecord = false;
+            if (renderer.factory_voice_mode())
             {
+              if (auto* h8 = m_activeH8Runtime.load(std::memory_order_acquire))
+              {
                 const auto rawStatus = static_cast<std::uint8_t>(message.getRawData()[0]);
                 qs300::Swp00H8PartStateSnapshot activeSnapshot{};
                 qs300::Swp00H8NoteEffectPipelineInput noteInput{};
@@ -587,25 +593,33 @@ public:
                         noteInput, perKeyMemory, noteSelection, h8->last_error))
                 {
                     qs300::Swp00H8NoteEffectPipelineResult noteEffects{};
-                    if (h8->runtime.process_note(noteInput, noteEffects, h8->last_error) &&
-                        noteEffects.note_record_found &&
-                        noteEffects.attenuation_values_valid)
+                    if (h8->runtime.process_note(noteInput, noteEffects, h8->last_error))
                     {
-                        (void)renderer.note_on_with_effect_sends(
-                            static_cast<std::uint8_t>(message.getChannel() - 1),
-                            static_cast<std::uint8_t>(message.getNoteNumber()),
-                            static_cast<std::uint8_t>(message.getVelocity()),
-                            m_sampleRate.load(std::memory_order_relaxed),
-                            noteEffects.attenuation);
-                        noteStartedWithH8Sends = true;
+                        if (!noteEffects.note_record_found)
+                        {
+                            // H8's 0xFFFF map sentinel is a true no-record
+                            // return; do not start a sample via the fallback
+                            // factory-zone resolver.
+                            noteSuppressedByH8NoRecord = true;
+                        }
+                        else if (noteEffects.attenuation_values_valid)
+                        {
+                            (void)renderer.note_on_with_effect_sends(
+                                static_cast<std::uint8_t>(message.getChannel() - 1),
+                                static_cast<std::uint8_t>(message.getNoteNumber()),
+                                static_cast<std::uint8_t>(message.getVelocity()),
+                                m_sampleRate.load(std::memory_order_relaxed),
+                                noteEffects.attenuation);
+                            noteStartedWithH8Sends = true;
+                        }
                     }
-                }
+              }
             }
 
             markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
-            if (!noteStartedWithH8Sends)
+            if (!noteStartedWithH8Sends && !noteSuppressedByH8NoRecord)
             {
                 (void)renderer.note_on(
                     static_cast<std::uint8_t>(message.getChannel() - 1),
