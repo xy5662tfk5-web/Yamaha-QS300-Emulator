@@ -89,7 +89,7 @@ int main() {
 
     // Partial refreshes commit only the two corresponding wet coefficients.
     meg_registers.reset();
-    partial_test: {
+    {
         qs300::Swp00H8PartMegEffectShadow reverb_only=shadow;
         input.reverb_scale_60034D=64U;
         require(refresh.refresh_reverb(input,reverb_only,error));
