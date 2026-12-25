@@ -7,6 +7,7 @@
 #include "qs300/swp00_map_page_selector.hpp"
 #include "qs300/swp00_note_record_map.hpp"
 #include "qs300/swp00_part_state_slot_map.hpp"
+#include "qs300/swp00_part_state_slot_map.hpp"
 
 #include <cstdint>
 #include <string>
@@ -27,6 +28,10 @@ public:
 
     bool ready() const noexcept { return m_ready; }
     bool has_part_state_snapshot() const noexcept { return m_state_bank.ready() && m_snapshot_loaded; }
+
+    // Exposes the firmware-validated MIDI/routing-tag map for renderer-side
+    // active-PartState refresh. The returned map is immutable and owned here.
+    const Swp00PartStateSlotMap& part_state_slot_map() const noexcept { return m_slot_map; }
 
     bool load_part_state_snapshot(const Swp00H8PartStateSnapshot& snapshot,
                                   std::string& error);
