@@ -60,9 +60,12 @@ bool Swp00H8MegFactoryVoiceApplier::apply_parameter9(
         return false;
     }
 
-    // This reconstruction is specifically the Family-C mode-0 branch at
-    // 0x22DFE. Other effect modes remain governed by their own H8 handlers.
-    if (family_c_mode != 0U)
+    // The 22-entry mode-0 jump table at 0x72CC2 routes only selectors
+    // 2..7 and 20..21 through 0x22DFE. All other selectors use other H8
+    // handlers (including selector 1 -> 0x254E0) and must not be modified here.
+    if (family_c_mode != 0U ||
+        !((family_c_selector >= 2U && family_c_selector <= 7U) ||
+          family_c_selector == 20U || family_c_selector == 21U))
         return true;
 
     Swp00H8MegCommonParameterRange range{};
