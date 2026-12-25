@@ -6,19 +6,23 @@ CRC32 `FF0ED0F9` and SHA-1
 
 ## Correct dispatch family
 
-The H8 dispatcher at `0x190F6` branches on the command group. Group 1
-checks the selector in RAM `0x60004E` and, for selector 1, calls
-`0x1A11E`. This is the Family-B path, not Family-C: its inputs are read
-from the 16-word Family-B auxiliary block at RAM `0x600284`.
+The base Family-B MEG profile is loaded separately by `0x190F6` and
+`0x1A09E`. The runtime effect dispatcher at `0x19B18` checks the
+Family-B command group and global algorithm mode `0x60004E`; when the
+mode equals 1 it calls `0x1A11E`. This is the Family-B path, not
+Family-C: its inputs are read from the 16-word Family-B auxiliary block
+at RAM `0x600284`.
 
 The power-on routine writes `0x60004E = 1` at `0x15A8A`. This is the
 **Family-B algorithm mode**, not the ROM-selected Family-B profile selector.
 The power-on descriptor at `0x702E0` is type `0x41`, index `8`; the
 selector map at `0x38BDF` resolves that descriptor to
-`image.family_b_selector = 3` (record ID 1). The two values must not be
-confused: the applier is gated by `image.family_b_mode == 1`, while
-`image.family_b_selector` chooses the auxiliary parameter and MEG record.
-Family-C mode/selector are independent.
+`image.family_b_selector = 3` (record ID 1). The auxiliary record comes
+from `0x724C2 + 3*0x20 = 0x72522`. Its first four words are
+`4, 44, 64, 110`; word 14 (RAM `0x6002A0`) is zero. The two values
+must not be confused: the applier is gated by `image.family_b_mode == 1`,
+while `image.family_b_selector` chooses the auxiliary parameter and MEG
+record. Family-C mode/selector are independent.
 
 ## Inputs and ROM routes
 
