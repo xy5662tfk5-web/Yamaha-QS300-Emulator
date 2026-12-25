@@ -169,6 +169,29 @@ int main() {
     REQUIRE(per_key_memory.records[47U][5U]==17U);
     REQUIRE(per_key_memory.records[47U][6U]==29U);
 
+    // A full linear H8 RAM image also contains the fixed 0x2198 secondary
+    // effect object used by global-mode-1 / PartState+7=1 notes.
+    std::vector<std::uint8_t> full_ram(Swp00H8RuntimeRamSnapshot::kFullRamImageBytes,0U);
+    std::copy(ram.begin(),ram.end(),
+              full_ram.begin()+static_cast<std::ptrdiff_t>(
+                  Swp00H8RuntimeRamSnapshot::kRamBaseAddress));
+    full_ram[Swp00H8RuntimeRamSnapshot::kGlobalModeAddress]=1U;
+    full_ram[0x2198U+5U]=22U;
+    full_ram[0x2198U+6U]=33U;
+    full_ram[0x2198U+7U]=44U;
+    Swp00H8RuntimeRamSnapshot full_capture;
+    REQUIRE(full_capture.load(full_ram,error));
+    Swp00H8NoteEffectPipelineInput fixed_input{};
+    Swp00H8PerKeyEffectRecordMemorySnapshot unused_per_key{};
+    REQUIRE(full_capture.make_note_effect_pipeline_input(
+        slot_map,state,0x90U,60U,100U,fixed_input,unused_per_key,
+        selection,error));
+    REQUIRE(fixed_input.global_mode==1U);
+    REQUIRE(fixed_input.secondary_effect_record_available);
+    REQUIRE(fixed_input.secondary_effect_record_prefix[5U]==22U);
+    REQUIRE(fixed_input.secondary_effect_record_prefix[6U]==33U);
+    REQUIRE(fixed_input.secondary_effect_record_prefix[7U]==44U);
+
     // The descriptor pointer in PartState +0xBE must be independently valid.
     // Descriptor path: slot 1 now points to a descriptor inside this same
     // captured RAM window. The parser preserves the exact base and 0x20 bytes.
