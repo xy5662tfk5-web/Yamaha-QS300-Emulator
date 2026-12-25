@@ -382,10 +382,11 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
     std::array<std::uint16_t,3U> subid5_values{};
     for(std::size_t i=0;i<subid5_values.size();++i) {
         const float ratio=static_cast<float>(numerators[i]/denominator);
-        // H8 1E24A uses its nonzero path: scale by 128, subtract 0.5,
-        // truncate toward zero, and retain the low ten bits.
+        // H8 1E24A adds 0.5 for an exact zero, otherwise subtracts 0.5.
+        // The converted integer is truncated toward zero and ten-bit masked.
+        const double half_adjust=ratio==0.0F?0.5:-0.5;
         const float scaled=static_cast<float>(
-            static_cast<double>(ratio)*128.0-0.5);
+            static_cast<double>(ratio)*128.0+half_adjust);
         std::int32_t integer=0;
         if(!h8_float_to_integer(scaled,integer)) {
             error="QS300 Family-B sub-ID 5 quantizer overflowed its H8 integer range";
