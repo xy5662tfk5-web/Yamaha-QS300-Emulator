@@ -49,8 +49,6 @@ int main() {
     REQUIRE(result.selector_60034C_written && result.full_refresh_triggered);
     REQUIRE(result.part_state_offset_102_written &&
             result.part_state_offset_102_value==0x80U);
-    REQUIRE(result.part_state_offset_11E_written &&
-            result.part_state_offset_11E_value==0U);
     REQUIRE(result.part_state_offset_102_written);
     REQUIRE(result.part_state_offset_102_value==0x80U);
     REQUIRE(result.part_state_offset_11E_written);
