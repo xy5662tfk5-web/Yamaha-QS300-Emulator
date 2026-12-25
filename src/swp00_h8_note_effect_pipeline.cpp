@@ -48,8 +48,14 @@ bool Swp00H8NoteEffectPipeline::resolve(
     branch_context.global_mode = input.global_mode;
     branch_context.part_flag_7 = result.part.part_flag_7;
     branch_context.variation_correction_index =
-        input.variation_correction_index;
-    branch_context.expanded_object_active = input.expanded_object_active;
+        input.derive_effect_object_state_from_note_record
+            ? (result.note_record.selected_record_has_extended_metadata
+                ? result.note_record.selected_record_metadata_index : 0U)
+            : input.variation_correction_index;
+    branch_context.expanded_object_active =
+        input.derive_effect_object_state_from_note_record
+            ? result.note_record.selected_record_has_extended_metadata
+            : input.expanded_object_active;
     branch_context.state_600372_is_zero = input.state_600372_is_zero;
     branch_context.state_600373_is_zero = input.state_600373_is_zero;
     branch_context.secondary_effect_record_available =
