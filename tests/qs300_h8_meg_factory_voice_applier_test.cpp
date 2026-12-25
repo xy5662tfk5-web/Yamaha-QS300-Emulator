@@ -60,7 +60,14 @@ std::vector<std::uint8_t> make_rom() {
         rom[T::kEqHighDestinationTableAddress+i]=highDestination[i];
     }
 
-    // Mode 0 selector 5 maps to record 1. Its Voice Common parameter 9 is 1..127.
+    // Factory power-on defaults copied to 0x611C28. E0 for sub-ID 9 is +0x25;
+    // 0x6002D6 is +0x1A.
+    rom[qs300::Swp00H8MegFactoryVoiceApplier::kPowerOnFamilyCDefaultsAddress+
+        qs300::Swp00H8MegFactoryVoiceApplier::kPowerOnInputE0Offset]=0x2EU;
+    rom[qs300::Swp00H8MegFactoryVoiceApplier::kPowerOnFamilyCDefaultsAddress+
+        qs300::Swp00H8MegFactoryVoiceApplier::kPowerOnState6002d6Offset]=0U;
+
+    // Mode 0 selectors 4/5 map to record 1. Their parameter 9 range is 1..127.
     rom[T::kCommonParameterRangeSelectorTableAddress+4U]=1U;
     rom[T::kCommonParameterRangeSelectorTableAddress+5U]=1U;
     put_be16(rom,T::kCommonParameterRangeRecordTableAddress+
@@ -78,6 +85,10 @@ int main() {
     std::string error;
     REQUIRE(applier.load_normalized_subcpu(rom,error));
     REQUIRE(applier.ready());
+    REQUIRE(applier.power_on_runtime_state().input_e0==0x2EU);
+    REQUIRE(applier.power_on_runtime_state().state_6002d6==0U);
+    REQUIRE(applier.power_on_runtime_state().update_guard_600043==0U);
+    REQUIRE(applier.power_on_runtime_state().update_state_600349==0U);
 
     FactoryNormalVoice voice{};
     voice.common_raw[0x1FU]=64U;
@@ -122,6 +133,12 @@ int main() {
     REQUIRE(registers.read_constant_word(180U,value) && value==136U);
     REQUIRE(registers.read_constant_word(181U,value) && value==500U);
     REQUIRE(registers.read_constant_word(187U,value) && value==500U);
+
+    // The ROM-backed factory power-on E0=0x2E selects the unhalved LUT path.
+    registers.load_words(offsets,constants,0U);
+    REQUIRE(applier.apply_parameter9(
+        voice,0U,5U,applier.power_on_runtime_state(),registers,result,error));
+    REQUIRE(registers.read_constant_word(180U,value) && value==276U);
 
     REQUIRE(applier.apply_parameter9(voice,1U,5U,runtime,registers,result,error));
     REQUIRE(!result.handled && result.constant_words_written==0U);
