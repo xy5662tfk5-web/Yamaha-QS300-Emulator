@@ -58,6 +58,25 @@ the active secondary-record path instead of fabricating bytes. This pool
 ends at `0x60FDBE`; it is distinct from the startup-cleared sidecar array
 at `0x60FDCA` (stride `0x9A`).
 
+## H8 per-key effect-send writers
+
+Three H8 parameter handlers write the effect bytes in the per-key object
+records. Each copies its packed 16-bit input `R0` to `R5`: `R5L` is the
+key and `R5H` is the send value. They require nonzero PartState+`0x07`
+and key 13..91, then use the PartState+`0xC2` object pointer and the same
+`(key-13)*0x10` record offset as the note reader:
+
+* `0x3A20` writes Reverb to record+`5` and mirrors the value to
+  PartState+`0xEE`.
+* `0x3A8C` writes Chorus to record+`6`.
+* `0x3AEC` writes Variation to record+`7`.
+
+`Swp00H8PerKeyEffectRecordWriter` reproduces those writes against a
+caller-owned memory snapshot. It rejects a mismatched PartState pointer and
+preserves the H8 no-op gates for a zero PartState flag or an out-of-range key.
+The writer accepts the already-decoded H8 `R0` word; mapping external MIDI or
+SysEx controller IDs to these handlers remains a separate dispatcher step.
+
 ## Power-on PartState reconstruction
 
 The SubCPU startup sequence at `0x246` calls `0x9B8A` followed by

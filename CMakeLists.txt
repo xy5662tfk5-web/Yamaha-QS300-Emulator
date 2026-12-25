@@ -34,6 +34,7 @@ add_library(qs300_core STATIC
     src/swp00_h8_part_meg_effect_refresh.cpp
     src/swp00_h8_note_record_resolver.cpp
     src/swp00_h8_per_key_effect_record_resolver.cpp
+    src/swp00_h8_per_key_effect_record_writer.cpp
     src/swp00_voice_blocks.cpp
     src/swp00_voice_runtime.cpp
     src/swp00_device_core.cpp
@@ -117,6 +118,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_h8_per_key_effect_record_resolver_test tests/qs300_h8_per_key_effect_record_resolver_test.cpp)
     target_link_libraries(qs300_h8_per_key_effect_record_resolver_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_per_key_effect_record_resolver_test COMMAND qs300_h8_per_key_effect_record_resolver_test)
+
+    add_executable(qs300_h8_per_key_effect_record_writer_test tests/qs300_h8_per_key_effect_record_writer_test.cpp)
+    target_link_libraries(qs300_h8_per_key_effect_record_writer_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_per_key_effect_record_writer_test COMMAND qs300_h8_per_key_effect_record_writer_test)
 
     add_executable(qs300_meg_firmware_loader_test tests/qs300_meg_firmware_loader_test.cpp)
     target_link_libraries(qs300_meg_firmware_loader_test PRIVATE qs300_core)

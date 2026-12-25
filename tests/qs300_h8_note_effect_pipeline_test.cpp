@@ -2,6 +2,7 @@
 #include "qs300/swp00_h8_effect_runtime.hpp"
 #include "qs300/swp00_h8_part_effect_command_dispatcher.hpp"
 #include "qs300/swp00_h8_part_effect_state.hpp"
+#include "qs300/swp00_h8_per_key_effect_record_writer.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -310,7 +311,7 @@ int main() {
     require(result.attenuation.variation_curve_index==0U);
 
     // A secondary per-key 0x6115B6 record must be supplied explicitly.
-    part[7U]=0U;
+    part[7U]=2U;
     input.secondary_effect_record_available=false;
     require(!pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
                               send_calculator,input,result,error));
@@ -319,9 +320,17 @@ int main() {
     qs300::Swp00H8PerKeyEffectRecordMemorySnapshot per_key_memory{};
     per_key_memory.base_address=0x0060E9BEU;
     per_key_memory.ready=true;
-    per_key_memory.records[47U][5U]=17U; // normalized key 60 -> (60-13)*16
-    per_key_memory.records[47U][6U]=29U;
-    per_key_memory.records[47U][7U]=0U;
+    qs300::Swp00H8PerKeyEffectRecordWriter per_key_writer;
+    qs300::Swp00H8PerKeyEffectRecordWriteResult write_result{};
+    require(per_key_writer.write(part,per_key_memory,qs300::Swp00H8PerKeyEffectSend::Reverb,
+        static_cast<std::uint16_t>((17U<<8U)|60U),write_result,error));
+    require(write_result.written && write_result.part_state_reverb_mirror_written);
+    require(per_key_writer.write(part,per_key_memory,qs300::Swp00H8PerKeyEffectSend::Chorus,
+        static_cast<std::uint16_t>((29U<<8U)|60U),write_result,error));
+    require(write_result.written && !write_result.part_state_reverb_mirror_written);
+    require(per_key_writer.write(part,per_key_memory,qs300::Swp00H8PerKeyEffectSend::Variation,
+        static_cast<std::uint16_t>(60U),write_result,error));
+    require(write_result.written && per_key_memory.records[47U][7U]==0U);
     input.per_key_effect_record_memory=&per_key_memory;
     require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
                              send_calculator,input,result,error));
@@ -340,7 +349,9 @@ int main() {
         (static_cast<std::uint16_t>(29U*62U*2U))>>8U));
 
     // A nonzero secondary +7 follows H8's dry-mute / Variation path.
-    per_key_memory.records[47U][7U]=12U;
+    require(per_key_writer.write(part,per_key_memory,qs300::Swp00H8PerKeyEffectSend::Variation,
+        static_cast<std::uint16_t>((12U<<8U)|60U),write_result,error));
+    require(write_result.written);
     require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
                              send_calculator,input,result,error));
     require(result.branches.selected_record_variation_send==12U);
