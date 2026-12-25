@@ -63,6 +63,10 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         !range_ok(rom.size(), kPhaseDifferenceTableAddress,
                   kPhaseDifferenceEntries * 2U) ||
         !range_ok(rom.size(), kWetDryTableAddress, kWetDryEntries * 2U) ||
+        !range_ok(rom.size(), kCommonParameterRangeSelectorTableAddress,
+                  kCommonParameterRangeModeCount * kCommonParameterRangeSelectorCount) ||
+        !range_ok(rom.size(), kCommonParameterRangeRecordTableAddress,
+                  22U * kCommonParameterRangeRecordBytes) ||
         !range_ok(rom.size(), kCoefficientGroupAddresses[0], kCoefficientGroupWidth) ||
         !range_ok(rom.size(), kCoefficientGroupAddresses[1], kCoefficientGroupWidth) ||
         !range_ok(rom.size(), kCoefficientGroupAddresses[2], kCoefficientGroupWidth) ||
@@ -101,6 +105,36 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
         m_phase_difference[i] = read_be16(rom, kPhaseDifferenceTableAddress + i * 2U);
     for (std::size_t i = 0; i < m_wet_dry.size(); ++i)
         m_wet_dry[i] = read_be16(rom, kWetDryTableAddress + i * 2U);
+
+    // H8 0x28EF8 resolves the Family-C mode/selector to a 0x40-byte
+    // min/max record, and 0x28F7C clamps the staged signed words by ID.
+    for (std::size_t mode = 0; mode < m_common_parameter_ranges.size(); ++mode) {
+        for (std::size_t selector = 0;
+             selector < m_common_parameter_ranges[mode].size(); ++selector) {
+            const auto map_address = kCommonParameterRangeSelectorTableAddress +
+                mode * kCommonParameterRangeSelectorCount + selector;
+            const auto record = static_cast<std::size_t>(rom[map_address]);
+            const auto record_address = kCommonParameterRangeRecordTableAddress +
+                record * kCommonParameterRangeRecordBytes;
+            if (!range_ok(rom.size(), record_address,kCommonParameterRangeRecordBytes)) {
+                clear();
+                error = "QS300 H8 common-parameter range record is outside SubCPU ROM";
+                return false;
+            }
+            for (std::size_t parameter = 0;
+                 parameter < kCommonParameterRangeParameterCount; ++parameter) {
+                const auto address = record_address + parameter * 4U;
+                const auto lower = signed_word(read_be16(rom,address));
+                const auto upper = signed_word(read_be16(rom,address+2U));
+                if (lower > upper) {
+                    clear();
+                    error = "QS300 H8 common-parameter range has lower bound above upper bound";
+                    return false;
+                }
+                m_common_parameter_ranges[mode][selector][parameter] = {lower,upper};
+            }
+        }
+    }
     for (std::size_t group = 0; group < m_coefficient_groups.size(); ++group) {
         for (std::size_t i = 0; i < m_coefficient_groups[group].size(); ++i) {
             const auto index = rom[kCoefficientGroupAddresses[group] + i];
@@ -209,6 +243,7 @@ void Swp00H8MegParameterTransforms::clear() noexcept {
     m_scalar_parameter_register_index = 0U;
     m_phase_difference.fill(0U);
     m_wet_dry.fill(0U);
+    m_common_parameter_ranges = {};
     for (auto& group : m_coefficient_groups)
         group.fill(0U);
     m_parameter2_register_indices.fill(0U);
@@ -642,6 +677,26 @@ bool Swp00H8MegParameterTransforms::family_c_22dfe_parameter9_secondary_values(
                      static_cast<std::uint16_t>(converted)};
         value_count = 4U;
     }
+    return true;
+}
+
+bool Swp00H8MegParameterTransforms::common_parameter_range(
+    std::uint8_t family_c_mode, std::uint8_t family_c_selector,
+    std::uint8_t parameter, Swp00H8MegCommonParameterRange& range,
+    std::string& error) const noexcept {
+    range = {};
+    error.clear();
+    if (!m_ready) {
+        error = "QS300 H8 MEG transform tables are not loaded";
+        return false;
+    }
+    if (family_c_mode >= kCommonParameterRangeModeCount ||
+        family_c_selector >= kCommonParameterRangeSelectorCount ||
+        parameter >= kCommonParameterRangeParameterCount) {
+        error = "QS300 H8 common-parameter range selector is outside the ROM map";
+        return false;
+    }
+    range = m_common_parameter_ranges[family_c_mode][family_c_selector][parameter];
     return true;
 }
 
