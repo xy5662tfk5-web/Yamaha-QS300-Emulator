@@ -1,0 +1,96 @@
+#include "qs300/swp00_h8_part_meg_selector_resolver.hpp"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace qs300 {
+namespace {
+constexpr std::size_t kSelectorPartFlag = 0x07U;
+constexpr std::size_t kSelectorPartScale = 0x0BU;
+constexpr std::size_t kSelectorPartValue = 0x7AU;
+constexpr std::size_t kSelectorPartVoiceDescriptorPointer = 0xBEU;
+constexpr std::size_t kSelectorPartMegMode = 0xE3U;
+constexpr std::size_t kSelectorPartModeTag = 0x10DU;
+constexpr std::size_t kSelectorPartRefreshFlag = 0x102U;
+constexpr std::size_t kVoiceDescriptorSelector = 0x1EU;
+
+std::uint32_t read_be32(const std::array<std::uint8_t,0x120U>& bytes,
+                        std::size_t offset) noexcept {
+    return (static_cast<std::uint32_t>(bytes[offset])<<24U) |
+           (static_cast<std::uint32_t>(bytes[offset+1U])<<16U) |
+           (static_cast<std::uint32_t>(bytes[offset+2U])<<8U) |
+           static_cast<std::uint32_t>(bytes[offset+3U]);
+}
+} // namespace
+
+bool Swp00H8PartMegSelectorResolver::resolve(
+    const Swp00H8PartMegSelectorInputs& input,
+    Swp00H8PartMegSelectorResult& result,
+    std::string& error) const {
+    result={};
+    error.clear();
+
+    // 0x114E8..0x114F2 retains 0 for an unset global selector, otherwise
+    // increments it as a 16-bit value. The full 16-bit value participates
+    // in later post-refresh branches.
+    result.global_selector_incremented=input.global_selector_60FDBA;
+    if(result.global_selector_incremented!=0U)
+        ++result.global_selector_incremented;
+
+    const auto part_flag=input.part_state[kSelectorPartFlag];
+    std::uint8_t selector_34B=0U;
+    if(part_flag!=0U) {
+        // H8 0x11516: already-active selector path uses PartState+0x0B.
+        selector_34B=input.part_state[kSelectorPartScale];
+    } else {
+        // H8 0x114FC..0x11510 follows PartState+0xBE, reads descriptor+0x1E,
+        // computes (0x80 - descriptor[0x1E]) * PartState+0x0B, then SHLL.W
+        // and takes the high byte as R5H.
+        const auto pointer=read_be32(input.part_state,
+                                     kSelectorPartVoiceDescriptorPointer);
+        if(pointer==0U || pointer!=input.voice_descriptor_base) {
+            error="QS300 H8 selector route needs the voice descriptor referenced by PartState+0xBE";
+            return false;
+        }
+        const auto descriptor_value=input.voice_descriptor[kVoiceDescriptorSelector];
+        const auto inverse=static_cast<std::uint8_t>(0x80U-descriptor_value);
+        const auto product=static_cast<std::uint16_t>(
+            static_cast<std::uint16_t>(inverse) *
+            static_cast<std::uint16_t>(input.part_state[kSelectorPartScale]));
+        const auto shifted=static_cast<std::uint16_t>(
+            static_cast<std::uint32_t>(product)<<1U);
+        selector_34B=static_cast<std::uint8_t>(shifted>>8U);
+    }
+
+    const bool special_route=
+        input.global_gate_60FDC4==1U &&
+        input.part_state[kSelectorPartMegMode]==1U &&
+        part_flag==0U;
+    const bool mode_tag_route=!special_route &&
+        input.global_send_mode_611C42==0U &&
+        input.part_state[kSelectorPartModeTag]==
+            input.global_mode_selector_611C43;
+
+    if(!special_route && !mode_tag_route)
+        return true;
+
+    result.route=special_route
+        ? Swp00H8PartMegSelectorRoute::GlobalSpecialCondition
+        : Swp00H8PartMegSelectorRoute::ModeTagMatch;
+    result.selector_60034B=selector_34B;
+    result.selector_60034C=input.part_state[kSelectorPartValue];
+    result.selector_60034B_written=true;
+    result.selector_60034C_setter_called=true;
+    result.part_state_offset_102_written=true;
+
+    // Both selected routes write 0x80 to the active context +0x102 before
+    // setting 0x60034B. Their 0x60034C helpers have complementary busy gates:
+    // 0x1887E writes only when busy==1; 0x17C72 writes only when busy==0.
+    result.selector_60034C_written = special_route
+        ? input.update_busy_600344==1U
+        : input.update_busy_600344==0U;
+    result.full_refresh_triggered=result.selector_60034C_written;
+    return true;
+}
+
+} // namespace qs300

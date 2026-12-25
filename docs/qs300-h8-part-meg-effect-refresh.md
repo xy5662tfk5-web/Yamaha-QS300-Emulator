@@ -20,12 +20,46 @@ The C++ helper keeps all arithmetic in the same byte/word ranges as H8:
 16-bit additions wrap, LUT indexes saturate at 127 only at the 0x17C98
 coefficient lookup, and no floating-point approximation is used.
 
-## Inputs and limits
+## H8 selector routing at 0x114D8
 
-The `60034B`, `60034C`, and `60FDBA` selector bytes are explicit inputs because
-their Voice/part provenance is not yet fully connected. `60034F` is kept
-separate from per-note Dry scale `PartState+0x11`: the H8 0x17CC6 caller updates
-it through the distinct PartState field at `+0x0E`.
+The initial `0x60034B/0x60034C` routing branch is now modeled by
+`Swp00H8PartMegSelectorResolver`. Its explicit inputs are one full 0x120-byte
+active PartState record, the descriptor memory referenced by PartState+0xBE
+(only needed when PartState+0x07 is zero), and the global H8 bytes
+`0x60FDBA`, `0x60FDC4`, `0x611C42`, `0x611C43`, plus busy byte
+`0x600344`.
+
+The first selector is calculated exactly from the disassembly:
+
+- If PartState+0x07 is nonzero, `0x60034B = PartState+0x0B`.
+- Otherwise the H8 reads a 32-bit big-endian pointer at PartState+0xBE,
+  reads descriptor byte +0x1E, calculates
+  `((0x80 - descriptor[0x1E]) * PartState[0x0B]) << 1` in 16 bits, and
+  uses the high byte as `0x60034B`.
+
+Two branches then stage the selectors and invoke the appropriate 0x60034C
+setter:
+
+- Special route: `0x60FDC4 == 1`, PartState+0xE3 == 1, PartState+0x07 == 0.
+  H8 writes PartState+0x102 = 0x80, writes 0x60034B, then calls 0x1887E
+  with PartState+0x7A. That setter writes 0x60034C and triggers the refresh
+  only when `0x600344 == 1`.
+- Mode-tag route (only if the special route was not selected):
+  `0x611C42 == 0` and PartState+0x10D == `0x611C43`. H8 writes
+  PartState+0x102 = 0x80, writes 0x60034B, then calls 0x17C72 with
+  PartState+0x7A. That setter writes 0x60034C and triggers the refresh only
+  when `0x600344 == 0`.
+
+The resolver reports whether 0x34B was written, which setter is selected,
+whether the complementary busy gate allows 0x34C to be written, and whether
+the MEG refresh is triggered. It does not model the later post-refresh logic
+after 0x1157A; `0x60FDBA` is retained as a 16-bit incremented input for that
+downstream branch but its remaining effects are not inferred here.
+
+`0x60034F` remains a separate H8 parameter: the caller at `0x00F2A` reads
+runtime PartState+0x0E, substitutes `0x40` when zero, and passes it to setter
+`0x17C24`. Reverb/Chorus scales `0x60034D/0x60034E` still use active
+PartState offsets +0x0F/+0x10; context mirror offsets +0x13/+0x12 are distinct.
 
 ## H8 RAM shadow → MEG register transfer
 
