@@ -64,6 +64,7 @@ int main() {
     std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
     std::array<std::uint16_t,Swp00MegRegisterFile::kConstantRegisterCount> constants{};
     offsets[27U]=1000U;
+    image.offset_shadow[27U]=1000U;
     constants.fill(0x0555U);
     image.registers.load_words(offsets,constants,0U);
 
