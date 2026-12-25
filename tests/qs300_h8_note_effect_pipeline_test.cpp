@@ -35,6 +35,39 @@ void put_be16(std::vector<std::uint8_t>& rom, std::size_t offset,
     rom[offset + 1U] = static_cast<std::uint8_t>(value & 0xFFU);
 }
 
+void seed_part_state_power_on(std::vector<std::uint8_t>& rom) {
+    // Verified cold-start calls from 0x246: 0x9B8A then 0xBDC4.
+    const std::uint8_t startup[]={0x5E,0x00,0x9B,0x8A,0x5E,0x00,0xBD,0xC4};
+    const std::uint8_t reset_sidecar[]={0x7A,0x14,0x00,0x60,0xFD,0xCA};
+    const std::uint8_t reset_state[]={0x7A,0x00,0x00,0x60,0xC5,0xAE};
+    const std::uint8_t reset_stride[]={0x7A,0x10,0x00,0x00,0x01,0x20};
+    const std::uint8_t init_state[]={0x7A,0x05,0x00,0x60,0xC5,0xAE};
+    const std::uint8_t init_stride[]={0x7A,0x15,0x00,0x00,0x01,0x20};
+    const std::uint8_t init_loop[]={
+        0x6F,0x65,0xFF,0xEE,0x79,0x25,0x00,0x20,0x58,0xD0,0xFF,0x46
+    };
+    const std::uint8_t sidecar_base[]={0x7A,0x05,0x00,0x60,0xFD,0xCA};
+    const std::uint8_t sidecar_stride[]={0x7A,0x15,0x00,0x00,0x00,0x9A};
+    const std::uint8_t mirror_611578[]={
+        0x6F,0x65,0xFF,0xEE,0x17,0xF5,0x6E,0x6C,0xFF,
+        0xEF,0x78,0x50,0x6A,0xAC,0x00,0x61,0x15,0x78
+    };
+    const std::uint8_t mirror_611F7B[]={
+        0x6E,0x6C,0xFF,0xEF,0x78,0x50,0x6A,0xAC,0x00,0x61,0x1F,0x7B
+    };
+    copy(rom,0x246U,startup,sizeof(startup));
+    copy(rom,0x9B9EU,reset_sidecar,sizeof(reset_sidecar));
+    copy(rom,0x9BBEU,reset_state,sizeof(reset_state));
+    copy(rom,0x9BDEU,reset_stride,sizeof(reset_stride));
+    copy(rom,0xBDD4U,init_state,sizeof(init_state));
+    copy(rom,0xBE82U,init_stride,sizeof(init_stride));
+    copy(rom,0xBE98U,init_loop,sizeof(init_loop));
+    copy(rom,0xBEBCU,sidecar_base,sizeof(sidecar_base));
+    copy(rom,0xBFD6U,sidecar_stride,sizeof(sidecar_stride));
+    copy(rom,0xBFACU,mirror_611578,sizeof(mirror_611578));
+    copy(rom,0xBFC4U,mirror_611F7B,sizeof(mirror_611F7B));
+}
+
 void seed_effect_dispatch(std::vector<std::uint8_t>& rom) {
     using Dispatcher=qs300::Swp00H8PartEffectCommandDispatcher;
     using State=qs300::Swp00H8PartEffectState;
@@ -89,6 +122,7 @@ void seed_effect_dispatch(std::vector<std::uint8_t>& rom) {
 
 int main() {
     std::vector<std::uint8_t> rom(0x80000U, 0U);
+    seed_part_state_power_on(rom);
 
     // H8 MIDI status/trailer -> PartState slot.
     const std::uint8_t forward_code[] = {
