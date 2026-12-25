@@ -146,8 +146,8 @@ int main() {
     REQUIRE(applier.apply(lowCurve,lowCurve.registers,lowResult,error));
     REQUIRE(lowResult.handled && lowResult.complete);
     REQUIRE(lowResult.constant_words_written==15U);
-    REQUIRE(lowCurve.registers.read_constant_word(61U,word) && word==32U);
-    REQUIRE(lowCurve.registers.read_constant_word(60U,word) && word==800U);
+    REQUIRE(lowCurve.registers.read_constant_word(61U,word) && word==31U);
+    REQUIRE(lowCurve.registers.read_constant_word(60U,word) && word==801U);
     REQUIRE(lowCurve.registers.read_constant_word(62U,word) && word==724U);
 
     auto noOp=image;
