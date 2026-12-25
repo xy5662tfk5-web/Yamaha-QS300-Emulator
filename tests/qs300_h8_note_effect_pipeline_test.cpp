@@ -266,10 +266,11 @@ int main() {
     part[0x12U]=62U;
     part[0x13U]=71U;
     part[0x14U]=89U;
-    part[0xC2U]=0x12U;
-    part[0xC3U]=0x34U;
-    part[0xC4U]=0x56U;
-    part[0xC5U]=0x78U;
+    // H8 PartState+0xC2 points to the per-key 16-byte effect records.
+    part[0xC2U]=0x00U;
+    part[0xC3U]=0x20U;
+    part[0xC4U]=0x00U;
+    part[0xC5U]=0x00U;
     part[0xE3U]=0U;
     part[0x10DU]=3U;
     part_snapshot.ready=true;
@@ -315,14 +316,20 @@ int main() {
                               send_calculator,input,result,error));
     require(!error.empty());
 
-    input.secondary_effect_record_available=true;
-    input.secondary_effect_record_prefix[5U]=17U;
-    input.secondary_effect_record_prefix[6U]=29U;
-    input.secondary_effect_record_prefix[7U]=0U;
+    qs300::Swp00H8PerKeyEffectRecordMemorySnapshot per_key_memory{};
+    per_key_memory.base_address=0x00200000U;
+    per_key_memory.ready=true;
+    per_key_memory.records[47U][5U]=17U; // normalized key 60 -> (60-13)*16
+    per_key_memory.records[47U][6U]=29U;
+    per_key_memory.records[47U][7U]=0U;
+    input.per_key_effect_record_memory=&per_key_memory;
     require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
                              send_calculator,input,result,error));
     require(result.note_record.effect_send_record_address==
         result.note_record.secondary_record_address);
+    require(result.note_record.secondary_record_address==0x002002F0U);
+    require(result.note_record.secondary_pointer_kind==
+        qs300::Swp00H8RecordPointerKind::PerKeyRecordTable);
     require(!result.note_record.effect_send_source_is_primary_record);
     require(result.branches.calculator_input.note_reverb_send==17U);
     require(result.branches.calculator_input.note_chorus_send==29U);
@@ -333,7 +340,7 @@ int main() {
         (static_cast<std::uint16_t>(29U*62U*2U))>>8U));
 
     // A nonzero secondary +7 follows H8's dry-mute / Variation path.
-    input.secondary_effect_record_prefix[7U]=12U;
+    per_key_memory.records[47U][7U]=12U;
     require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
                              send_calculator,input,result,error));
     require(result.branches.selected_record_variation_send==12U);
@@ -342,8 +349,18 @@ int main() {
     require(result.attenuation.dry_attenuation==0xFFU);
     require(result.attenuation.variation_curve_index==0x7FU);
 
+    // A mismatched captured RAM base is rejected rather than silently read.
+    auto wrong_memory=per_key_memory;
+    wrong_memory.base_address=0x00210000U;
+    input.per_key_effect_record_memory=&wrong_memory;
+    require(!pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,
+                              send_calculator,input,result,error));
+    require(!error.empty());
+    input.per_key_effect_record_memory=&per_key_memory;
+
     // With no expanded object, H8 skips the wet-send calculations.
     part[7U]=1U;
+    input.per_key_effect_record_memory=nullptr;
     input.secondary_effect_record_available=false;
     input.expanded_object_active=false;
     require(pipeline.resolve(slot_map,page_tables,part_snapshot,note_map,

@@ -57,6 +57,22 @@ bool Swp00H8NoteEffectPipeline::resolve(
     branch_context.secondary_effect_record_prefix =
         input.secondary_effect_record_prefix;
 
+    // H8 0x06536..0x06560 selects a 16-byte record from the pointer at
+    // PartState+0xC2 using (normalized key - 13)*16. Only the first eight
+    // bytes are needed by the effect-send path; +5/+6/+7 are the three sends.
+    if(result.note_record.secondary_pointer_kind==
+           Swp00H8RecordPointerKind::PerKeyRecordTable &&
+       input.per_key_effect_record_memory!=nullptr) {
+        Swp00H8PerKeyEffectRecordResolver per_key_resolver;
+        Swp00H8PerKeyEffectRecordSelection selected{};
+        if(!per_key_resolver.resolve(
+                note_input,result.note_record,
+                *input.per_key_effect_record_memory,selected,error))
+            return false;
+        branch_context.secondary_effect_record_available=selected.resolved;
+        branch_context.secondary_effect_record_prefix=selected.prefix;
+    }
+
     Swp00H8EffectSendBranchResolver branch_resolver;
     if (!branch_resolver.resolve(branch_context, &result.note_record,
                                  result.branches, error))

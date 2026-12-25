@@ -3,6 +3,7 @@
 #include "qs300/swp00_h8_effect_send.hpp"
 #include "qs300/swp00_h8_note_record_resolver.hpp"
 #include "qs300/swp00_h8_part_note_page_resolver.hpp"
+#include "qs300/swp00_h8_per_key_effect_record_resolver.hpp"
 
 #include <array>
 #include <cstdint>
@@ -28,6 +29,10 @@ struct Swp00H8NoteEffectPipelineInput {
     // First eight bytes at H8's secondary 0x6115B6 address.
     bool secondary_effect_record_available{};
     std::array<std::uint8_t,8> secondary_effect_record_prefix{};
+    // Optional capture of the H8 object memory addressed by PartState+0xC2.
+    // If the active 0x6115B6 route selects a per-key entry, the pipeline
+    // resolves its address and reads the first eight bytes automatically.
+    const Swp00H8PerKeyEffectRecordMemorySnapshot* per_key_effect_record_memory{};
 };
 
 struct Swp00H8NoteEffectPipelineResult {
@@ -41,8 +46,10 @@ struct Swp00H8NoteEffectPipelineResult {
 
 // Joins the independently audited H8 MIDI/PartState/page/record/effect stages.
 // The pipeline consumes a runtime PartState snapshot; it never fabricates one
-// from a factory Voice. For a secondary 0x6115B6 record the caller supplies
-// its first eight bytes; only offsets +5/+6/+7 are interpreted.
+// from a factory Voice. Per-key secondary 0x6115B6 records are selected
+// through the PartState+0xC2 pointer when a caller supplies a matching
+// captured 79x16-byte H8 memory snapshot. Legacy explicit prefixes remain
+// accepted for callers that already decoded the active RAM object.
 class Swp00H8NoteEffectPipeline final {
 public:
     bool resolve(const Swp00PartStateSlotMap& slot_map,

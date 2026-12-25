@@ -23,10 +23,36 @@ calculation uses scale 80 and changes the Reverb lookup index. It also checks
 that the neighbouring PartState slot is untouched.
 
 This is a cohesive core-side runtime API. It is not yet connected to the JUCE
-audio callback or the original QS300 MIDI queue, and it does not model the
-unresolved secondary per-key 0x6115B6 RAM payloads. Hardware effect parity
-still requires those inputs and a real-device audio comparison.
+audio callback or the original QS300 MIDI queue. The address selection for
+the secondary per-key 0x6115B6 payload is now reconstructed: H8 reads the
+32-bit table pointer at PartState+0xC2, checks alternate key 13..91, and
+selects `base + (normalized_key - 13)*0x10`. The pipeline can now consume a
+caller-supplied captured 79x16-byte memory block and read send bytes +5/+6/+7
+from the selected record. The block itself is not invented or synthesized:
+the live runtime caller must still supply the captured H8 object memory for
+the relevant PartState pointer. Hardware effect parity still requires that
+memory provenance, live JUCE MIDI/audio integration, and real-device
+comparison.
 
+
+## Secondary per-key effect-record addressing
+
+The H8 selection path at `0x06536..0x06560` uses two different key bytes:
+`0x611562` gates the inclusive 13..91 branch, while `0x611564` forms the
+record offset. It loads the 32-bit table pointer at PartState+`0xC2` and
+adds `(normalized_key - 13) * 0x10`. The per-key records are 16 bytes; the
+effect-send path reads their bytes +5, +6, and +7 for Reverb, Chorus, and
+Variation sends.
+
+`Swp00H8PerKeyEffectRecordMemorySnapshot` represents the captured 79-entry
+memory region. `Swp00H8PerKeyEffectRecordResolver` validates that its base
+address matches PartState+`0xC2`, that the selected address matches the
+note resolver's pointer, and that the full block remains inside the 24-bit
+H8 address space. The note-effect pipeline uses this snapshot automatically
+when supplied. If the block is absent or its base/address does not match,
+the pipeline rejects the active secondary-record path instead of fabricating
+bytes. This is distinct from the startup-cleared sidecar array at
+`0x60FDCA` (stride `0x9A`).
 
 ## Power-on PartState reconstruction
 
