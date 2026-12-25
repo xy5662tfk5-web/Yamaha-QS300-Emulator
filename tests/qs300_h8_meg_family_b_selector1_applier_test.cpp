@@ -53,11 +53,12 @@ int main() {
 
     Swp00MegFirmwareImage image{};
     image.ready=true;
-    image.family_b_selector=1U;
-    image.auxiliary.family_b[0]=6U; // 600285 -> scalar LUT[6] = 48
-    image.auxiliary.family_b[1]=0x0036U; // 600287 -> SHLL.B -> 108
-    image.auxiliary.family_b[2]=0x004DU; // 600288 -> centered output 76
-    image.auxiliary.family_b[3]=0x006AU; // 60028A -> phase LUT[106] = 171
+    image.family_b_selector=3U; // ROM: type 0x41, index 8 -> selector 3
+    image.family_b_mode=1U; // independent H8 RAM 0x60004E power-on mode
+    image.auxiliary.family_b[0]=4U; // 600285 -> scalar LUT[4] = 32
+    image.auxiliary.family_b[1]=0x002CU; // 600287 -> SHLL.B -> 88
+    image.auxiliary.family_b[2]=0x0040U; // 600288 -> centered output 0
+    image.auxiliary.family_b[3]=0x006EU; // 60028A -> phase LUT[110] = 233
     image.auxiliary.family_b[14]=0U; // 6002A0 selects constant 0x0200 / offset base 0
 
     std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
@@ -71,20 +72,20 @@ int main() {
     REQUIRE(result.handled && !result.complete);
     REQUIRE(result.constant_words_written==9U);
     REQUIRE(result.offset_words_written==9U);
-    REQUIRE(result.phase_lut_index==106U);
+    REQUIRE(result.phase_lut_index==110U);
     const auto expectedPhase=static_cast<std::uint16_t>(
-        Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(171U));
+        Swp00H8MegParameterTransforms::multiply_0x468f_shift_12(233U));
     REQUIRE(result.phase_increment==expectedPhase);
 
     std::uint16_t word=0U;
     REQUIRE(image.registers.read_constant_word(96U,word) && word==504U);
     REQUIRE(image.registers.read_constant_word(105U,word) && word==504U);
-    REQUIRE(image.registers.read_constant_word(9U,word) && word==48U);
-    REQUIRE(image.registers.read_constant_word(26U,word) && word==108U);
-    REQUIRE(image.registers.read_constant_word(40U,word) && word==108U);
-    REQUIRE(image.registers.read_constant_word(55U,word) && word==108U);
-    REQUIRE(image.registers.read_constant_word(79U,word) && word==76U);
-    REQUIRE(image.registers.read_constant_word(66U,word) && word==76U);
+    REQUIRE(image.registers.read_constant_word(9U,word) && word==32U);
+    REQUIRE(image.registers.read_constant_word(26U,word) && word==88U);
+    REQUIRE(image.registers.read_constant_word(40U,word) && word==88U);
+    REQUIRE(image.registers.read_constant_word(55U,word) && word==88U);
+    REQUIRE(image.registers.read_constant_word(79U,word) && word==0U);
+    REQUIRE(image.registers.read_constant_word(66U,word) && word==0U);
     REQUIRE(image.registers.read_constant_word(80U,word) && word==0x0200U);
 
     const std::uint16_t secondBase=0U;
@@ -99,7 +100,7 @@ int main() {
             word==static_cast<std::uint16_t>(secondBase+expectedPhase+0x42U));
 
     auto noOp=image;
-    noOp.family_b_selector=2U;
+    noOp.family_b_mode=0U;
     REQUIRE(applier.apply(noOp,noOp.registers,result,error));
     REQUIRE(!result.handled && result.constant_words_written==0U);
     return EXIT_SUCCESS;
