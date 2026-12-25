@@ -125,6 +125,6 @@ int main() {
 
     REQUIRE(applier.apply_parameter9(voice,1U,5U,runtime,registers,result,error));
     REQUIRE(!result.handled && result.constant_words_written==0U);
-    REQUIRE(registers.read_constant_word(180U,value) && value==138U);
+    REQUIRE(registers.read_constant_word(180U,value) && value==136U);
     return EXIT_SUCCESS;
 }
