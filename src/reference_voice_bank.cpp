@@ -1,4 +1,5 @@
 #include "qs300/reference_voice_bank.hpp"
+#include "qs300/swp00_h8_effect_runtime.hpp"
 #include "qs300/swp00_h8_meg_factory_voice_applier.hpp"
 #include "qs300/swp00_h8_meg_family_b_selector1_applier.hpp"
 #include "qs300/swp00_h8_pitch.hpp"
@@ -847,6 +848,51 @@ bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh_for_midi_part(
     // H8 writes +0x102/+0x11E even when the selected setter is blocked by
     // 0x600344. Retain those writes in the authoritative 32-slot snapshot.
     part_state_snapshot.records[selection.slot_index]=selector_input.part_state;
+    return true;
+}
+
+bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh_for_midi_part(
+    Swp00H8EffectRuntime& h8_runtime,
+    std::uint8_t midi_status,
+    std::uint8_t routing_tag,
+    const Swp00H8PartMegSelectorInputs& runtime_context,
+    const Swp00H8PartMegSelectorResolver& selector_resolver,
+    const Swp00H8PartMegEffectRefresh& refresh,
+    Swp00PartStateSlotSelection& selection,
+    Swp00H8PartMegSelectorResult& selector_result,
+    Swp00H8PartMegEffectShadow& shadow,
+    Swp00H8PartMegEffectRegisterWriteResult& write_result,
+    bool& refresh_applied,
+    std::string& error) noexcept {
+    selection={};
+    selector_result={};
+    shadow={};
+    write_result={};
+    refresh_applied=false;
+    error.clear();
+
+    if(!h8_runtime.has_part_state_snapshot()) {
+        error="QS300 H8 effect runtime needs firmware and an imported PartState snapshot";
+        return false;
+    }
+
+    Swp00H8PartStateSnapshot snapshot{};
+    if(!h8_runtime.copy_part_state_snapshot(snapshot,error))
+        return false;
+
+    if(!apply_h8_part_meg_refresh_for_midi_part(
+            h8_runtime.part_state_slot_map(),snapshot,midi_status,routing_tag,
+            runtime_context,selector_resolver,refresh,selection,selector_result,
+            shadow,write_result,refresh_applied,error))
+        return false;
+
+    // Keep the H8 runtime authoritative after the renderer has consumed the
+    // selected record. load_part_state_snapshot preserves all 0x120 bytes,
+    // including the two selector side effects beyond the effect-state block.
+    if(!h8_runtime.load_part_state_snapshot(snapshot,error)) {
+        error="QS300 H8 effect runtime rejected its refreshed PartState snapshot: "+error;
+        return false;
+    }
     return true;
 }
 
