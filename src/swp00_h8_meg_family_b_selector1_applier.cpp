@@ -455,19 +455,25 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
             static_cast<double>(i1)-static_cast<double>(t1)*128.0);
         const float residual_sum=h8_add_f32(residual0,residual1);
 
-        // 0x1E4E8..0x1E61E applies a carry correction only when the
-        // residual sum falls outside [-0.5, +0.5). It adjusts the member
-        // with the larger-magnitude signed residual by one coefficient.
+        // 0x1E4E8..0x1E61E compares absolute residual magnitudes:
+        // 2A0EC is true only when |r0|>|r1|; 2A080/2A0A0 use
+        // >= and > variants for the signed carry branches.
+        const bool residual0_has_larger_magnitude=
+            std::abs(residual0)>std::abs(residual1);
         if(residual_sum < -0.5F) {
-            if(residual0<residual1)
-                q0=h8_round_f32(static_cast<double>(q0)+1.0);
-            else
+            // Carry +1 into coefficient 1 when residual 0 dominates;
+            // otherwise carry into coefficient 0.
+            if(residual0_has_larger_magnitude)
                 q1=h8_round_f32(static_cast<double>(q1)+1.0);
-        } else if(residual_sum>=0.5F) {
-            if(residual0<residual1)
-                q1=h8_round_f32(static_cast<double>(q1)-1.0);
             else
+                q0=h8_round_f32(static_cast<double>(q0)+1.0);
+        } else if(residual_sum>=0.5F) {
+            // The positive branch uses the same strict-magnitude compare,
+            // but subtracts one from the dominant coefficient.
+            if(residual0_has_larger_magnitude)
                 q0=h8_round_f32(static_cast<double>(q0)-1.0);
+            else
+                q1=h8_round_f32(static_cast<double>(q1)-1.0);
         }
 
         if(!h8_float_to_integer(q0,i0)||!h8_float_to_integer(q1,i1)) {
