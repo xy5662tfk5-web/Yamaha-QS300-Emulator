@@ -797,6 +797,59 @@ bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh(
     return true;
 }
 
+bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh_for_midi_part(
+    const Swp00PartStateSlotMap& slot_map,
+    Swp00H8PartStateSnapshot& part_state_snapshot,
+    std::uint8_t midi_status,
+    std::uint8_t routing_tag,
+    const Swp00H8PartMegSelectorInputs& runtime_context,
+    const Swp00H8PartMegSelectorResolver& selector_resolver,
+    const Swp00H8PartMegEffectRefresh& refresh,
+    Swp00PartStateSlotSelection& selection,
+    Swp00H8PartMegSelectorResult& selector_result,
+    Swp00H8PartMegEffectShadow& shadow,
+    Swp00H8PartMegEffectRegisterWriteResult& write_result,
+    bool& refresh_applied,
+    std::string& error) noexcept {
+    selection={};
+    selector_result={};
+    shadow={};
+    write_result={};
+    refresh_applied=false;
+    error.clear();
+
+    if(!part_state_snapshot.ready) {
+        error="QS300 active H8 PartState snapshot is not loaded";
+        return false;
+    }
+    if(!slot_map.ready()) {
+        error="QS300 H8 PartState slot map is not loaded";
+        return false;
+    }
+    if(!slot_map.resolve(midi_status,routing_tag,selection)) {
+        error="QS300 MIDI/routing tag did not resolve an active PartState slot";
+        return false;
+    }
+    if(static_cast<std::size_t>(selection.slot_index)>=part_state_snapshot.records.size() ||
+       selection.state_address!=Swp00PartStateSlotMap::state_address(selection.slot_index)) {
+        selection={};
+        error="QS300 H8 PartState slot selection is outside the supplied snapshot";
+        return false;
+    }
+
+    auto selector_input=runtime_context;
+    selector_input.part_state=part_state_snapshot.records[selection.slot_index];
+    if(!apply_h8_part_meg_refresh(
+            selector_resolver,selector_input,refresh,selector_result,shadow,
+            write_result,refresh_applied,error))
+        return false;
+
+    // H8 writes +0x102/+0x11E even when the selected setter is blocked by
+    // 0x600344. Retain those writes in the authoritative 32-slot snapshot.
+    part_state_snapshot.records[selection.slot_index]=selector_input.part_state;
+    return true;
+}
+
 bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh_all(
     const Swp00H8PartMegSelectorResolver& selector_resolver,
     std::array<Swp00H8PartMegSelectorInputs,kH8PartMegContextCount>& contexts,
