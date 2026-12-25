@@ -119,7 +119,8 @@ int main() {
     if (!loader.load_normalized_subcpu(rom, 0x13U, 0U, image, error) ||
         !image.ready || image.family_a_selector != 12U ||
         image.family_a_record != 3U || image.family_b_record != 1U ||
-        image.family_c_record != 1U || image.registers.meg_control() != 0U)
+        image.family_c_record != 1U || image.family_b_mode != 1U ||
+        image.registers.meg_control() != 0U)
         FAIL_TEST();
 
     std::uint16_t word = 0U;
