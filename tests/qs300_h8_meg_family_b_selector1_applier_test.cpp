@@ -112,7 +112,7 @@ int main() {
     REQUIRE(image.registers.read_constant_word(79U,word) && word==0U);
     REQUIRE(image.registers.read_constant_word(66U,word) && word==0U);
     REQUIRE(image.registers.read_constant_word(80U,word) && word==0x0200U);
-    // H8 sub-ID 5: (1+A*B)/(1+A), (1-A*B)/(1+A), (1-A)/(1+A),
+    // H8 sub-ID 5: (1+A*B)/(1+A), (A*B-1)/(1+A), (1-A)/(1+A),
     // scaled through 1E24A and committed by 1FE62 to ROM map 72F31.
     REQUIRE(image.registers.read_constant_word(64U,word) && word==127U);
     REQUIRE(image.registers.read_constant_word(63U,word) && word==905U);
