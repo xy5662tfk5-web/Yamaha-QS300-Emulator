@@ -345,58 +345,66 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
 
     bool complete=true;
 
-    // Sub-ID 5: H8 0x1BEBC mode 2. The verified branch requires
-    // R1H >= 0x40 and calculates three normalized ratios from binary32
-    // ROM curve values. The H8 2A25E multiply is rounded to binary32;
-    // the following 1.0 +/- and division operations use binary64, then
-    // 29E02 rounds each result back to binary32.
+    // Sub-ID 5: H8 0x1BEBC mode 2. The alternate low-R1H path
+    // reads 0x6EAFA + 4*(0x4C-R1H), equivalent to curve-B[128-R1H].
+    // H8 swaps the product/A stack slots in that path, which also swaps
+    // the denominator used by all three binary64 ratios.
     const auto curve_index=static_cast<std::uint8_t>(
         image.auxiliary.family_b[5]&0x00FFU);
     const auto curve_mode_index=static_cast<std::uint8_t>(
         image.auxiliary.family_b[6]&0x00FFU);
-    if(curve_mode_index>=0x40U) {
-        const float curve_a=m_curve_a[curve_index];
-        const float curve_b=m_curve_b[curve_mode_index];
-        if(!std::isfinite(curve_a)||!std::isfinite(curve_b)) {
-            error="QS300 Family-B sub-ID 5 curve table contains a non-finite value";
-            return false;
-        }
-        volatile float product_rounded=curve_a*curve_b;
-        const double product=static_cast<double>(product_rounded);
-        const double denominator=1.0+static_cast<double>(curve_a);
-        const std::array<double,3U> numerators{{
+    const bool subid5_high_curve=curve_mode_index>=0x40U;
+    const auto subid5_curve_b_index=subid5_high_curve
+        ? curve_mode_index
+        : static_cast<std::uint8_t>(128U-curve_mode_index);
+    const float curve_a=m_curve_a[curve_index];
+    const float curve_b=m_curve_b[subid5_curve_b_index];
+    if(!std::isfinite(curve_a)||!std::isfinite(curve_b)) {
+        error="QS300 Family-B sub-ID 5 curve table contains a non-finite value";
+        return false;
+    }
+    volatile float product_rounded=curve_a*curve_b;
+    const double product=static_cast<double>(product_rounded);
+    const double denominator=subid5_high_curve
+        ? 1.0+static_cast<double>(curve_a)
+        : 1.0+product;
+    const std::array<double,3U> numerators=subid5_high_curve
+        ? std::array<double,3U>{{
             1.0+product,
             product-1.0,
             1.0-static_cast<double>(curve_a)
+        }}
+        : std::array<double,3U>{{
+            1.0+static_cast<double>(curve_a),
+            static_cast<double>(curve_a)-1.0,
+            1.0-product
         }};
-        std::array<std::uint16_t,3U> values{};
-        for(std::size_t i=0;i<values.size();++i) {
-            const float ratio=static_cast<float>(numerators[i]/denominator);
-            // H8 1E24A multiplies by 128, applies a sign-dependent half
-            // adjustment, converts to integer, then masks to ten bits.
-            const double half_adjust=(ratio==0.0F)?0.5:-0.5;
-            const float scaled=static_cast<float>(
-                static_cast<double>(ratio)*128.0+half_adjust);
-            const auto integer=static_cast<std::int32_t>(scaled);
-            values[i]=static_cast<std::uint16_t>(
-                static_cast<std::uint32_t>(integer)&0x03FFU);
-        }
-        for(std::size_t i=0;i<constant_shadow.size();++i) {
-            if(!registers.read_constant_word(i,constant_shadow[i])) {
-                error="QS300 selector-1 sub-ID 5 could not refresh constant shadow";
-                return false;
-            }
-        }
-        for(std::size_t i=0;i<values.size();++i)
-            constant_shadow[m_subid5_destinations[i]]=values[i];
-        if(!m_writer.write_constant_batch(m_subid5_destinations.data(),
-            m_subid5_destinations.size(),constant_shadow,0U,registers,write,error))
+    std::array<std::uint16_t,3U> subid5_values{};
+    for(std::size_t i=0;i<subid5_values.size();++i) {
+        const float ratio=static_cast<float>(numerators[i]/denominator);
+        // H8 1E24A uses its nonzero path: scale by 128, subtract 0.5,
+        // truncate toward zero, and retain the low ten bits.
+        const float scaled=static_cast<float>(
+            static_cast<double>(ratio)*128.0-0.5);
+        std::int32_t integer=0;
+        if(!h8_float_to_integer(scaled,integer)) {
+            error="QS300 Family-B sub-ID 5 quantizer overflowed its H8 integer range";
             return false;
-        result.constant_words_written+=write.words_written;
-    } else {
-        // The low-R1H alternate curve table at 0x6EAFA is not implemented yet.
-        complete=false;
+        }
+        subid5_values[i]=h8_signed_ten_bit(integer);
     }
+    for(std::size_t i=0;i<constant_shadow.size();++i) {
+        if(!registers.read_constant_word(i,constant_shadow[i])) {
+            error="QS300 selector-1 sub-ID 5 could not refresh constant shadow";
+            return false;
+        }
+    }
+    for(std::size_t i=0;i<subid5_values.size();++i)
+        constant_shadow[m_subid5_destinations[i]]=subid5_values[i];
+    if(!m_writer.write_constant_batch(m_subid5_destinations.data(),
+        m_subid5_destinations.size(),constant_shadow,0U,registers,write,error))
+        return false;
+    result.constant_words_written+=write.words_written;
 
     // Sub-ID 7: H8 0x1BEBC mode 3, R0L=1. The caller at 0x1A25A
     // supplies auxiliary words 7/8 as R1L/R1H and maps the first three
