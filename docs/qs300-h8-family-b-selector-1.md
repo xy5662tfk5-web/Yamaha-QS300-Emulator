@@ -93,11 +93,13 @@ v1 = (A*B - 1) / (1 + A)
 v2 = (1 - A)   / (1 + A)
 ```
 
-The H8 finalizer `0x1E24A` scales each ratio by 128, applies its
-sign-dependent half adjustment, and converts it to a ten-bit value.
+The H8 finalizer `0x1E24A` scales each ratio by 128, uses the
+zero-check at `0x2A12A` to choose the half-step branch, and converts it
+to a ten-bit value. For these nonzero factory values the executed path
+subtracts `0.5`; negative results remain signed two's-complement words.
 `0x1FE62` writes the three values to destinations at `0x72F31..0x72F33`.
 For the verified factory inputs, ROM values are A=0.0356340371 and B=1.0;
-the resulting signed 10-bit values are `128, 905 (-119), 119`, written to constant indexes
+the resulting signed 10-bit values are `127, 905 (-119), 118`, written to constant indexes
 `64, 63, 65`. This path is now implemented and tested in the applier.
 Sub-ID 7 (mode 3, five destinations) remains incomplete.
 
