@@ -143,11 +143,17 @@ int main() {
     // Exercise the sub-ID 7 alternate table at 0x6EAFA and the
     // residual carry path: R1H=32 selects B[128-32]=B[96]=0.75.
     auto lowCurve=image;
-    lowCurve.auxiliary.family_b[8]=32U;
+    lowCurve.auxiliary.family_b[6]=32U; // sub-ID 5 alternate curve branch
+    lowCurve.auxiliary.family_b[8]=32U; // sub-ID 7 alternate curve branch
     Swp00H8FamilyBSelector1ApplyResult lowResult{};
     REQUIRE(applier.apply(lowCurve,lowCurve.registers,lowResult,error));
     REQUIRE(lowResult.handled && lowResult.complete);
     REQUIRE(lowResult.constant_words_written==15U);
+    // Sub-ID 5 low branch: (1+A)/(1+A*B), (A-1)/(1+A*B),
+    // (1-A*B)/(1+A*B) -> signed 10-bit words 128, 904, 120.
+    REQUIRE(lowCurve.registers.read_constant_word(64U,word) && word==128U);
+    REQUIRE(lowCurve.registers.read_constant_word(63U,word) && word==904U);
+    REQUIRE(lowCurve.registers.read_constant_word(65U,word) && word==120U);
     REQUIRE(lowCurve.registers.read_constant_word(61U,word) && word==31U);
     REQUIRE(lowCurve.registers.read_constant_word(60U,word) && word==801U);
     REQUIRE(lowCurve.registers.read_constant_word(62U,word) && word==724U);
