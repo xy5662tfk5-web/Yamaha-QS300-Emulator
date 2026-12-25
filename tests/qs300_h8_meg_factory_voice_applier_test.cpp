@@ -61,6 +61,7 @@ std::vector<std::uint8_t> make_rom() {
     }
 
     // Mode 0 selector 5 maps to record 1. Its Voice Common parameter 9 is 1..127.
+    rom[T::kCommonParameterRangeSelectorTableAddress+4U]=1U;
     rom[T::kCommonParameterRangeSelectorTableAddress+5U]=1U;
     put_be16(rom,T::kCommonParameterRangeRecordTableAddress+
              T::kCommonParameterRangeRecordBytes+9U*4U,1U);
