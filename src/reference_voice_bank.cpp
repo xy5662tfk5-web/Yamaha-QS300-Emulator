@@ -574,7 +574,9 @@ bool ReferenceVoiceRenderer::load_factory_bank(
                                             image, error))
             return false;
         profiles[i] = image.registers;
-        if (!family_b_selector1_applier.apply(image,profiles[i],error))
+        Swp00H8FamilyBSelector1ApplyResult family_b_selector1_result{};
+        if (!family_b_selector1_applier.apply(
+                image,profiles[i],family_b_selector1_result,error))
             return false;
         Swp00H8MegFactoryVoiceApplyResult voice_common_result{};
         if (!voice_common_applier.apply_parameter9(
