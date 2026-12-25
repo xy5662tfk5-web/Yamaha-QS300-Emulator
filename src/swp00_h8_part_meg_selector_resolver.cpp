@@ -143,6 +143,8 @@ bool Swp00H8PartMegSelectorResolver::resolve(
             const auto secondary=input.part_state[kSelectorPartValue];
             if(secondary!=0U)
                 post_selector=h8_selector_scale_word(secondary,post_selector);
+            else
+                post_selector=0U; // H8 0x115A6 branches to SUB.W R0,R0.
         }
     }
 

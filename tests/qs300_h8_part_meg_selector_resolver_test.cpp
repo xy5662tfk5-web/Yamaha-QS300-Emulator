@@ -152,5 +152,27 @@ int main() {
     REQUIRE(resolver.resolve(input,result,error));
     REQUIRE(result.chorus_state_600373==0xA5U);
 
+    // The H8 0x115A6 zero test clears R0 when PartState+0x7A is zero,
+    // even if the first selector product had produced a nonzero result.
+    input={};
+    input.part_state[0x07U]=1U;
+    input.part_state[0x0BU]=0x35U;
+    input.part_state[0x7AU]=0U;
+    input.part_state[0x10DU]=0x11U;
+    input.global_mode_selector_611C43=0x11U;
+    input.global_send_mode_611C42=0U;
+    input.global_selector_60FDBA=0x7FU;
+    REQUIRE(resolver.resolve(input,result,error));
+    REQUIRE(result.part_state_offset_11E_written &&
+            result.part_state_offset_11E_value==0U);
+
+    // If R5H (PartState+0x0B) is zero, the first multiply is skipped and
+    // the secondary +0x7A selector scales the global value directly.
+    input.part_state[0x0BU]=0U;
+    input.part_state[0x7AU]=1U;
+    REQUIRE(resolver.resolve(input,result,error));
+    REQUIRE(result.selector_60034B_candidate==0U);
+    REQUIRE(result.part_state_offset_11E_value==0x01U);
+
     return EXIT_SUCCESS;
 }
