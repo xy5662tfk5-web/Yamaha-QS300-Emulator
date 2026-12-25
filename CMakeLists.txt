@@ -24,6 +24,7 @@ add_library(qs300_core STATIC
     src/swp00_h8_part_effect_state.cpp
     src/swp00_h8_part_effect_command_dispatcher.cpp
     src/swp00_h8_part_effect_state_bank.cpp
+    src/swp00_h8_part_state_power_on_initializer.cpp
     src/swp00_h8_effect_runtime.cpp
     src/swp00_h8_voice_common_meg.cpp
     src/swp00_h8_meg_parameter_transforms.cpp
@@ -139,6 +140,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_h8_part_effect_state_bank_test tests/qs300_h8_part_effect_state_bank_test.cpp)
     target_link_libraries(qs300_h8_part_effect_state_bank_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_part_effect_state_bank_test COMMAND qs300_h8_part_effect_state_bank_test)
+
+    add_executable(qs300_h8_part_state_power_on_initializer_test tests/qs300_h8_part_state_power_on_initializer_test.cpp)
+    target_link_libraries(qs300_h8_part_state_power_on_initializer_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_part_state_power_on_initializer_test COMMAND qs300_h8_part_state_power_on_initializer_test)
 
     add_executable(qs300_h8_voice_common_meg_test tests/qs300_h8_voice_common_meg_test.cpp)
     target_link_libraries(qs300_h8_voice_common_meg_test PRIVATE qs300_core)

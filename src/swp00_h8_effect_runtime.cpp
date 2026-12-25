@@ -27,12 +27,14 @@ bool Swp00H8EffectRuntime::load_normalized_subcpu(
     Swp00NoteRecordMap note_map;
     Swp00H8EffectSendCalculator send_calculator;
     Swp00H8PartEffectStateBank state_bank;
+    Swp00H8PartStatePowerOnInitializer power_on_initializer;
 
     if(!slot_map.load_normalized_subcpu(rom,error) ||
        !page_tables.load_normalized_subcpu(rom,error) ||
        !note_map.load_normalized_subcpu(rom,error) ||
        !send_calculator.load_normalized_subcpu(rom,error) ||
-       !state_bank.load_normalized_subcpu(rom,error)) {
+       !state_bank.load_normalized_subcpu(rom,error) ||
+       !power_on_initializer.load_normalized_subcpu(rom,error)) {
         clear();
         return false;
     }
@@ -42,6 +44,7 @@ bool Swp00H8EffectRuntime::load_normalized_subcpu(
     m_note_map=std::move(note_map);
     m_send_calculator=std::move(send_calculator);
     m_state_bank=std::move(state_bank);
+    m_power_on_initializer=std::move(power_on_initializer);
     m_snapshot_loaded=false;
     m_ready=true;
     return true;
@@ -55,6 +58,20 @@ void Swp00H8EffectRuntime::clear() noexcept {
     m_note_map.clear();
     m_send_calculator.clear();
     m_state_bank.clear();
+    m_power_on_initializer.clear();
+}
+
+bool Swp00H8EffectRuntime::initialize_power_on_part_state(
+    const Swp00H8PartStateSnapshot& baseline,
+    Swp00H8PartStatePowerOnImage& image,
+    std::string& error) const noexcept {
+    image={};
+    error.clear();
+    if(!m_ready) {
+        error="QS300 H8 effect runtime is not loaded from firmware";
+        return false;
+    }
+    return m_power_on_initializer.initialize(baseline,image,error);
 }
 
 bool Swp00H8EffectRuntime::load_part_state_snapshot(

@@ -26,3 +26,29 @@ This is a cohesive core-side runtime API. It is not yet connected to the JUCE
 audio callback or the original QS300 MIDI queue, and it does not model the
 unresolved secondary per-key 0x6115B6 RAM payloads. Hardware effect parity
 still requires those inputs and a real-device audio comparison.
+
+
+## Power-on PartState reconstruction
+
+The SubCPU startup sequence at `0x246` calls `0x9B8A` followed by
+`0xBDC4`. The new `Swp00H8PartStatePowerOnInitializer` validates those
+ROM routines and replays their confirmed writes over a caller-supplied
+32-slot baseline snapshot.
+
+* `0x9B8A` clears the secondary 32-entry H8 structure at
+  `0x60FDCA` (stride `0x9A`), clears PartState words at offsets
+  `0xFC`, `0xFE`, `0x100`, `0x104` and byte `0x106`, and sets
+  the associated global counters/markers.
+* `0xBDC4` walks all 32 PartState records at `0x60C5AE` with stride
+  `0x120`. It sets the confirmed fields `+0xCE..+0xE5`, including
+  `+0xD3=0x3C` and `+0xDF/+0xE0/+0xE4/+0xE5=0xFF`. It also prepares
+  the secondary record sentinels and the `0x611578`/`0x611F7B` mirrors.
+
+The initializer deliberately **preserves baseline bytes not written by
+these routines**. This includes the four note-effect scales at
+`+0x11..+0x14`, object mode at `+0xE3`, and routing/mode tag at
+`+0x10D`. Those values must come from the H8 RAM baseline and later
+MIDI/Program Change processing; they are not inferred from Factory Voice
+common bytes. `Swp00H8EffectRuntime::initialize_power_on_part_state()`
+exposes this preparation step, but live JUCE MIDI/audio callback integration
+still requires an event-driven PartState updater.

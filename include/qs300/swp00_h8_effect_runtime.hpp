@@ -3,6 +3,7 @@
 #include "qs300/swp00_h8_effect_send.hpp"
 #include "qs300/swp00_h8_note_effect_pipeline.hpp"
 #include "qs300/swp00_h8_part_effect_state_bank.hpp"
+#include "qs300/swp00_h8_part_state_power_on_initializer.hpp"
 #include "qs300/swp00_map_page_selector.hpp"
 #include "qs300/swp00_note_record_map.hpp"
 #include "qs300/swp00_part_state_slot_map.hpp"
@@ -29,6 +30,13 @@ public:
 
     bool load_part_state_snapshot(const Swp00H8PartStateSnapshot& snapshot,
                                   std::string& error);
+
+    // Replays the verified H8 power-on writes over a caller-supplied baseline
+    // 32-slot RAM image. Unknown PartState bytes are preserved, not guessed.
+    bool initialize_power_on_part_state(
+        const Swp00H8PartStateSnapshot& baseline,
+        Swp00H8PartStatePowerOnImage& image,
+        std::string& error) const noexcept;
 
     // Accepts an already decoded H8 parameter command and uses the verified
     // MIDI-status + routing-tag tables to choose which of the 32 PartStates
@@ -62,6 +70,7 @@ private:
     Swp00NoteRecordMap m_note_map{};
     Swp00H8EffectSendCalculator m_send_calculator{};
     Swp00H8PartEffectStateBank m_state_bank{};
+    Swp00H8PartStatePowerOnInitializer m_power_on_initializer{};
     Swp00H8NoteEffectPipeline m_pipeline{};
 };
 
