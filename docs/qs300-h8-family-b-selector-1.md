@@ -78,13 +78,36 @@ is 12. The loader now keeps both representations of offset data:
 `0x38C48`. The effect applier reads its phase bases from the raw shadow;
 writer `0x27908` then adds the bias once when committing the result.
 
+### Sub-ID 5 — mode-2 double-precision curve conversion
+
+The power-on mode-1 dispatcher enters sub-ID 5 at `0x1A1F2` with
+R0H=2, R1L from Family-B auxiliary word 5 and R1H from word 6. For the
+factory selector-12 record these are 28 and 64. The H8 helper
+`0x1BEBC` reads binary32 curve values from `0x6E9FC + 4*R1L` and
+`0x6EA2A + 4*R1H`, multiplies them with the binary32 helper
+`0x2A25E`, and forms three binary64 ratios:
+
+```
+v0 = (1 + A*B) / (1 + A)
+v1 = (1 - A*B) / (1 + A)
+v2 = (1 - A)   / (1 + A)
+```
+
+The H8 finalizer `0x1E24A` scales each ratio by 128, applies its
+sign-dependent half adjustment, and converts it to a ten-bit value.
+`0x1FE62` writes the three values to destinations at `0x72F31..0x72F33`.
+For the verified factory inputs, ROM values are A=0.0356340371 and B=1.0;
+the resulting values are `127, 118, 118`, written to constant indexes
+`64, 63, 65`. This path is now implemented and tested in the applier.
+Sub-ID 7 (mode 3, five destinations) remains incomplete.
+
 ## Explicitly incomplete paths
 
-The H8 initialization at `0x1A1A8..0x1A1D6` also invokes sub-IDs 5 and 7
-through `0x1BEBC` and `0x1FE62`. Those branches use additional
-double-precision conversion and coefficient tables; they are not yet
-ported. The helper `0x28710` called after sub-ID E updates a separate
-runtime status byte and is not modeled as a MEG register write.
+The H8 initialization at `0x1A1A8..0x1A1D6` also invokes sub-ID 7
+through `0x1BEBC` and `0x1FE62`. Its mode-3 branch writes five
+destinations and remains unported. The helper `0x28710` called after
+sub-ID E updates a separate runtime status byte and is not modeled as a
+MEG register write.
 
 For this reason the result reports `complete=false`. The integration
 reproduces the verified sub-IDs 0, 1, 2 and E, but does not claim a full
