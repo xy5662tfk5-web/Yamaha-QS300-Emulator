@@ -137,13 +137,17 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
         error="QS300 MEG firmware image is not ready for selector-1 expansion";
         return false;
     }
-    if(image.family_b_selector!=1U)
+    // This is keyed by the independent H8 global mode byte 0x60004E,
+    // not by image.family_b_selector. The verified power-on image has
+    // type 0x41/index 8 -> family_b_selector 3, while 0x60004E is 1.
+    if(image.family_b_mode!=kPowerOnFamilyBMode)
         return true;
 
-    // This is the power-on sequence at 0x1A134. Global mode 0x60004E is
-    // initialized to one at 0x15A8A. H8 0x1BDF2 computes (0x0200 * ROM[70304]) >> 6.
+    // H8 0x1A134 calls 0x1BDF2 with 0x0200. 0x1BDF2 indexes the scale
+    // table by global mode 0x60004E and computes (0x0200 * ROM[70304]) >> 6.
     const auto startup_value=static_cast<std::uint16_t>(
-        (static_cast<std::uint32_t>(0x0200U)*m_family_b_scale[kPowerOnFamilyBSelector])>>6U);
+        (static_cast<std::uint32_t>(0x0200U)*
+         m_family_b_scale[kPowerOnFamilyBMode])>>6U);
     std::array<std::uint16_t,Swp00MegRegisterFile::kConstantRegisterCount> constant_shadow{};
     for(std::size_t i=0;i<constant_shadow.size();++i) {
         if(!registers.read_constant_word(i,constant_shadow[i])) {
