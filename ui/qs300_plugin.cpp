@@ -615,6 +615,7 @@ public:
                     }
               }
             }
+            }
 
             markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
