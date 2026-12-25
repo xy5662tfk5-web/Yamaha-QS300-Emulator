@@ -1,5 +1,6 @@
 #include "qs300/reference_voice_bank.hpp"
 #include "qs300/swp00_h8_meg_factory_voice_applier.hpp"
+#include "qs300/swp00_h8_meg_family_c_selector1_applier.hpp"
 #include "qs300/swp00_h8_pitch.hpp"
 
 #include "qs300/bundle.hpp"
@@ -553,6 +554,9 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     Swp00H8MegFactoryVoiceApplier voice_common_applier;
     if (!voice_common_applier.load_normalized_subcpu(normalized_sub_cpu,error))
         return false;
+    Swp00H8MegFamilyCSelector1Applier family_c_selector1_applier;
+    if (!family_c_selector1_applier.load_normalized_subcpu(normalized_sub_cpu,error))
+        return false;
     // Cold-start RAM defaults are zero. The applier also exposes the runtime
     // H8 state explicitly so a future panel/MIDI state bridge can replace them.
     const auto factory_power_on_state = voice_common_applier.power_on_runtime_state();
@@ -570,6 +574,8 @@ bool ReferenceVoiceRenderer::load_factory_bank(
                                             image, error))
             return false;
         profiles[i] = image.registers;
+        if (!family_c_selector1_applier.apply(image,profiles[i],error))
+            return false;
         Swp00H8MegFactoryVoiceApplyResult voice_common_result{};
         if (!voice_common_applier.apply_parameter9(
                 *voice,image.family_c_mode,image.family_c_selector,
