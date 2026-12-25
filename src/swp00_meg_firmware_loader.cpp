@@ -126,6 +126,7 @@ bool load_offsets(const std::vector<std::uint8_t>& rom,
                   const std::array<std::uint8_t, 128>& indices,
                   const std::array<std::uint8_t, 64>& bias_codes,
                   std::array<std::uint16_t, 64>& offsets,
+                  std::array<std::uint16_t, 64>& raw_shadow,
                   std::array<bool, 64>& written,
                   std::string& error, const char* label) {
     if (!range_ok(rom.size(), address, count * 2U)) {
@@ -150,7 +151,11 @@ bool load_offsets(const std::vector<std::uint8_t>& rom,
             error = "QS300 MEG offset-bias table contains an unsupported code";
             return false;
         }
-        // H8 routine 0x27908 uses ADD.W, so this deliberately wraps at 16 bits.
+        // RAM 0x6001E4 retains the un-biased source word. The hardware
+        // register image contains the value after H8 writer 0x27908 adds
+        // the per-index bias. Keep both representations to prevent later
+        // H8 effect expansion from using a biased hardware value as a base.
+        raw_shadow[index] = raw;
         offsets[index] = static_cast<std::uint16_t>(raw + bias);
         written[index] = true;
     }
@@ -297,6 +302,7 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
 
     std::array<std::uint16_t, 192> constants{};
     std::array<std::uint16_t, 64> offsets{};
+    std::array<std::uint16_t, 64> raw_offset_shadow{};
     std::array<bool, 64> written_offsets{};
 
     // H8 profile initialization starts with the 23-word fallback constant set.
@@ -305,17 +311,17 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
         !load_constants(rom, a_base, kAConstantCount, a_constants_idx,
                         constants, error, "Family-A") ||
         !load_offsets(rom, a_base + kAConstantCount * 2U, kAOffsetCount,
-                      a_offsets_idx, bias_codes, offsets, written_offsets,
+                      a_offsets_idx, bias_codes, offsets, raw_offset_shadow, written_offsets,
                       error, "Family-A") ||
         !load_constants(rom, b_base, kBConstantCount, b_constants_idx,
                         constants, error, "Family-B") ||
         !load_offsets(rom, b_base + kBConstantCount * 2U, kBOffsetCount,
-                      b_offsets_idx, bias_codes, offsets, written_offsets,
+                      b_offsets_idx, bias_codes, offsets, raw_offset_shadow, written_offsets,
                       error, "Family-B") ||
         !load_constants(rom, c_base, kCConstantCount, c_constants_idx,
                         constants, error, "Family-C") ||
         !load_offsets(rom, c_base + kCConstantCount * 2U, kCOffsetCount,
-                      c_offsets_idx, bias_codes, offsets, written_offsets,
+                      c_offsets_idx, bias_codes, offsets, raw_offset_shadow, written_offsets,
                       error, "Family-C"))
         return fail(image, error, error);
 
@@ -375,6 +381,7 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
         (static_cast<std::uint16_t>(selectors.meg_control_600042) << 1U) |
         (static_cast<std::uint16_t>(family_c_mode) << 6U));
     image.registers.load_words(offsets, constants, meg_control);
+    image.offset_shadow = raw_offset_shadow;
     image.send_attenuation = send_curve;
     image.family_a_selector = family_a_selector;
     image.family_b_selector = family_b_selector;
