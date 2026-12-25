@@ -71,7 +71,8 @@ public:
     bool ready() const noexcept { return m_ready; }
 
     // H8 0x17CC6: refreshes base words 0x600032/34, parameter coefficients
-    // 0x600006/08 and the Reverb/Chorus coefficient pairs.
+    // 0x600006/08 and the Reverb/Chorus coefficient pairs. This entry point
+    // has no internal 0x600344 busy check; caller-side setters own its gate.
     bool refresh_all(const Swp00H8PartMegEffectInputs& input,
                      Swp00H8PartMegEffectShadow& output,
                      std::string& error) const noexcept;

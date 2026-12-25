@@ -192,8 +192,30 @@ bool Swp00H8PartMegEffectRefresh::refresh_all(
     output.coefficient_600008=coefficient(output.base_600034);
     output.parameter_60034F=input.parameter_60034F;
 
-    if(!refresh_reverb(input,output,error)) { output={}; return false; }
-    if(!refresh_chorus(input,output,error)) { output={}; return false; }
+    // H8 0x17CC6 calculates both wet blocks directly; unlike the partial
+    // 0x17B28/0x17B96 entry points, it does not inspect 0x600344.
+    output.reverb_scale_60034D=input.reverb_scale_60034D;
+    const auto reverb_attenuation=add_word(
+        m_wet_curve[input.reverb_scale_60034D],8U);
+    output.reverb_60000A=coefficient(
+        add_word(output.base_600032,reverb_attenuation));
+    output.reverb_60000C=coefficient(
+        add_word(output.base_600034,reverb_attenuation));
+    output.reverb_mirror_600026=output.reverb_60000A;
+    output.reverb_mirror_600028=output.reverb_60000C;
+
+    output.chorus_scale_60034E=input.chorus_scale_60034E;
+    auto chorus_attenuation=static_cast<std::uint16_t>(
+        m_wet_curve[input.chorus_scale_60034E]);
+    if(input.chorus_state_600373==0U)
+        chorus_attenuation=add_word(chorus_attenuation,0x10U);
+    output.chorus_60000E=coefficient(
+        add_word(output.base_600032,chorus_attenuation));
+    output.chorus_600010=coefficient(
+        add_word(output.base_600034,chorus_attenuation));
+    output.chorus_mirror_60002A=output.chorus_60000E;
+    output.chorus_mirror_60002C=output.chorus_600010;
+
     output.updated=true;
     return true;
 }

@@ -55,11 +55,12 @@ whether the complementary busy gate allows 0x34C to be written, and whether
 the MEG refresh is triggered. The generic `0x17CC6` refresh itself has no
 internal `0x600344` guard; the setters own the gating. In particular,
 `0x17C72` enters the refresh when busy is zero, while `0x1887E` enters it
-when busy is one. By contrast, the partial Reverb/Chorus helpers at
-`0x17B28` and `0x17B96` each check busy and return early when nonzero.
-It does not model the later post-refresh logic after `0x1157A`;
-`0x60FDBA` is retained as a 16-bit incremented input for that downstream
-branch but its remaining effects are not inferred here.
+when busy is one. The full `0x17CC6` routine calculates both Reverb and Chorus
+blocks directly in either admitted case. By contrast, the partial Reverb/
+Chorus helpers at `0x17B28` and `0x17B96` each check busy and return early
+when nonzero. It does not model the later post-refresh logic after
+`0x1157A`; `0x60FDBA` is retained as a 16-bit incremented input for that
+downstream branch but its remaining effects are not inferred here.
 
 `0x60034F` remains a separate H8 parameter: the caller at `0x00F2A` reads
 runtime PartState+0x0E, substitutes `0x40` when zero, and passes it to setter

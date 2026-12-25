@@ -135,6 +135,12 @@ int main() {
     qs300::Swp00H8PartMegEffectShadow full_busy{};
     require(refresh.refresh_all(full_refresh_busy,full_busy,error));
     require(full_busy.updated);
+    require(full_busy.coefficient_600006==shadow.coefficient_600006);
+    require(full_busy.coefficient_600008==shadow.coefficient_600008);
+    require(full_busy.reverb_60000A==shadow.reverb_60000A);
+    require(full_busy.reverb_60000C==shadow.reverb_60000C);
+    require(full_busy.chorus_60000E==shadow.chorus_60000E);
+    require(full_busy.chorus_600010==shadow.chorus_600010);
     require(refresh.write_all_registers(full_busy,meg_registers,write_result,error));
     require(write_result.words_written==6U && !write_result.skipped_not_updated);
 
