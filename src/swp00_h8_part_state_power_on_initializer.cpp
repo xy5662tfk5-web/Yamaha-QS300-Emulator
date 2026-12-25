@@ -59,8 +59,7 @@ constexpr std::array<std::uint8_t,18U> kInitMirror611578{{
     0x6EU,0x6CU,0xFFU,0xEFU,0x78U,0x50U,
     0x6AU,0xACU,0x00U,0x61U,0x15U,0x78U
 }};
-constexpr std::array<std::uint8_t,18U> kInitMirror611F7B{{
-    0x6FU,0x65U,0xFFU,0xEEU,0x17U,0xF5U,
+constexpr std::array<std::uint8_t,12U> kInitMirror611F7B{{
     0x6EU,0x6CU,0xFFU,0xEFU,0x78U,0x50U,
     0x6AU,0xACU,0x00U,0x61U,0x1FU,0x7BU
 }};
@@ -104,7 +103,7 @@ bool Swp00H8PartStatePowerOnInitializer::load_normalized_subcpu(
         matches(rom,0xBDD4U,kInitPartStateBase) &&
         matches(rom,0xBE82U,kInitPartStateStride) &&
         matches(rom,0xBE98U,kInitPartStateLoop) &&
-        matches(rom,0xBEBEU,kInitSecondaryBase) &&
+        matches(rom,0xBEBCU,kInitSecondaryBase) &&
         matches(rom,0xBFD6U,kInitSecondaryStride) &&
         matches(rom,0xBFACU,kInitMirror611578) &&
         matches(rom,0xBFC4U,kInitMirror611F7B);
