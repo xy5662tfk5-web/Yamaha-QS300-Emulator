@@ -185,6 +185,10 @@ if(QS300_BUILD_TESTS)
     target_link_libraries(qs300_h8_part_meg_selector_resolver_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_part_meg_selector_resolver_test COMMAND qs300_h8_part_meg_selector_resolver_test)
 
+    add_executable(qs300_reference_voice_part_meg_bridge_test tests/qs300_reference_voice_part_meg_bridge_test.cpp)
+    target_link_libraries(qs300_reference_voice_part_meg_bridge_test PRIVATE qs300_core)
+    add_test(NAME qs300_reference_voice_part_meg_bridge_test COMMAND qs300_reference_voice_part_meg_bridge_test)
+
     add_executable(qs300_h8_global_meg_selector_resolver_test tests/qs300_h8_global_meg_selector_resolver_test.cpp)
     target_link_libraries(qs300_h8_global_meg_selector_resolver_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_global_meg_selector_resolver_test COMMAND qs300_h8_global_meg_selector_resolver_test)
