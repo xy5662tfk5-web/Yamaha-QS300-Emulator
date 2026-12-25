@@ -135,7 +135,10 @@ int main() {
 
     if (!image.registers.read_offset_word(0U, word) || word != 0x0200U ||
         !image.registers.read_offset_word(1U, word) || word != 0x6C35U ||
-        !image.registers.read_offset_word(28U, word) || word != 0x87F3U)
+        !image.registers.read_offset_word(28U, word) || word != 0x87F3U ||
+        image.offset_shadow[0U] != 0x0200U ||
+        image.offset_shadow[1U] != 0x0201U ||
+        image.offset_shadow[28U] != 0x0401U)
         FAIL_TEST();
 
     if (image.send_attenuation[0] != 0xFFU ||
