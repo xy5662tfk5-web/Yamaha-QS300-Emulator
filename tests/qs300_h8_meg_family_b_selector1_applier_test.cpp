@@ -47,6 +47,10 @@ int main() {
     rom[0x73087U]=14U; rom[0x73088U]=15U;
     rom[0x73089U]=25U; rom[0x7308AU]=26U;
     rom[0x7309BU]=80U;
+    // These destination indexes carry the Family-A offset bias in the real
+    // ROM map. The writer must apply it once, after using raw H8 shadow bases.
+    for(const auto index:std::array<std::uint8_t,9U>{{9U,10U,14U,15U,19U,20U,22U,25U,26U}})
+        rom[0x38C48U+index]=1U;
     Swp00H8MegFamilyBSelector1Applier applier;
     std::string error;
     REQUIRE(applier.load_normalized_subcpu(rom,error));
@@ -63,7 +67,9 @@ int main() {
 
     std::array<std::uint16_t,Swp00MegRegisterFile::kOffsetRegisterCount> offsets{};
     std::array<std::uint16_t,Swp00MegRegisterFile::kConstantRegisterCount> constants{};
-    offsets[27U]=1000U;
+    // Simulate loader output: physical offset register already has its
+    // bias, while the parallel H8 RAM shadow remains the raw ROM word.
+    offsets[27U]=static_cast<std::uint16_t>(1000U+0x6A34U);
     image.offset_shadow[27U]=1000U;
     constants.fill(0x0555U);
     image.registers.load_words(offsets,constants,0U);
@@ -89,16 +95,18 @@ int main() {
     REQUIRE(image.registers.read_constant_word(66U,word) && word==0U);
     REQUIRE(image.registers.read_constant_word(80U,word) && word==0x0200U);
 
+    constexpr std::uint16_t kH8Bias=0x6A34U;
     const std::uint16_t secondBase=0U;
-    REQUIRE(image.registers.read_offset_word(22U,word) && word==secondBase);
+    REQUIRE(image.registers.read_offset_word(22U,word) &&
+            word==static_cast<std::uint16_t>(secondBase+kH8Bias));
     REQUIRE(image.registers.read_offset_word(9U,word) &&
-            word==static_cast<std::uint16_t>(1000U+expectedPhase+1U));
+            word==static_cast<std::uint16_t>(1000U+expectedPhase+1U+kH8Bias));
     REQUIRE(image.registers.read_offset_word(10U,word) &&
-            word==static_cast<std::uint16_t>(1000U+expectedPhase+2U));
+            word==static_cast<std::uint16_t>(1000U+expectedPhase+2U+kH8Bias));
     REQUIRE(image.registers.read_offset_word(14U,word) &&
-            word==static_cast<std::uint16_t>(secondBase+expectedPhase+1U));
+            word==static_cast<std::uint16_t>(secondBase+expectedPhase+1U+kH8Bias));
     REQUIRE(image.registers.read_offset_word(26U,word) &&
-            word==static_cast<std::uint16_t>(secondBase+expectedPhase+0x42U));
+            word==static_cast<std::uint16_t>(secondBase+expectedPhase+0x42U+kH8Bias));
 
     auto noOp=image;
     noOp.family_b_mode=0U;
