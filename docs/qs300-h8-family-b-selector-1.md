@@ -11,10 +11,14 @@ checks the selector in RAM `0x60004E` and, for selector 1, calls
 `0x1A11E`. This is the Family-B path, not Family-C: its inputs are read
 from the 16-word Family-B auxiliary block at RAM `0x600284`.
 
-The power-on routine writes `0x60004E = 1` at `0x15A8A`. The loader's
-Family-B selector resolver returns `image.family_b_selector`, so the host
-applier is gated by that field. Family-C mode/selector are independent and
-must not be used to choose this handler.
+The power-on routine writes `0x60004E = 1` at `0x15A8A`. This is the
+**Family-B algorithm mode**, not the ROM-selected Family-B profile selector.
+The power-on descriptor at `0x702E0` is type `0x41`, index `8`; the
+selector map at `0x38BDF` resolves that descriptor to
+`image.family_b_selector = 3` (record ID 1). The two values must not be
+confused: the applier is gated by `image.family_b_mode == 1`, while
+`image.family_b_selector` chooses the auxiliary parameter and MEG record.
+Family-C mode/selector are independent.
 
 ## Inputs and ROM routes
 
@@ -48,14 +52,26 @@ The applier currently reproduces these power-on sub-IDs:
    offsets from `0x73087..0x7308A`, and auxiliary constant destination
    `0x7309B`. Offset writes use the ROM bias map at `0x38C48`.
 
-The power-on preamble is also applied: `0x60004E=1` selects byte
+For the actual factory power-on descriptor, selector 3 selects auxiliary
+words at `0x72522`:
+`[4, 44, 64, 110, 0, 28, 64, 46, 66, 64, 46, 64, 10, 0, 0, 0]`.
+This produces scalar LUT index 4 (value 32), sub-ID 1 input 44
+(shifted/scaled result 88), sub-ID 2 input 64 (result 0), phase LUT index
+110 (ROM value 233; `0x1BD76` result 1027), and special-offset flag 0.
+
+The power-on preamble is also applied: mode `0x60004E=1` selects byte
 `0x3F` from table `0x70303`; H8 `0x1BDF2` computes
 `(0x0200 * 0x3F) >> 6 = 504`, written to destinations `0x7309F`
 and `0x730A2` (indices 96 and 105).
 
 The applier is integrated into factory-profile construction when
-`image.family_b_selector == 1`. It applies these exact shadow values to
-the MEG register file using the H8 constant and offset writers.
+`image.family_b_mode == 1`, independent of the ROM-selected
+`image.family_b_selector`. For the verified power-on ROM, that selector
+is 3. The loader now keeps both representations of offset data:
+`image.offset_shadow` contains the raw H8 RAM `0x6001E4` words, while
+`image.registers` contains the SWP00 image after the per-index bias from
+`0x38C48`. The effect applier reads its phase bases from the raw shadow;
+writer `0x27908` then adds the bias once when committing the result.
 
 ## Explicitly incomplete paths
 
