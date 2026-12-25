@@ -20,6 +20,23 @@ The C++ helper keeps all arithmetic in the same byte/word ranges as H8:
 16-bit additions wrap, LUT indexes saturate at 127 only at the 0x17C98
 coefficient lookup, and no floating-point approximation is used.
 
+## Global selector 0x60FDBA
+
+The source of the global selector is now separated into the two observed H8
+paths:
+
+- H8 `0x100BC` copies the selected voice descriptor byte `+0x04` directly
+  into `0x60FDBA`.
+- H8 `0x1514E` reads `0x611711`, multiplies the unsigned byte by `0xA3`,
+  sign-extends the 16-bit product to 32 bits, performs signed division by
+  `0x80`, stores the low result byte in `0x60FDBA`, then calls `0x11488`
+  to update the 32 PartState contexts.
+
+`Swp00H8GlobalMegSelectorResolver` keeps these paths explicit. For the
+scaled path it records the unsigned product, the sign-extended dividend and
+signed quotient, preserving the H8's 16-bit sign-extension behavior rather
+than replacing it with floating-point scaling.
+
 ## H8 selector routing at 0x114D8
 
 The initial `0x60034B/0x60034C` routing branch is now modeled by
