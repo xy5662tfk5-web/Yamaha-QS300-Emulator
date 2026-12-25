@@ -554,8 +554,8 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     Swp00H8MegFactoryVoiceApplier voice_common_applier;
     if (!voice_common_applier.load_normalized_subcpu(normalized_sub_cpu,error))
         return false;
-    Swp00H8MegFamilyBSelector1Applier family_c_selector1_applier;
-    if (!family_c_selector1_applier.load_normalized_subcpu(normalized_sub_cpu,error))
+    Swp00H8MegFamilyBSelector1Applier family_b_selector1_applier;
+    if (!family_b_selector1_applier.load_normalized_subcpu(normalized_sub_cpu,error))
         return false;
     // Cold-start RAM defaults are zero. The applier also exposes the runtime
     // H8 state explicitly so a future panel/MIDI state bridge can replace them.
@@ -574,7 +574,7 @@ bool ReferenceVoiceRenderer::load_factory_bank(
                                             image, error))
             return false;
         profiles[i] = image.registers;
-        if (!family_c_selector1_applier.apply(image,profiles[i],error))
+        if (!family_b_selector1_applier.apply(image,profiles[i],error))
             return false;
         Swp00H8MegFactoryVoiceApplyResult voice_common_result{};
         if (!voice_common_applier.apply_parameter9(
