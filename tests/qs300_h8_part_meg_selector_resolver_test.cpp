@@ -52,7 +52,7 @@ int main() {
     REQUIRE(result.part_state_offset_102_written);
     REQUIRE(result.part_state_offset_102_value==0x80U);
     REQUIRE(result.part_state_offset_11E_written);
-    REQUIRE(result.part_state_offset_11E_value==0x63U);
+    REQUIRE(result.part_state_offset_11E_value==0x29U);
     REQUIRE(result.global_selector_incremented==0x80U);
 
     // The same route with busy==1 still calls 0x17C72, but its setter skips
@@ -143,7 +143,7 @@ int main() {
     REQUIRE(!refresh_requested && effect_inputs.update_busy_600344==1U);
     REQUIRE(effect_inputs.chorus_state_600373==0U);
     REQUIRE(result.part_state_offset_102_value==0x80U);
-    REQUIRE(result.part_state_offset_11E_value==0x1BU);
+    REQUIRE(result.part_state_offset_11E_value==0x0CU);
 
     // In a non-busy mode other than 0x43, H8 copies 0x6002A3.
     input.update_busy_600344=0U;

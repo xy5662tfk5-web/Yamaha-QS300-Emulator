@@ -68,10 +68,11 @@ setter:
   when `0x600344 == 0`.
 
 The resolver also reproduces H8's post-route arithmetic at
-`0x1157C..0x115DC`. It calculates the 16-bit `(selector+1)*global` products,
-keeps the low-word shift and SUBX carry behavior, lets PartState+0x7A replace
-the first result when that second selector is nonzero, and writes the final
-low byte to PartState+0x11E. Special route A bypasses that scaling and writes
+`0x1157C..0x115DC`. It calculates the first 16-bit
+`(selector_60034B+1)*global_selector` product, then—when PartState+0x7A is
+nonzero—uses the first result as the multiplier for the second
+`(PartState+0x7A+1)` product. It preserves the low-word shift and SUBX carry
+behavior, and writes the final low byte to PartState+0x11E. Special route A bypasses that scaling and writes
 the incremented global selector low byte directly. PartState+0x102 remains
 `0x80` for the selected mode-tag route; otherwise the post-route result is
 written there too. These two RAM side effects are now applied to the mutable
