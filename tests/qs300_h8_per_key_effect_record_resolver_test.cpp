@@ -19,15 +19,15 @@ int main() {
     Swp00H8NoteRecordInput input{};
     input.alternate_key=60U;
     input.normalized_midi_key=60U;
-    input.per_key_record_table=0x00200000U;
+    input.per_key_record_table=0x0060E9BEU;
 
     Swp00H8NoteRecordResult selected{};
     selected.primary_record_found=true;
     selected.secondary_pointer_kind=Swp00H8RecordPointerKind::PerKeyRecordTable;
-    selected.secondary_record_address=0x002002F0U; // (60-13)*0x10
+    selected.secondary_record_address=0x0060ECAEU; // 60E9BE + (60-13)*0x10
 
     Swp00H8PerKeyEffectRecordMemorySnapshot memory{};
-    memory.base_address=0x00200000U;
+    memory.base_address=0x0060E9BEU;
     memory.ready=true;
     memory.records[47U][0]=0xA0U;
     memory.records[47U][5]=17U;
@@ -39,7 +39,7 @@ int main() {
     std::string error;
     REQUIRE(resolver.resolve(input,selected,memory,result,error));
     REQUIRE(result.resolved && result.record_index==47U);
-    REQUIRE(result.address==0x002002F0U);
+    REQUIRE(result.address==0x0060ECAEU);
     REQUIRE(result.prefix[0]==0xA0U);
     REQUIRE(result.prefix[5]==17U && result.prefix[6]==29U && result.prefix[7]==0U);
 
@@ -47,16 +47,16 @@ int main() {
     // separate normalized key 0x611564.
     input.alternate_key=13U;
     input.normalized_midi_key=91U;
-    selected.secondary_record_address=0x002004E0U;
+    selected.secondary_record_address=0x0060EE9EU;
     memory.records[78U][5]=41U;
     memory.records[78U][6]=42U;
     memory.records[78U][7]=43U;
     REQUIRE(resolver.resolve(input,selected,memory,result,error));
-    REQUIRE(result.record_index==78U && result.address==0x002004E0U);
+    REQUIRE(result.record_index==78U && result.address==0x0060EE9EU);
     REQUIRE(result.prefix[5]==41U && result.prefix[6]==42U && result.prefix[7]==43U);
 
     auto wrong_base=memory;
-    wrong_base.base_address=0x00210000U;
+    wrong_base.base_address=0x0060EEBEU;
     REQUIRE(!resolver.resolve(input,selected,wrong_base,result,error));
     REQUIRE(!error.empty() && !result.resolved);
 

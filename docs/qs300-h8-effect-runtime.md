@@ -44,15 +44,19 @@ adds `(normalized_key - 13) * 0x10`. The per-key records are 16 bytes; the
 effect-send path reads their bytes +5, +6, and +7 for Reverb, Chorus, and
 Variation sends.
 
-`Swp00H8PerKeyEffectRecordMemorySnapshot` represents the captured 79-entry
-memory region. `Swp00H8PerKeyEffectRecordResolver` validates that its base
-address matches PartState+`0xC2`, that the selected address matches the
-note resolver's pointer, and that the full block remains inside the 24-bit
-H8 address space. The note-effect pipeline uses this snapshot automatically
-when supplied. If the block is absent or its base/address does not match,
-the pipeline rejects the active secondary-record path instead of fabricating
-bytes. This is distinct from the startup-cleared sidecar array at
-`0x60FDCA` (stride `0x9A`).
+H8 routine `0x10800..0x1083A` assigns the PartState+`0xC2` pointer
+from a four-object pool: `0x60E9BE + object_index*0x500`, with object
+index 0..3. Each object block is `0x500` bytes (80 records of 16 bytes);
+the effect-key gate selects the first 79 records for keys 13..91.
+`Swp00H8PerKeyEffectRecordMemorySnapshot` captures one complete object
+block. `Swp00H8PerKeyEffectRecordResolver` validates the pointer against
+that four-block pool, checks that its base matches PartState+`0xC2`, and
+checks the selected address against the note resolver's pointer. The
+note-effect pipeline uses this snapshot automatically when supplied. If
+the block is absent or its base/address does not match, the pipeline rejects
+the active secondary-record path instead of fabricating bytes. This pool
+ends at `0x60FDBE`; it is distinct from the startup-cleared sidecar array
+at `0x60FDCA` (stride `0x9A`).
 
 ## Power-on PartState reconstruction
 

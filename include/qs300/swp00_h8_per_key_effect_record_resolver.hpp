@@ -15,13 +15,19 @@ namespace qs300 {
 struct Swp00H8PerKeyEffectRecordMemorySnapshot {
     static constexpr std::uint8_t kFirstAlternateKey = 13U;
     static constexpr std::uint8_t kLastAlternateKey = 91U;
+    static constexpr std::uint32_t kPoolBaseAddress = 0x60E9BEU;
+    static constexpr std::size_t kObjectStride = 0x500U;
+    static constexpr std::size_t kObjectCount = 4U;
     static constexpr std::size_t kRecordStride = 0x10U;
-    static constexpr std::size_t kRecordCount =
+    // H8 0x10810..0x10834 assigns one 0x500-byte region per object index.
+    // Keys 13..91 use the first 79 records; retain the full 80-record block.
+    static constexpr std::size_t kStorageRecordCount = kObjectStride/kRecordStride;
+    static constexpr std::size_t kSelectableRecordCount =
         static_cast<std::size_t>(kLastAlternateKey-kFirstAlternateKey)+1U;
     using Record = std::array<std::uint8_t,kRecordStride>;
 
     std::uint32_t base_address{};
-    std::array<Record,kRecordCount> records{};
+    std::array<Record,kStorageRecordCount> records{};
     bool ready{};
 };
 

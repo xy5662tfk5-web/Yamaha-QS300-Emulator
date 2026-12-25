@@ -33,6 +33,18 @@ bool Swp00H8PerKeyEffectRecordResolver::resolve(
         error="QS300 H8 per-key effect memory base does not match PartState+0xC2";
         return false;
     }
+    if(memory.base_address<Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress) {
+        error="QS300 H8 per-key effect base precedes the 0x60E9BE object pool";
+        return false;
+    }
+    const auto pool_offset=memory.base_address-
+        Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress;
+    if(pool_offset%Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride!=0U ||
+       pool_offset/Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride>=
+           Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectCount) {
+        error="QS300 H8 per-key effect base is not one of the four 0x500-byte object blocks";
+        return false;
+    }
     if(input.alternate_key<Swp00H8PerKeyEffectRecordMemorySnapshot::kFirstAlternateKey ||
        input.alternate_key>Swp00H8PerKeyEffectRecordMemorySnapshot::kLastAlternateKey) {
         error="QS300 H8 alternate key is outside the 13..91 per-key pointer branch";
@@ -53,8 +65,7 @@ bool Swp00H8PerKeyEffectRecordResolver::resolve(
     if(address>0x00FFFFFFU ||
        memory.base_address>0x00FFFFFFU-
            static_cast<std::uint32_t>(
-               Swp00H8PerKeyEffectRecordMemorySnapshot::kRecordCount*
-               Swp00H8PerKeyEffectRecordMemorySnapshot::kRecordStride)) {
+               Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride)) {
         error="QS300 H8 per-key effect record pointer exceeds the 24-bit H8 address space";
         return false;
     }
