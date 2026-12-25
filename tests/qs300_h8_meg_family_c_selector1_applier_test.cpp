@@ -1,4 +1,5 @@
 #include "qs300/swp00_h8_meg_family_c_selector1_applier.hpp"
+#include "qs300/swp00_h8_meg_parameter_transforms.hpp"
 
 #include <array>
 #include <cstdint>
