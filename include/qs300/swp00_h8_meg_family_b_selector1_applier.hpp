@@ -1,0 +1,67 @@
+#pragma once
+
+#include "qs300/swp00_meg_firmware_loader.hpp"
+#include "qs300/swp00_h8_meg_register_writer.hpp"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace qs300 {
+
+struct Swp00H8FamilyBSelector1ApplyResult {
+    bool handled{};
+    bool complete{};
+    std::size_t constant_words_written{};
+    std::size_t offset_words_written{};
+    std::uint8_t phase_lut_index{};
+    std::uint16_t phase_increment{};
+};
+
+// H8 handler 0x1A11E: power-on selector-1 path, sub-IDs 0, 1, 2 and 0x0E.
+// These sub-IDs are driven by the Family-B auxiliary block copied to
+// RAM 0x600284, while their results populate SWP00 constant/offset shadows.
+class Swp00H8MegFamilyBSelector1Applier final {
+public:
+    static constexpr std::size_t kRomBytes = 0x80000U;
+    static constexpr std::uint8_t kPowerOnFamilyBSelector = 1U; // H8 0x15A8A
+    static constexpr std::uint16_t kPowerOnState600054 = 0x6A34U; // H8 0x159B6
+    static constexpr std::uint16_t kPowerOnState600056 = 0x83F2U; // H8 0x159C0
+
+    bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_subcpu,
+                                std::string& error);
+    void clear() noexcept;
+    bool ready() const noexcept { return m_ready; }
+
+    // Returns success/no-op for other selector/mode combinations. For
+    // selector 1 + mode 0, the verified H8 steps are applied to the supplied
+    // factory MEG image. Sub-IDs 5 and 7 remain explicitly unimplemented.
+    bool apply(const Swp00MegFirmwareImage& image,
+               Swp00MegRegisterFile& registers,
+               Swp00H8FamilyBSelector1ApplyResult& result,
+               std::string& error) const noexcept;
+
+private:
+    bool m_ready{};
+    std::array<std::uint16_t,128U> m_scalar_lut{};
+    std::array<std::uint16_t,128U> m_phase_lut{};
+    std::array<std::uint8_t,15U> m_family_b_scale{};
+    std::uint8_t m_scalar_destination{};
+    std::array<std::uint8_t,3U> m_parameter1_destinations{};
+    std::array<std::uint8_t,2U> m_parameter2_destinations{};
+    std::array<std::uint8_t,4U> m_default_constant_destinations{};
+    std::uint8_t m_phase_base1_index{};
+    std::array<std::uint8_t,4U> m_phase_first_destinations{};
+    std::uint8_t m_phase_base2_index{};
+    std::array<std::uint8_t,4U> m_phase_second_destinations{};
+    std::uint8_t m_phase_aux_constant_destination{};
+    Swp00H8MegRegisterWriter m_writer;
+
+    static std::uint16_t read_be16(const std::vector<std::uint8_t>& rom,
+                                   std::size_t address) noexcept;
+};
+
+} // namespace qs300
