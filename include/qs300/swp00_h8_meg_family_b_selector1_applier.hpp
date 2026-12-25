@@ -21,9 +21,9 @@ struct Swp00H8FamilyBSelector1ApplyResult {
     std::uint16_t phase_increment{};
 };
 
-// H8 handler 0x1A11E: power-on selector-1 path, sub-IDs 0, 1, 2 and 0x0E.
-// These sub-IDs are driven by the Family-B auxiliary block copied to
-// RAM 0x600284, while their results populate SWP00 constant/offset shadows.
+// H8 handler 0x1A11E: power-on Family-B mode-1 path (RAM 0x60004E=1),
+// sub-IDs 0, 1, 2 and 0x0E. The ROM-selected Family-B profile selector
+// is independent; the factory power-on descriptor resolves to selector 12.
 class Swp00H8MegFamilyBSelector1Applier final {
 public:
     static constexpr std::size_t kRomBytes = 0x80000U;
