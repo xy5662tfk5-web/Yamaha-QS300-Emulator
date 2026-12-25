@@ -124,8 +124,10 @@ bool Swp00H8MegParameterTransforms::load_normalized_subcpu(
             for (std::size_t parameter = 0;
                  parameter < kCommonParameterRangeParameterCount; ++parameter) {
                 const auto address = record_address + parameter * 4U;
-                const auto lower = signed_word(read_be16(rom,address));
-                const auto upper = signed_word(read_be16(rom,address+2U));
+                const auto lower = static_cast<std::int16_t>(
+                    signed_word(read_be16(rom,address)));
+                const auto upper = static_cast<std::int16_t>(
+                    signed_word(read_be16(rom,address+2U)));
                 if (lower > upper) {
                     clear();
                     error = "QS300 H8 common-parameter range has lower bound above upper bound";
