@@ -67,6 +67,7 @@ public:
     static constexpr std::size_t kFamilyC22DfeParameter1WriteCount = 4U;
     static constexpr std::size_t kFamilyC22DfeParameter2WriteCount = 2U;
     static constexpr std::size_t kFamilyC22DfeParameter3OffsetCount = 9U;
+    static constexpr std::size_t kFamilyC22DfeParameter9PrimaryWriteCount = 2U;
     static constexpr std::size_t kFamilyC22DfeParameter9SecondaryWriteCount = 4U;
 
     bool load(const FirmwareRomSet& firmware, std::string& error);
@@ -168,12 +169,21 @@ public:
         Swp00H8MegConstantValue& auxiliary_constant,
         std::string& error) const noexcept;
 
+    // Sub-ID 9 primary conversion path. H8 0x256A8..0x256BA indexes
+    // the wet/dry LUT with (0x80 - parameter), then 0x1BE72 multiplies
+    // the integer by the binary64 ROM constant 0x3FE6A77DEAB3DFE3 and
+    // truncates the result to the integer shadow value.
+    bool family_c_22dfe_parameter9_primary_values(
+        std::uint8_t parameter,
+        std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter9PrimaryWriteCount>& values,
+        std::string& error) const noexcept;
+
     // Sub-ID 9 second conversion path. H8 0x256F8..0x257A6 selects
     // a wet/dry LUT word, optionally halves it, converts through 0x1BE2A
     // (Family-C coefficient * input, six arithmetic shifts), and stages
     // destinations 0x730A5/0x730A8 plus optional 0x730A6/0x730A9.
     bool family_c_22dfe_parameter9_secondary_values(
-        std::uint8_t staged_index, std::uint16_t state_6002c0,
+        std::uint8_t staged_index, std::uint16_t input_e0,
         std::uint16_t state_6002d6, std::uint8_t family_c_mode,
         std::uint8_t family_c_selector,
         std::array<Swp00H8MegConstantValue,kFamilyC22DfeParameter9SecondaryWriteCount>& values,
