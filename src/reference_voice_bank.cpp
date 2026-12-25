@@ -589,6 +589,16 @@ bool ReferenceVoiceRenderer::load_factory_bank(
     m_factory_meg_aux_profiles = auxiliary_profiles;
     m_factory_send_attenuation = send_curve;
     m_factory_meg_profiles_ready = true;
+
+    // Select/load the current factory program immediately. This ensures the
+    // H8-expanded constant words are in the live MEG processor before the
+    // first Note On, rather than waiting for a later MIDI Program Change.
+    set_program(m_bank_msb,m_bank_lsb,m_program);
+    if (m_factory_meg_program != m_program) {
+        error = "QS300 factory MEG profile could not be loaded into the live processor";
+        m_factory_meg_profiles_ready = false;
+        return false;
+    }
     return true;
 }
 
