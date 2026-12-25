@@ -1,4 +1,5 @@
 #include "qs300/reference_voice_bank.hpp"
+#include "qs300/swp00_h8_effect_runtime.hpp"
 
 #include <array>
 #include <cstddef>
@@ -234,5 +235,14 @@ int main() {
         slot_map,not_ready,0x90U,0U,runtime_context,selector_resolver,refresh,
         selection,selector_result,shadow,write_result,refresh_applied,error));
     REQUIRE(!refresh_applied);
+
+    // The runtime-backed entry point must reject a missing firmware/snapshot
+    // instead of silently replacing the authoritative PartState with zeros.
+    Swp00H8EffectRuntime missing_runtime;
+    REQUIRE(!renderer.apply_h8_part_meg_refresh_for_midi_part(
+        missing_runtime,0x90U,0U,runtime_context,selector_resolver,refresh,
+        selection,selector_result,shadow,write_result,refresh_applied,error));
+    REQUIRE(!refresh_applied);
+    REQUIRE(!error.empty());
     return EXIT_SUCCESS;
 }
