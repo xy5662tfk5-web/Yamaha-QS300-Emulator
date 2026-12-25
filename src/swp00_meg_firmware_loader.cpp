@@ -378,6 +378,10 @@ bool Swp00MegFirmwareLoader::load_normalized_subcpu(
     image.send_attenuation = send_curve;
     image.family_a_selector = family_a_selector;
     image.family_b_selector = family_b_selector;
+    // Power-on H8 initialization at 0x15A8A sets the independent
+    // Family-B algorithm mode (RAM 0x60004E) to one. The ROM-selected
+    // Family-B profile selector can be a different value (factory default 3).
+    image.family_b_mode = 1U;
     image.family_c_selector = family_c_selector;
     image.family_c_mode = family_c_mode;
     image.family_a_record = family_a_record;
