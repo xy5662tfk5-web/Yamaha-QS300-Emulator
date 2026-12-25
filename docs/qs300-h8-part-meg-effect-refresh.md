@@ -119,7 +119,17 @@ reset. Busy/no-update shadows do not touch the live register image. Invoke
 these methods on the renderer's owning/audio thread, not concurrently with
 `render_sample`.
 
-The H8 full-refresh chain is now available as
+The H8 full-refresh chain is available for one snapshot through
+`ReferenceVoiceRenderer::apply_h8_part_meg_refresh`. The batch form
+`apply_h8_part_meg_refresh_all` models H8 `0x11488`: it validates 32
+0x120-byte PartState/descriptor snapshots, precomputes the eligible refreshes,
+then commits them in ascending slot order like the firmware's
+`0x60C5AE + index*0x120` loop. It also applies the per-context
+`PartState+0x102 = 0x80` write for every route that reaches that instruction.
+The final active MEG register image therefore reflects the last admitted
+H8 update in the 32-context pass.
+
+The single-snapshot chain is available as
 `ReferenceVoiceRenderer::apply_h8_part_meg_refresh`: it resolves the
 `0x114D8` selector route, maps active PartState +0x0F/+0x10 and the +0x0E
 parameter (zero defaults to 0x40), derives `0x600373` from the exact

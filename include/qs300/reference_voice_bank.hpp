@@ -153,12 +153,23 @@ public:
         std::string& error) noexcept;
     bool apply_h8_part_meg_refresh(
         const Swp00H8PartMegSelectorResolver& selector_resolver,
-        const Swp00H8PartMegSelectorInputs& selector_input,
+        Swp00H8PartMegSelectorInputs& selector_input,
         const Swp00H8PartMegEffectRefresh& refresh,
         Swp00H8PartMegSelectorResult& selector_result,
         Swp00H8PartMegEffectShadow& shadow,
         Swp00H8PartMegEffectRegisterWriteResult& write_result,
         bool& refresh_applied,
+        std::string& error) noexcept;
+
+    static constexpr std::size_t kH8PartMegContextCount = 32U;
+    bool apply_h8_part_meg_refresh_all(
+        const Swp00H8PartMegSelectorResolver& selector_resolver,
+        std::array<Swp00H8PartMegSelectorInputs,kH8PartMegContextCount>& contexts,
+        const Swp00H8PartMegEffectRefresh& refresh,
+        std::array<Swp00H8PartMegSelectorResult,kH8PartMegContextCount>& selector_results,
+        std::array<Swp00H8PartMegEffectShadow,kH8PartMegContextCount>& shadows,
+        std::array<Swp00H8PartMegEffectRegisterWriteResult,kH8PartMegContextCount>& write_results,
+        std::size_t& refreshes_applied,
         std::string& error) noexcept;
     bool meg_configured() const noexcept { return m_meg.configured(); }
 

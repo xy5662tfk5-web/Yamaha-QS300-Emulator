@@ -155,5 +155,46 @@ int main() {
     REQUIRE(active_after.read_constant_word(3U,meg_word) &&
             meg_word==live_shadow.chorus_60000E);
 
+    // H8 0x11488 calls 0x114D8 for 32 contexts in ascending address order.
+    std::array<qs300::Swp00H8PartMegSelectorInputs,
+               qs300::ReferenceVoiceRenderer::kH8PartMegContextCount> contexts{};
+    for(std::size_t i=0;i<contexts.size();++i) {
+        contexts[i].part_state[0x07U]=1U;
+        contexts[i].part_state[0x0BU]=static_cast<std::uint8_t>(0x30U+i);
+        contexts[i].part_state[0x0EU]=64U;
+        contexts[i].part_state[0x0FU]=64U;
+        contexts[i].part_state[0x10U]=72U;
+        contexts[i].part_state[0x7AU]=static_cast<std::uint8_t>(0x40U+i);
+        contexts[i].part_state[0x10DU]=0x22U;
+        contexts[i].global_selector_60FDBA=0x31U;
+        contexts[i].global_send_mode_611C42=0U;
+        contexts[i].global_mode_selector_611C43=0x22U;
+        contexts[i].update_busy_600344=0U;
+        contexts[i].mode_600352=0x43U;
+    }
+    contexts[0].part_state[0x10DU]=0x22U;
+    contexts[1].part_state[0x10DU]=0x22U;
+    contexts[2].part_state[0x10DU]=0x23U; // no matching mode-tag route
+    std::array<qs300::Swp00H8PartMegSelectorResult,
+               qs300::ReferenceVoiceRenderer::kH8PartMegContextCount> selector_results{};
+    std::array<qs300::Swp00H8PartMegEffectShadow,
+               qs300::ReferenceVoiceRenderer::kH8PartMegContextCount> shadows{};
+    std::array<qs300::Swp00H8PartMegEffectRegisterWriteResult,
+               qs300::ReferenceVoiceRenderer::kH8PartMegContextCount> writes{};
+    std::size_t refreshes_applied=0U;
+    REQUIRE(renderer.apply_h8_part_meg_refresh_all(
+        selector_resolver,contexts,part_refresh,selector_results,
+        shadows,writes,refreshes_applied,error));
+    REQUIRE(refreshes_applied==31U);
+    REQUIRE(selector_results[0].route==qs300::Swp00H8PartMegSelectorRoute::ModeTagMatch);
+    REQUIRE(selector_results[1].route==qs300::Swp00H8PartMegSelectorRoute::ModeTagMatch);
+    REQUIRE(selector_results[2].route==qs300::Swp00H8PartMegSelectorRoute::None);
+    REQUIRE(contexts[0].part_state[0x102U]==0x80U);
+    REQUIRE(contexts[1].part_state[0x102U]==0x80U);
+    REQUIRE(contexts[2].part_state[0x102U]==0U);
+    REQUIRE(renderer.copy_active_meg_registers(active_after));
+    REQUIRE(active_after.read_constant_word(20U,meg_word) &&
+            meg_word==shadows[31].reverb_60000A);
+
     return EXIT_SUCCESS;
 }

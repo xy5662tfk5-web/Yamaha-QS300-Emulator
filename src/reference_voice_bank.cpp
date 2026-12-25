@@ -756,7 +756,7 @@ bool ReferenceVoiceRenderer::apply_part_meg_chorus_shadow(
 
 bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh(
     const Swp00H8PartMegSelectorResolver& selector_resolver,
-    const Swp00H8PartMegSelectorInputs& selector_input,
+    Swp00H8PartMegSelectorInputs& selector_input,
     const Swp00H8PartMegEffectRefresh& refresh,
     Swp00H8PartMegSelectorResult& selector_result,
     Swp00H8PartMegEffectShadow& shadow,
@@ -771,6 +771,8 @@ bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh(
 
     if(!selector_resolver.resolve(selector_input,selector_result,error))
         return false;
+    if(selector_result.part_state_offset_102_written)
+        selector_input.part_state[0x102U]=0x80U;
     if(!selector_result.selector_60034B_written ||
        !selector_result.selector_60034C_setter_called)
         return true;
@@ -790,6 +792,72 @@ bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh(
     if(!apply_part_meg_effect_shadow(refresh,shadow,write_result,error))
         return false;
     refresh_applied=write_result.words_written==6U;
+    return true;
+}
+
+bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh_all(
+    const Swp00H8PartMegSelectorResolver& selector_resolver,
+    std::array<Swp00H8PartMegSelectorInputs,kH8PartMegContextCount>& contexts,
+    const Swp00H8PartMegEffectRefresh& refresh,
+    std::array<Swp00H8PartMegSelectorResult,kH8PartMegContextCount>& selector_results,
+    std::array<Swp00H8PartMegEffectShadow,kH8PartMegContextCount>& shadows,
+    std::array<Swp00H8PartMegEffectRegisterWriteResult,kH8PartMegContextCount>& write_results,
+    std::size_t& refreshes_applied,
+    std::string& error) noexcept {
+    selector_results={};
+    shadows={};
+    write_results={};
+    refreshes_applied=0U;
+    error.clear();
+    if(!m_meg.configured()) {
+        error="QS300 active MEG processor is not configured";
+        return false;
+    }
+
+    std::array<bool,kH8PartMegContextCount> refresh_requested{};
+
+    // H8 0x11488 performs a 32-slot prepass in ascending PartState address
+    // order. Validate every supplied 0x120 record/descriptor and calculate all
+    // candidate shadows before changing the live register image.
+    for(std::size_t i=0;i<kH8PartMegContextCount;++i) {
+        if(!selector_resolver.resolve(contexts[i],selector_results[i],error)) {
+            error="QS300 H8 Part-MEG context "+std::to_string(i)+": "+error;
+            return false;
+        }
+        if(!selector_results[i].selector_60034B_written ||
+           !selector_results[i].selector_60034C_setter_called)
+            continue;
+
+        Swp00H8PartMegEffectInputs effect_inputs{};
+        if(!selector_resolver.make_effect_refresh_inputs(
+                contexts[i],selector_results[i],effect_inputs,
+                refresh_requested[i],error)) {
+            error="QS300 H8 Part-MEG context "+std::to_string(i)+": "+error;
+            return false;
+        }
+        if(refresh_requested[i] &&
+           !refresh.refresh_all(effect_inputs,shadows[i],error)) {
+            error="QS300 H8 Part-MEG context "+std::to_string(i)+": "+error;
+            return false;
+        }
+    }
+
+    // Commit in the same order as H8's 0x60C5AE + index*0x120 loop. The
+    // per-context +0x102 side effect is applied even when the selected setter
+    // declines its 0x34C write because the busy gate is closed.
+    for(std::size_t i=0;i<kH8PartMegContextCount;++i) {
+        if(selector_results[i].part_state_offset_102_written)
+            contexts[i].part_state[0x102U]=0x80U;
+        if(!refresh_requested[i])
+            continue;
+        if(!apply_part_meg_effect_shadow(
+                refresh,shadows[i],write_results[i],error)) {
+            error="QS300 H8 Part-MEG context "+std::to_string(i)+": "+error;
+            return false;
+        }
+        if(write_results[i].words_written==6U)
+            ++refreshes_applied;
+    }
     return true;
 }
 
