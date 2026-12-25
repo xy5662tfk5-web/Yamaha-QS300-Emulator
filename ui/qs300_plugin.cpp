@@ -388,9 +388,10 @@ public:
         }
         juce::MemoryBlock memory;
         if (!file.existsAsFile() || !file.loadFileAsData(memory) ||
-            memory.getSize() != qs300::Swp00H8RuntimeRamSnapshot::kRamBytes) {
+            (memory.getSize() != qs300::Swp00H8RuntimeRamSnapshot::kRamBytes &&
+             memory.getSize() != qs300::Swp00H8RuntimeRamSnapshot::kFullRamImageBytes)) {
             m_h8RuntimeMessage =
-                "H8 RAM snapshot must be a raw 0x12000-byte capture of addresses 0x600000..0x611FFF.";
+                "H8 RAM snapshot must be either a raw 0x12000-byte capture of 0x600000..0x611FFF or a full 0x612000-byte image from address zero.";
             m_h8RuntimeState.store(-1, std::memory_order_release);
             return false;
         }
@@ -425,7 +426,10 @@ public:
         m_h8RuntimeHistory.push_back(std::move(candidate));
         m_activeH8Runtime.store(rawSession, std::memory_order_release);
         m_h8RamSnapshotPath = file.getFullPathName();
-        m_h8RuntimeMessage = "H8 RAM snapshot loaded (0x600000-0x611FFF). " +
+        m_h8RuntimeMessage = "H8 RAM snapshot loaded (" +
+            (memory.getSize() == qs300::Swp00H8RuntimeRamSnapshot::kFullRamImageBytes
+                ? juce::String("full image 0x000000-0x611FFF")
+                : juce::String("window 0x600000-0x611FFF")) + "). " +
             juce::String("Routing tag 0x") + juce::String::toHexString(tag) +
             "; 32 PartState records imported. Dynamic MEG refresh is armed before Note On.";
         m_h8RuntimeState.store(1, std::memory_order_release);
