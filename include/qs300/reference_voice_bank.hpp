@@ -21,6 +21,8 @@
 
 namespace qs300 {
 
+class Swp00H8EffectRuntime;
+
 struct ReferenceSample {
     std::string id;
     std::uint32_t data_address{};
@@ -159,6 +161,24 @@ public:
     // the live MEG register file without resetting DSP delay/filter history.
     // runtime_context supplies the global H8 RAM/descriptor fields; its
     // part_state member is replaced by the selected snapshot record.
+    // Runtime-owned variant: copies the authoritative imported 32-slot
+    // PartState snapshot, applies the selected MIDI part's H8 selector/MEG
+    // refresh, then writes the modified snapshot back into the same runtime.
+    // Call on the renderer/runtime owning thread, not concurrently with audio.
+    bool apply_h8_part_meg_refresh_for_midi_part(
+        Swp00H8EffectRuntime& h8_runtime,
+        std::uint8_t midi_status,
+        std::uint8_t routing_tag,
+        const Swp00H8PartMegSelectorInputs& runtime_context,
+        const Swp00H8PartMegSelectorResolver& selector_resolver,
+        const Swp00H8PartMegEffectRefresh& refresh,
+        Swp00PartStateSlotSelection& selection,
+        Swp00H8PartMegSelectorResult& selector_result,
+        Swp00H8PartMegEffectShadow& shadow,
+        Swp00H8PartMegEffectRegisterWriteResult& write_result,
+        bool& refresh_applied,
+        std::string& error) noexcept;
+
     bool apply_h8_part_meg_refresh_for_midi_part(
         const Swp00PartStateSlotMap& slot_map,
         Swp00H8PartStateSnapshot& part_state_snapshot,
