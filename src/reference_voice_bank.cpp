@@ -754,6 +754,46 @@ bool ReferenceVoiceRenderer::apply_part_meg_chorus_shadow(
     return true;
 }
 
+bool ReferenceVoiceRenderer::apply_h8_part_meg_refresh(
+    const Swp00H8PartMegSelectorResolver& selector_resolver,
+    const Swp00H8PartMegSelectorInputs& selector_input,
+    std::uint8_t chorus_state_600373,
+    const Swp00H8PartMegEffectRefresh& refresh,
+    Swp00H8PartMegSelectorResult& selector_result,
+    Swp00H8PartMegEffectShadow& shadow,
+    Swp00H8PartMegEffectRegisterWriteResult& write_result,
+    bool& refresh_applied,
+    std::string& error) noexcept {
+    selector_result={};
+    shadow={};
+    write_result={};
+    refresh_applied=false;
+    error.clear();
+
+    if(!selector_resolver.resolve(selector_input,selector_result,error))
+        return false;
+    if(!selector_result.selector_60034B_written ||
+       !selector_result.selector_60034C_setter_called)
+        return true;
+
+    Swp00H8PartMegEffectInputs effect_inputs{};
+    bool refresh_requested=false;
+    if(!selector_resolver.make_effect_refresh_inputs(
+            selector_input,selector_result,chorus_state_600373,
+            effect_inputs,refresh_requested,error))
+        return false;
+    if(!refresh_requested)
+        return true;
+    if(!refresh.refresh_all(effect_inputs,shadow,error))
+        return false;
+    if(!shadow.updated)
+        return true;
+    if(!apply_part_meg_effect_shadow(refresh,shadow,write_result,error))
+        return false;
+    refresh_applied=write_result.words_written==6U;
+    return true;
+}
+
 std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
     const std::array<std::uint8_t, 16>& base,
     std::uint8_t cutoff, std::uint8_t resonance,

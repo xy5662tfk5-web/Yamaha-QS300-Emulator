@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <string>
 
+#include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
+
 namespace qs300 {
 
 enum class Swp00H8PartMegSelectorRoute : std::uint8_t {
@@ -52,6 +54,14 @@ public:
     bool resolve(const Swp00H8PartMegSelectorInputs& input,
                  Swp00H8PartMegSelectorResult& result,
                  std::string& error) const;
+
+    bool make_effect_refresh_inputs(
+        const Swp00H8PartMegSelectorInputs& input,
+        const Swp00H8PartMegSelectorResult& selector,
+        std::uint8_t chorus_state_600373,
+        Swp00H8PartMegEffectInputs& effect_inputs,
+        bool& refresh_requested,
+        std::string& error) const;
 };
 
 } // namespace qs300

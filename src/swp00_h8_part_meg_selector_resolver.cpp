@@ -92,4 +92,33 @@ bool Swp00H8PartMegSelectorResolver::resolve(
     return true;
 }
 
+bool Swp00H8PartMegSelectorResolver::make_effect_refresh_inputs(
+    const Swp00H8PartMegSelectorInputs& input,
+    const Swp00H8PartMegSelectorResult& selector,
+    std::uint8_t chorus_state_600373,
+    Swp00H8PartMegEffectInputs& effect_inputs,
+    bool& refresh_requested,
+    std::string& error) const {
+    effect_inputs={};
+    refresh_requested=false;
+    error.clear();
+    if(!selector.selector_60034B_written ||
+       !selector.selector_60034C_setter_called) {
+        error="QS300 H8 0x114D8 did not select a Part-MEG full-refresh setter";
+        return false;
+    }
+    effect_inputs.reverb_scale_60034D=input.part_state[0x0FU];
+    effect_inputs.chorus_scale_60034E=input.part_state[0x10U];
+    effect_inputs.parameter_60034F=input.part_state[0x0EU];
+    if(effect_inputs.parameter_60034F==0U)
+        effect_inputs.parameter_60034F=0x40U;
+    effect_inputs.selector_60034B=selector.selector_60034B;
+    effect_inputs.selector_60034C=selector.selector_60034C;
+    effect_inputs.global_selector_60FDBA=input.global_selector_60FDBA;
+    effect_inputs.chorus_state_600373=chorus_state_600373;
+    effect_inputs.update_busy_600344=input.update_busy_600344;
+    refresh_requested=selector.full_refresh_triggered;
+    return true;
+}
+
 } // namespace qs300

@@ -102,9 +102,19 @@ reset. Busy/no-update shadows do not touch the live register image. Invoke
 these methods on the renderer's owning/audio thread, not concurrently with
 `render_sample`.
 
-The remaining integration gap is upstream delivery of the live H8 selector
-and PartState snapshots into `Swp00H8PartMegEffectInputs` from the MIDI /
-PartState command path. For per-note effects, `ReferenceVoiceRenderer` now
+The H8 full-refresh chain is now available as
+`ReferenceVoiceRenderer::apply_h8_part_meg_refresh`: it resolves the
+`0x114D8` selector route, maps active PartState +0x0F/+0x10 and the +0x0E
+parameter (zero defaults to 0x40), supplies the selector bytes, runs the
+`0x17CC6` arithmetic, and commits all six coefficients into the active
+MEG without resetting DSP tails. It requires a caller-provided, correctly
+captured PartState/descriptor/global snapshot and must run on the renderer's
+owning/audio thread.
+
+The remaining JUCE integration gap is delivery of the live H8 selector,
+PartState and descriptor snapshots from the MIDI / PartState command path;
+the current plugin does not emulate the H8 CPU or maintain a verified live
+PartState RAM image. For per-note effects, `ReferenceVoiceRenderer` now
 also offers `note_on_with_effect_sends`: it writes the four output values from
 `Swp00H8EffectSendCalculator` into AWM2 registers `0x2A..0x2D` before key-on
 (Reverb, Dry, Chorus, Variation), for both factory and reference zones. This

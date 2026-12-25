@@ -127,5 +127,32 @@ int main() {
         part_refresh,part_shadow,bridge_result,error));
     REQUIRE(bridge_result.skipped_not_updated && bridge_result.words_written==0U);
 
+    qs300::Swp00H8PartMegSelectorInputs selector_input{};
+    selector_input.part_state[0x07U]=1U;
+    selector_input.part_state[0x0BU]=0x38U;
+    selector_input.part_state[0x0EU]=64U;
+    selector_input.part_state[0x0FU]=64U;
+    selector_input.part_state[0x10U]=72U;
+    selector_input.part_state[0x7AU]=0x45U;
+    selector_input.part_state[0x10DU]=0x22U;
+    selector_input.global_selector_60FDBA=0x31U;
+    selector_input.global_send_mode_611C42=0U;
+    selector_input.global_mode_selector_611C43=0x22U;
+    selector_input.update_busy_600344=0U;
+    qs300::Swp00H8PartMegSelectorResolver selector_resolver;
+    qs300::Swp00H8PartMegSelectorResult selector_result{};
+    qs300::Swp00H8PartMegEffectShadow live_shadow{};
+    bool refresh_applied=false;
+    REQUIRE(renderer.apply_h8_part_meg_refresh(
+        selector_resolver,selector_input,1U,part_refresh,
+        selector_result,live_shadow,bridge_result,refresh_applied,error));
+    REQUIRE(selector_result.route==qs300::Swp00H8PartMegSelectorRoute::ModeTagMatch);
+    REQUIRE(refresh_applied && bridge_result.words_written==6U);
+    REQUIRE(renderer.copy_active_meg_registers(active_after));
+    REQUIRE(active_after.read_constant_word(20U,meg_word) &&
+            meg_word==live_shadow.reverb_60000A);
+    REQUIRE(active_after.read_constant_word(3U,meg_word) &&
+            meg_word==live_shadow.chorus_60000E);
+
     return EXIT_SUCCESS;
 }

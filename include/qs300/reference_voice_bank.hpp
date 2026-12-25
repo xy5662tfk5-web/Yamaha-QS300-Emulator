@@ -6,6 +6,7 @@
 #include "qs300/factory_voice_playback_resolver.hpp"
 #include "qs300/swp00_h8_voice_common_meg.hpp"
 #include "qs300/swp00_h8_part_meg_effect_refresh.hpp"
+#include "qs300/swp00_h8_part_meg_selector_resolver.hpp"
 #include "qs300/swp00_h8_effect_send.hpp"
 
 #include <array>
@@ -149,6 +150,16 @@ public:
         const Swp00H8PartMegEffectRefresh& refresh,
         const Swp00H8PartMegEffectShadow& shadow,
         Swp00H8PartMegEffectRegisterWriteResult& result,
+        std::string& error) noexcept;
+    bool apply_h8_part_meg_refresh(
+        const Swp00H8PartMegSelectorResolver& selector_resolver,
+        const Swp00H8PartMegSelectorInputs& selector_input,
+        std::uint8_t chorus_state_600373,
+        const Swp00H8PartMegEffectRefresh& refresh,
+        Swp00H8PartMegSelectorResult& selector_result,
+        Swp00H8PartMegEffectShadow& shadow,
+        Swp00H8PartMegEffectRegisterWriteResult& write_result,
+        bool& refresh_applied,
         std::string& error) noexcept;
     bool meg_configured() const noexcept { return m_meg.configured(); }
 

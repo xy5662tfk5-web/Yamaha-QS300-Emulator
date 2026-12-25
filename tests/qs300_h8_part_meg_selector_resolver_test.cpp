@@ -95,5 +95,40 @@ int main() {
     REQUIRE(result.route==Swp00H8PartMegSelectorRoute::None);
     REQUIRE(!result.selector_60034B_written);
 
+    input={};
+    input.part_state[0x07U]=1U;
+    input.part_state[0x0BU]=0x38U;
+    input.part_state[0x0EU]=0U;
+    input.part_state[0x0FU]=64U;
+    input.part_state[0x10U]=72U;
+    input.part_state[0x7AU]=0x45U;
+    input.part_state[0x10DU]=0x22U;
+    input.global_mode_selector_611C43=0x22U;
+    input.global_send_mode_611C42=0U;
+    input.global_selector_60FDBA=0x31U;
+    input.update_busy_600344=0U;
+    REQUIRE(resolver.resolve(input,result,error));
+    REQUIRE(result.full_refresh_triggered);
+    Swp00H8PartMegEffectInputs effect_inputs{};
+    bool refresh_requested=false;
+    REQUIRE(resolver.make_effect_refresh_inputs(
+        input,result,0x01U,effect_inputs,refresh_requested,error));
+    REQUIRE(refresh_requested);
+    REQUIRE(effect_inputs.reverb_scale_60034D==64U);
+    REQUIRE(effect_inputs.chorus_scale_60034E==72U);
+    REQUIRE(effect_inputs.parameter_60034F==0x40U);
+    REQUIRE(effect_inputs.selector_60034B==0x38U);
+    REQUIRE(effect_inputs.selector_60034C==0x45U);
+    REQUIRE(effect_inputs.global_selector_60FDBA==0x31U);
+    REQUIRE(effect_inputs.chorus_state_600373==1U);
+    REQUIRE(effect_inputs.update_busy_600344==0U);
+
+    input.update_busy_600344=1U;
+    REQUIRE(resolver.resolve(input,result,error));
+    REQUIRE(!result.full_refresh_triggered);
+    REQUIRE(resolver.make_effect_refresh_inputs(
+        input,result,0x00U,effect_inputs,refresh_requested,error));
+    REQUIRE(!refresh_requested && effect_inputs.update_busy_600344==1U);
+
     return EXIT_SUCCESS;
 }
