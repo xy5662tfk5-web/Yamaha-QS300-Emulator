@@ -354,29 +354,29 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
     const auto curve_mode_index=static_cast<std::uint8_t>(
         image.auxiliary.family_b[6]&0x00FFU);
     const bool subid5_high_curve=curve_mode_index>=0x40U;
-    const auto subid5_curve_b_index=subid5_high_curve
+    const auto subid5_subid5_curve_b_index=subid5_high_curve
         ? curve_mode_index
         : static_cast<std::uint8_t>(128U-curve_mode_index);
-    const float curve_a=m_curve_a[curve_index];
-    const float curve_b=m_curve_b[subid5_curve_b_index];
-    if(!std::isfinite(curve_a)||!std::isfinite(curve_b)) {
+    const float subid5_curve_a=m_subid5_curve_a[curve_index];
+    const float subid5_curve_b=m_subid5_curve_b[subid5_subid5_curve_b_index];
+    if(!std::isfinite(subid5_curve_a)||!std::isfinite(subid5_curve_b)) {
         error="QS300 Family-B sub-ID 5 curve table contains a non-finite value";
         return false;
     }
-    volatile float product_rounded=curve_a*curve_b;
+    volatile float product_rounded=subid5_curve_a*subid5_curve_b;
     const double product=static_cast<double>(product_rounded);
     const double denominator=subid5_high_curve
-        ? 1.0+static_cast<double>(curve_a)
+        ? 1.0+static_cast<double>(subid5_curve_a)
         : 1.0+product;
     const std::array<double,3U> numerators=subid5_high_curve
         ? std::array<double,3U>{{
             1.0+product,
             product-1.0,
-            1.0-static_cast<double>(curve_a)
+            1.0-static_cast<double>(subid5_curve_a)
         }}
         : std::array<double,3U>{{
-            1.0+static_cast<double>(curve_a),
-            static_cast<double>(curve_a)-1.0,
+            1.0+static_cast<double>(subid5_curve_a),
+            static_cast<double>(subid5_curve_a)-1.0,
             1.0-product
         }};
     std::array<std::uint16_t,3U> subid5_values{};
