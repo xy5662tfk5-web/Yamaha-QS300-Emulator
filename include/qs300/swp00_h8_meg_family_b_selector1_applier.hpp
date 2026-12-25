@@ -43,8 +43,8 @@ public:
 
     // Returns success/no-op when the independent H8 Family-B mode is not 1.
     // The ROM-selected Family-B profile selector may be any valid table entry
-    // (12 for the verified factory power-on descriptor). Sub-ID 5 supports
-    // the R1H>=0x40 curve route; sub-ID 7 supports both high and low routes.
+    // (12 for the verified factory power-on descriptor). Sub-IDs 5 and 7
+    // support both high-R1H and alternate low-R1H curve-table routes.
     bool apply(const Swp00MegFirmwareImage& image,
                Swp00MegRegisterFile& registers,
                Swp00H8FamilyBSelector1ApplyResult& result,
