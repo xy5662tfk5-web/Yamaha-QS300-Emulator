@@ -179,6 +179,10 @@ if(QS300_BUILD_TESTS)
     target_link_libraries(qs300_h8_part_meg_effect_refresh_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_part_meg_effect_refresh_test COMMAND qs300_h8_part_meg_effect_refresh_test)
 
+    add_executable(qs300_meg_processor_test tests/qs300_meg_processor_test.cpp)
+    target_link_libraries(qs300_meg_processor_test PRIVATE qs300_core)
+    add_test(NAME qs300_meg_processor_test COMMAND qs300_meg_processor_test)
+
     add_executable(qs300_h8_note_record_resolver_test tests/qs300_h8_note_record_resolver_test.cpp)
     target_link_libraries(qs300_h8_note_record_resolver_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_note_record_resolver_test COMMAND qs300_h8_note_record_resolver_test)

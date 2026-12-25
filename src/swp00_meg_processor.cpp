@@ -63,6 +63,26 @@ bool Swp00MegProcessor::load_registers(const Swp00MegRegisterFile& registers) no
     return true;
 }
 
+bool Swp00MegProcessor::update_registers(const Swp00MegRegisterFile& registers) noexcept {
+    std::array<std::uint16_t, 0x40> offsets{};
+    std::array<std::uint16_t, 0xC0> constants{};
+    for (std::size_t i = 0; i < offsets.size(); ++i) {
+        if (!registers.read_offset_word(i, offsets[i]))
+            return false;
+    }
+    for (std::size_t i = 0; i < constants.size(); ++i) {
+        if (!registers.read_constant_word(i, constants[i]))
+            return false;
+    }
+
+    // Preserve the MEG's delay RAM, LFO phase, and filter histories.
+    m_offset = offsets;
+    m_const = constants;
+    m_meg_control = registers.meg_control();
+    m_configured = true;
+    return true;
+}
+
 Swp00MegProcessor::s32 Swp00MegProcessor::arithmetic_shift_right(
     s64 value, unsigned bits) noexcept {
     if (bits == 0U)

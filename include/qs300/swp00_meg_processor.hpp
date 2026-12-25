@@ -23,6 +23,9 @@ public:
 
     void reset() noexcept;
     bool load_registers(const Swp00MegRegisterFile& registers) noexcept;
+    // Replaces the programmed words without clearing delay lines, LFO phases,
+    // or filter histories. Intended for live H8 parameter/PartState refreshes.
+    bool update_registers(const Swp00MegRegisterFile& registers) noexcept;
     bool configured() const noexcept { return m_configured; }
     std::uint8_t control() const noexcept { return m_meg_control; }
 

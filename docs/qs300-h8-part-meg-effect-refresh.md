@@ -50,7 +50,16 @@ granularity. The writer uses the byte-addressed MEG register-file interface and
 big-endian word order, and suppresses writes when the H8 `0x600344` guard
 prevented the refresh.
 
-This confirms the RAM-shadow-to-register-window transfer, not complete audible
-effect emulation: `Swp00MegRegisterFile` is still a modeled register image, not
-the live SWP00 DSP, and the JUCE audio callback does not yet consume it.
-Selector provenance and the physical DSP effect algorithms also remain open.
+The register image can now be consumed by the running effect path.
+`Swp00MegProcessor::update_registers` replaces the offset/constants/control
+words without clearing delay RAM, LFO phases, or filter histories. The
+`ReferenceVoiceRenderer` exposes copy/update methods for the active program
+profile so a caller can apply H8 refresh output and retain the current DSP tail.
+Program changes continue to use the existing full `load_registers` path.
+
+This does not yet make H8 PartState refresh automatic in JUCE: the live caller
+still needs verified selector provenance and must invoke the refresh, commit
+the resulting words into a copy of the active MEG register image, then pass the
+image to `ReferenceVoiceRenderer::update_meg_registers`. The MAME-derived MEG
+effect processor is already in the per-sample audio path; this update bridge
+preserves its state while changing parameters.

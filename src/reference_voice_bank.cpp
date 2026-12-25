@@ -647,15 +647,39 @@ void ReferenceVoiceRenderer::set_program(std::uint8_t bank_msb,
     m_program = static_cast<std::uint8_t>(std::clamp<unsigned>(program, 1U, 128U));
     if (m_factory_resolver.ready() && m_factory_meg_profiles_ready &&
         m_factory_meg_program != m_program) {
-        if (m_meg.load_registers(
-                m_factory_meg_profiles[static_cast<std::size_t>(m_program - 1U)]))
+        const auto& profile =
+            m_factory_meg_profiles[static_cast<std::size_t>(m_program - 1U)];
+        if (m_meg.load_registers(profile)) {
+            m_active_meg_registers = profile;
             m_factory_meg_program = m_program;
+        }
     }
 }
 
 bool ReferenceVoiceRenderer::load_meg_registers(
     const Swp00MegRegisterFile& registers) noexcept {
-    return m_meg.load_registers(registers);
+    if (!m_meg.load_registers(registers))
+        return false;
+    m_active_meg_registers = registers;
+    return true;
+}
+
+bool ReferenceVoiceRenderer::copy_active_meg_registers(
+    Swp00MegRegisterFile& registers) const noexcept {
+    if (!m_meg.configured()) {
+        registers.reset();
+        return false;
+    }
+    registers = m_active_meg_registers;
+    return true;
+}
+
+bool ReferenceVoiceRenderer::update_meg_registers(
+    const Swp00MegRegisterFile& registers) noexcept {
+    if (!m_meg.update_registers(registers))
+        return false;
+    m_active_meg_registers = registers;
+    return true;
 }
 
 std::array<std::uint8_t, 16> ReferenceVoiceRenderer::apply_control_overrides(
@@ -1178,6 +1202,7 @@ void ReferenceVoiceRenderer::reset() noexcept {
     m_pitch_bend_sensitivity.fill(2U);
     m_pitch_wheel.fill(0x2000U);
     m_meg.reset();
+    m_active_meg_registers.reset();
     m_factory_meg_program = 0U;
     m_sample_counter = 0;
     m_age_counter = 0;

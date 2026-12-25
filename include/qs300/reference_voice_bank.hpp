@@ -126,6 +126,10 @@ public:
     void set_program(std::uint8_t bank_msb, std::uint8_t bank_lsb,
                      std::uint8_t program) noexcept;
     bool load_meg_registers(const Swp00MegRegisterFile& registers) noexcept;
+    // Copy the active program's MEG register image, update it, then call
+    // update_meg_registers() to apply live values without resetting DSP tails.
+    bool copy_active_meg_registers(Swp00MegRegisterFile& registers) const noexcept;
+    bool update_meg_registers(const Swp00MegRegisterFile& registers) noexcept;
     bool meg_configured() const noexcept { return m_meg.configured(); }
 
     // Copy the nine H8 Voice Common MEG staging commands for the current
@@ -200,6 +204,7 @@ private:
     bool m_factory_meg_profiles_ready{};
     std::uint8_t m_factory_meg_program{};
     Swp00MegProcessor m_meg;
+    Swp00MegRegisterFile m_active_meg_registers{};
     std::array<VoiceSlot, 32> m_slots{};
     std::uint8_t m_bank_msb{127};
     std::uint8_t m_bank_lsb{};
