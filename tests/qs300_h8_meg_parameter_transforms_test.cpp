@@ -101,10 +101,10 @@ int main() {
     rom[Swp00H8MegParameterTransforms::kScalarParameterRegisterIndexAddress]=119U;
     // Synthetic Family-C mode 0 / selector 5 range record: parameter 9 is 1..127.
     rom[Swp00H8MegParameterTransforms::kCommonParameterRangeSelectorTableAddress+5U]=1U;
-    write_be16(rom,Swp00H8MegParameterTransforms::kCommonParameterRangeRecordTableAddress+
+    put_be16(Swp00H8MegParameterTransforms::kCommonParameterRangeRecordTableAddress+
                     1U*Swp00H8MegParameterTransforms::kCommonParameterRangeRecordBytes+
                     9U*4U,1U);
-    write_be16(rom,Swp00H8MegParameterTransforms::kCommonParameterRangeRecordTableAddress+
+    put_be16(Swp00H8MegParameterTransforms::kCommonParameterRangeRecordTableAddress+
                     1U*Swp00H8MegParameterTransforms::kCommonParameterRangeRecordBytes+
                     9U*4U+2U,127U);
     for (std::size_t i=0;i<parameter10Indices.size();++i)
