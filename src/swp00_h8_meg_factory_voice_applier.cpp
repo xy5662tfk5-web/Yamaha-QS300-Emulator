@@ -19,12 +19,29 @@ bool Swp00H8MegFactoryVoiceApplier::load_normalized_subcpu(
         clear();
         return false;
     }
+    constexpr std::size_t kFamilyCDefaultsBytes=40U;
+    if (normalized_subcpu.size() != Swp00H8MegParameterTransforms::kSubCpuRomBytes ||
+        kPowerOnFamilyCDefaultsAddress + kFamilyCDefaultsBytes > normalized_subcpu.size()) {
+        clear();
+        error="QS300 H8 Family-C power-on defaults are outside SubCPU ROM";
+        return false;
+    }
+    // H8 0x10DC2 copies the 40-byte block at 0x702B8 to RAM 0x611C28.
+    // Later 0x1793A copies 0x611C4D -> 0x6002C0 (E0), while 0x163B2
+    // copies 0x611C42 -> 0x6002D6.
+    m_power_on_runtime_state.input_e0 =
+        normalized_subcpu[kPowerOnFamilyCDefaultsAddress+kPowerOnInputE0Offset];
+    m_power_on_runtime_state.state_6002d6 =
+        normalized_subcpu[kPowerOnFamilyCDefaultsAddress+kPowerOnState6002d6Offset];
+    m_power_on_runtime_state.update_guard_600043=0U;
+    m_power_on_runtime_state.update_state_600349=0U;
     m_ready=true;
     return true;
 }
 
 void Swp00H8MegFactoryVoiceApplier::clear() noexcept {
     m_ready=false;
+    m_power_on_runtime_state={};
     m_transforms.clear();
     m_writer.clear();
 }
