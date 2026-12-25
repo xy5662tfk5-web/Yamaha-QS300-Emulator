@@ -99,6 +99,14 @@ int main() {
         rom[Swp00H8MegParameterTransforms::kParameter4OffsetIndexAddress+i]=parameter4Indices[i];
     rom[Swp00H8MegParameterTransforms::kParameter4AuxConstantIndexAddress]=170U;
     rom[Swp00H8MegParameterTransforms::kScalarParameterRegisterIndexAddress]=119U;
+    // Synthetic Family-C mode 0 / selector 5 range record: parameter 9 is 1..127.
+    rom[Swp00H8MegParameterTransforms::kCommonParameterRangeSelectorTableAddress+5U]=1U;
+    write_be16(rom,Swp00H8MegParameterTransforms::kCommonParameterRangeRecordTableAddress+
+                    1U*Swp00H8MegParameterTransforms::kCommonParameterRangeRecordBytes+
+                    9U*4U,1U);
+    write_be16(rom,Swp00H8MegParameterTransforms::kCommonParameterRangeRecordTableAddress+
+                    1U*Swp00H8MegParameterTransforms::kCommonParameterRangeRecordBytes+
+                    9U*4U+2U,127U);
     for (std::size_t i=0;i<parameter10Indices.size();++i)
         rom[Swp00H8MegParameterTransforms::kParameter10RegisterIndexAddress+i]=parameter10Indices[i];
     constexpr std::array<std::uint8_t,3> eqLowSource{{127U,126U,128U}};
@@ -122,6 +130,13 @@ int main() {
     std::uint16_t lut_value = 0U;
     REQUIRE(transforms.lookup_scalar_parameter(0U, lut_value, error) && lut_value == 0U);
     REQUIRE(transforms.lookup_scalar_parameter(127U, lut_value, error) && lut_value == 886U);
+    qs300::Swp00H8MegCommonParameterRange commonRange{};
+    REQUIRE(transforms.common_parameter_range(0U,5U,9U,commonRange,error));
+    REQUIRE(commonRange.lower==1 && commonRange.upper==127);
+    REQUIRE(transforms.common_parameter_range(0U,0U,9U,commonRange,error));
+    REQUIRE(commonRange.lower==0 && commonRange.upper==0);
+    REQUIRE(!transforms.common_parameter_range(4U,0U,9U,commonRange,error));
+
     qs300::Swp00H8MegConstantValue scalarValue{};
     REQUIRE(transforms.family_c_22dfe_parameter0_value(0U,scalarValue,error));
     REQUIRE(scalarValue.constant_index==119U && scalarValue.value==0U);
