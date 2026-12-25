@@ -70,6 +70,7 @@ std::vector<std::uint8_t> make_rom() {
     // Mode 0 selectors 4/5 map to record 1. Their parameter 9 range is 1..127.
     rom[T::kCommonParameterRangeSelectorTableAddress+4U]=1U;
     rom[T::kCommonParameterRangeSelectorTableAddress+5U]=1U;
+    rom[T::kCommonParameterRangeSelectorTableAddress+8U]=1U;
     put_be16(rom,T::kCommonParameterRangeRecordTableAddress+
              T::kCommonParameterRangeRecordBytes+9U*4U,1U);
     put_be16(rom,T::kCommonParameterRangeRecordTableAddress+
@@ -141,6 +142,12 @@ int main() {
     REQUIRE(registers.read_constant_word(180U,value) && value==276U);
 
     REQUIRE(applier.apply_parameter9(voice,1U,5U,runtime,registers,result,error));
+    REQUIRE(!result.handled && result.constant_words_written==0U);
+    REQUIRE(registers.read_constant_word(180U,value) && value==276U);
+
+    // Selector 8 has the same 1..127 range in ROM but dispatches to 0x2333A,
+    // not 0x22DFE. Its profile must not receive the sub-ID-9 overlay.
+    REQUIRE(applier.apply_parameter9(voice,0U,8U,runtime,registers,result,error));
     REQUIRE(!result.handled && result.constant_words_written==0U);
     REQUIRE(registers.read_constant_word(180U,value) && value==276U);
     return EXIT_SUCCESS;
