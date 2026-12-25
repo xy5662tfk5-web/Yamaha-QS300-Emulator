@@ -405,20 +405,31 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
         image.auxiliary.family_b[7]&0x00FFU);
     const auto subid7_curve_mode_index=static_cast<std::uint8_t>(
         image.auxiliary.family_b[8]&0x00FFU);
-    if(subid7_curve_mode_index>=0x40U) {
-        const float curve_a=m_curve_a[subid7_curve_index];
-        const float curve_b=m_curve_b[subid7_curve_mode_index];
-        if(!std::isfinite(curve_a)||!std::isfinite(curve_b)) {
-            error="QS300 Family-B sub-ID 7 curve table contains a non-finite value";
-            return false;
-        }
+    const float curve_a=m_curve_a[subid7_curve_index];
+    const bool subid7_high_curve=subid7_curve_mode_index>=0x40U;
+    // H8 low branch indexes 0x6EAFA + 4*(0x4C-R1H). Since
+    // 0x6EAFA == 0x6EA2A + 4*52, that is shared curve-table index
+    // 128-R1H. The high branch indexes 0x6EA2A + 4*R1H directly.
+    const auto subid7_curve_b_index=subid7_high_curve
+        ? subid7_curve_mode_index
+        : static_cast<std::uint8_t>(128U-subid7_curve_mode_index);
+    const float curve_b=m_curve_b[subid7_curve_b_index];
+    if(!std::isfinite(curve_a)||!std::isfinite(curve_b)) {
+        error="QS300 Family-B sub-ID 7 curve table contains a non-finite value";
+        return false;
+    }
 
-        // 0x1C4E6..0x1C5F4 uses the H8 binary32 add/sub helpers to form:
-        // (B+A)-(1+A), (A-B)-(1+A), and (1-A)-(1+A).
-        const float one_plus_a=h8_add_f32(1.0F,curve_a);
-        const float t0=h8_sub_f32(h8_add_f32(curve_b,curve_a),one_plus_a);
-        const float t1=h8_sub_f32(h8_sub_f32(curve_a,curve_b),one_plus_a);
-        const float t2=h8_sub_f32(h8_sub_f32(1.0F,curve_a),one_plus_a);
+    // 0x1C4E6..0x1C5F4 mode 3. The high branch forms
+    // (B+A)-(1+A); the low branch reverses those operands to
+    // (1+A)-(B+A). The remaining two intermediates are shared:
+    // (A-B)-(1+A), and (1-A)-(1+A).
+    const float one_plus_a=h8_add_f32(1.0F,curve_a);
+    const float sum_b_a=h8_add_f32(curve_b,curve_a);
+    const float t0=subid7_high_curve
+        ? h8_sub_f32(sum_b_a,one_plus_a)
+        : h8_sub_f32(one_plus_a,sum_b_a);
+    const float t1=h8_sub_f32(h8_sub_f32(curve_a,curve_b),one_plus_a);
+    const float t2=h8_sub_f32(h8_sub_f32(1.0F,curve_a),one_plus_a);
 
         // The mode-3 finalizer scales its first two intermediates by 128
         // and the third by 512. The first two use the zero-dependent
@@ -478,9 +489,6 @@ bool Swp00H8MegFamilyBSelector1Applier::apply(
             m_subid7_destinations.size(),constant_shadow,0U,registers,write,error))
             return false;
         result.constant_words_written+=write.words_written;
-    } else {
-        // Mode-3's alternate low-R1H curve lookup starts at 0x6EAFA.
-        complete=false;
     }
 
     result.handled=true;
