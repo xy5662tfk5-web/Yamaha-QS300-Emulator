@@ -27,7 +27,7 @@ struct Swp00H8FamilyBSelector1ApplyResult {
 class Swp00H8MegFamilyBSelector1Applier final {
 public:
     static constexpr std::size_t kRomBytes = 0x80000U;
-    static constexpr std::uint8_t kPowerOnFamilyBSelector = 1U; // H8 0x15A8A
+    static constexpr std::uint8_t kPowerOnFamilyBMode = 1U; // H8 0x15A8A -> RAM 0x60004E
     static constexpr std::uint16_t kPowerOnState600054 = 0x6A34U; // H8 0x159B6
     static constexpr std::uint16_t kPowerOnState600056 = 0x83F2U; // H8 0x159C0
 
