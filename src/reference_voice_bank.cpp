@@ -555,7 +555,7 @@ bool ReferenceVoiceRenderer::load_factory_bank(
         return false;
     // Cold-start RAM defaults are zero. The applier also exposes the runtime
     // H8 state explicitly so a future panel/MIDI state bridge can replace them.
-    const Swp00H8MegFactoryVoiceRuntimeState factory_power_on_state{};
+    const auto factory_power_on_state = voice_common_applier.power_on_runtime_state();
     bool first = true;
     for (std::size_t i = 0; i < profiles.size(); ++i) {
         const auto* voice = voices.voice(static_cast<std::uint8_t>(i + 1U));
