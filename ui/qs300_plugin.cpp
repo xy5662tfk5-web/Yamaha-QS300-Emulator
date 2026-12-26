@@ -61,6 +61,7 @@ class QS300Processor final : public juce::AudioProcessor
         std::uint8_t midiChannel{};
         std::uint8_t midiKey{};
         std::uint8_t midiVelocity{};
+        std::uint32_t firmwareGeneration{};
         qs300::Swp00H8EffectSendOutput attenuation{};
         qs300::Swp00H8NoteOnFallbackReason fallbackReason{
             qs300::Swp00H8NoteOnFallbackReason::RuntimeUnavailable};
@@ -342,6 +343,8 @@ public:
         pending.midiChannel = midiChannel;
         pending.midiKey = midiKey;
         pending.midiVelocity = midiVelocity;
+        pending.firmwareGeneration =
+            m_h8ContextGeneration.load(std::memory_order_acquire);
         if (perKeyMemory != nullptr) {
             pending.perKeyMemory = *perKeyMemory;
             pending.input.per_key_effect_record_memory = &pending.perKeyMemory;
@@ -585,6 +588,7 @@ public:
         m_romMessage = ok ? juce::String(m_roms.status().message)
                           : juce::String(error);
         // Invalidate all H8 state derived from the previous firmware image.
+        m_h8ContextGeneration.fetch_add(1U,std::memory_order_acq_rel);
         m_h8PacketParser.clear();
         m_h8Runtime.reset();
         if (ok) {
@@ -741,6 +745,8 @@ public:
             auto* context = hasQueuedContext
                 ? &m_h8NoteContexts[contextReadIndex] : nullptr;
             const bool contextMatches = context != nullptr &&
+                context->firmwareGeneration ==
+                    m_h8ContextGeneration.load(std::memory_order_acquire) &&
                 context->midiChannel == midiChannel &&
                 context->midiKey == midiKey &&
                 context->midiVelocity == midiVelocity;
@@ -875,6 +881,7 @@ private:
     qs300::Swp00H8NoteOnRouter m_h8NoteOnRouter;
     qs300::Swp00H8MidiPacketParser m_h8PacketParser;
     std::unique_ptr<qs300::Swp00H8EffectRuntime> m_h8Runtime;
+    std::atomic<std::uint32_t> m_h8ContextGeneration{0U};
     std::array<H8NoteEventContext,kH8NoteContextQueueCapacity> m_h8NoteContexts{};
     std::atomic<std::size_t> m_h8NoteContextWrite{0U};
     std::atomic<std::size_t> m_h8NoteContextRead{0U};
