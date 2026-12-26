@@ -2,7 +2,10 @@ name: QS300 H8 Disassembly Tool
 
 on:
   push:
+    branches: [main, "research/**"]
+  pull_request:
     branches: [main]
+  workflow_dispatch:
     paths:
       - "tools/qs300-h8-disasm/**"
       - ".github/workflows/qs300-h8-disasm-tool.yml"
@@ -11,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: qs300-h8-disasm-tool-main
+  group: qs300-h8-disasm-tool-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,7 +27,7 @@ jobs:
       - name: Test H8 decoder wrapper
         run: cargo test --manifest-path tools/qs300-h8-disasm/Cargo.toml
       - name: Build release utility
-        run: cargo build --release --manifest-path tools/qs300-h8-disasm/Cargo.toml --locked
+        run: cargo build --release --manifest-path tools/qs300-h8-disasm/Cargo.toml
       - name: Upload utility
         uses: actions/upload-artifact@v4
         with:
