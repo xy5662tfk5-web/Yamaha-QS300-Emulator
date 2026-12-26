@@ -58,8 +58,8 @@ class QS300Processor final : public juce::AudioProcessor
         std::uint8_t midiChannel{};
         std::uint8_t midiKey{};
         std::uint8_t midiVelocity{};
-        bool hasPerKeyMemory{};
     };
+    static constexpr std::size_t kH8NoteContextQueueCapacity = 16U;
 
 public:
     QS300Processor()
@@ -298,8 +298,12 @@ public:
         const qs300::Swp00H8PartStateSnapshot& snapshot,
         std::string& error)
     {
+        if (!m_roms.ready()) {
+            error = "QS300 firmware ROMs must be loaded before importing H8 PartState RAM";
+            return false;
+        }
         auto candidate = std::make_unique<qs300::Swp00H8EffectRuntime>();
-        if (!m_roms.ready() || !candidate->load(m_roms, error) ||
+        if (!candidate->load(m_roms, error) ||
             !candidate->load_part_state_snapshot(snapshot, error))
             return false;
         auto* raw = candidate.get();
@@ -308,32 +312,35 @@ public:
         return true;
     }
 
-    // The H8 packet/event decoder supplies the exact routing tag, normalized
-    // key, alternate key and branch flags for the next matching MIDI Note On.
-    // The optional per-key object is copied so the audio callback never keeps
-    // a pointer into caller-owned storage.
-    void queueH8NoteEffectContext(
+    // Single-producer / audio-consumer queue. Contexts must be enqueued in the
+    // same order as their matching Note On events. The queue is bounded and
+    // performs no allocation; false means the producer must handle backpressure.
+    bool queueH8NoteEffectContext(
         const qs300::Swp00H8NoteEffectPipelineInput& input,
         std::uint8_t midiChannel,
         std::uint8_t midiKey,
         std::uint8_t midiVelocity,
-        const qs300::Swp00H8PerKeyEffectRecordMemorySnapshot* perKeyMemory = nullptr)
+        const qs300::Swp00H8PerKeyEffectRecordMemorySnapshot* perKeyMemory = nullptr) noexcept
     {
-        auto context = std::make_unique<H8NoteEventContext>();
-        context->input = input;
-        context->midiChannel = midiChannel;
-        context->midiKey = midiKey;
-        context->midiVelocity = midiVelocity;
-        context->hasPerKeyMemory = perKeyMemory != nullptr;
+        const auto writeIndex = m_h8NoteContextWrite.load(std::memory_order_relaxed);
+        const auto nextWriteIndex = (writeIndex + 1U) % kH8NoteContextQueueCapacity;
+        if (nextWriteIndex == m_h8NoteContextRead.load(std::memory_order_acquire))
+            return false;
+
+        auto& context = m_h8NoteContexts[writeIndex];
+        context.input = input;
+        context.midiChannel = midiChannel;
+        context.midiKey = midiKey;
+        context.midiVelocity = midiVelocity;
         if (perKeyMemory != nullptr) {
-            context->perKeyMemory = *perKeyMemory;
-            context->input.per_key_effect_record_memory = &context->perKeyMemory;
+            context.perKeyMemory = *perKeyMemory;
+            context.input.per_key_effect_record_memory = &context.perKeyMemory;
         } else {
-            context->input.per_key_effect_record_memory = nullptr;
+            context.perKeyMemory = {};
+            context.input.per_key_effect_record_memory = nullptr;
         }
-        auto* raw = context.get();
-        m_h8NoteContextHistory.push_back(std::move(context));
-        m_pendingH8NoteContext.store(raw, std::memory_order_release);
+        m_h8NoteContextWrite.store(nextWriteIndex, std::memory_order_release);
+        return true;
     }
 
     int lastH8NoteRouteReason() const noexcept
@@ -523,8 +530,12 @@ public:
             const auto midiChannel = static_cast<std::uint8_t>(message.getChannel() - 1);
             const auto midiKey = static_cast<std::uint8_t>(message.getNoteNumber());
             const auto midiVelocity = static_cast<std::uint8_t>(message.getVelocity());
-            auto* context = m_pendingH8NoteContext.exchange(
-                nullptr, std::memory_order_acq_rel);
+            const auto contextReadIndex =
+                m_h8NoteContextRead.load(std::memory_order_relaxed);
+            const bool hasQueuedContext = contextReadIndex !=
+                m_h8NoteContextWrite.load(std::memory_order_acquire);
+            auto* context = hasQueuedContext
+                ? &m_h8NoteContexts[contextReadIndex] : nullptr;
             const bool contextMatches = context != nullptr &&
                 context->midiChannel == midiChannel &&
                 context->midiKey == midiKey &&
@@ -538,6 +549,11 @@ public:
                 midiChannel,midiKey,midiVelocity,
                 m_sampleRate.load(std::memory_order_relaxed),
                 routeResult,routeError);
+            if (context != nullptr) {
+                m_h8NoteContextRead.store(
+                    (contextReadIndex + 1U) % kH8NoteContextQueueCapacity,
+                    std::memory_order_release);
+            }
             m_lastH8NoteRouteReason.store(
                 static_cast<int>(routeResult.fallback_reason),
                 std::memory_order_relaxed);
@@ -643,8 +659,9 @@ private:
     qs300::Swp00H8NoteOnRouter m_h8NoteOnRouter;
     std::vector<std::unique_ptr<qs300::Swp00H8EffectRuntime>> m_h8RuntimeHistory;
     std::atomic<qs300::Swp00H8EffectRuntime*> m_activeH8Runtime{nullptr};
-    std::vector<std::unique_ptr<H8NoteEventContext>> m_h8NoteContextHistory;
-    std::atomic<H8NoteEventContext*> m_pendingH8NoteContext{nullptr};
+    std::array<H8NoteEventContext,kH8NoteContextQueueCapacity> m_h8NoteContexts{};
+    std::atomic<std::size_t> m_h8NoteContextWrite{0U};
+    std::atomic<std::size_t> m_h8NoteContextRead{0U};
     std::atomic<int> m_lastH8NoteRouteReason{
         static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::NoEventContext)};
     juce::MidiMessageCollector m_keyboardMidiCollector;
