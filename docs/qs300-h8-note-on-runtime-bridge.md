@@ -93,6 +93,42 @@ The current public MIDI input alone does not contain the trailer, the 32-slot
 PartState image, the per-key object pool, or the ER3/register context. No
 mapping from normal MIDI channel to those hidden H8 values is invented here.
 
+## JUCE capture package
+
+The plugin panel menu also accepts a folder containing exactly these inputs:
+
+```text
+h8-capture/
+  h8_capture.txt
+  packet.bin
+  ram.bin
+```
+
+The manifest must contain the two explicit 24-bit address origins:
+
+```ini
+ram_base=0x600000
+er3_base=0x600100
+```
+
+Use the actual base values from the capture; the numbers above are examples,
+not universal defaults. `packet.bin` must be one complete channel-voice H8
+internal frame including the extra routing trailer. `ram.bin` must be the raw
+address-space byte image covering all required PartState, event-register and
+per-key object locations.
+
+In the JUCE panel's right-click menu choose **Queue one captured H8 Note On
+package...** after the QS300 firmware ROM folder is loaded. Then play exactly
+the same host MIDI channel, note number and velocity carried by the packet.
+The queue is one-shot: it pairs the next matching Note On with the prepared H8
+attenuation. A different Note On consumes that queue slot but uses ordinary
+note playback. The menu item **Show H8 capture / last-route status** reports
+the route reason code for the last Note On.
+
+The capture is never inferred from the host MIDI event. If the packet, RAM
+image, PartState pointer, or ER3 context is invalid, package loading is
+rejected before the note context enters the audio queue.
+
 ## Offline capture probe
 
 After building the core tools, a captured event can be checked without opening
