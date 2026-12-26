@@ -1,4 +1,5 @@
 #include "qs300/swp00_h8_runtime_ram_snapshot.hpp"
+#include "qs300/swp00_h8_part_state_power_on_initializer.hpp"
 
 #include <algorithm>
 #include <array>
@@ -21,14 +22,6 @@ constexpr std::uint32_t kGlobalSendModeAddress=0x611C42U;
 constexpr std::uint32_t kGlobalModeSelectorAddress=0x611C43U;
 constexpr std::uint32_t kVariationCorrectionOffset=0x41U;
 constexpr std::uint32_t kExpandedObjectActiveOffset=0x4AU;
-
-std::uint32_t read_be32(const Swp00H8PartStateSnapshot::Record& record,
-                        std::size_t offset) noexcept {
-    return (static_cast<std::uint32_t>(record[offset])<<24U) |
-           (static_cast<std::uint32_t>(record[offset+1U])<<16U) |
-           (static_cast<std::uint32_t>(record[offset+2U])<<8U) |
-           static_cast<std::uint32_t>(record[offset+3U]);
-}
 
 bool is_per_key_object_base(std::uint32_t address) noexcept {
     if(address<Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress)
