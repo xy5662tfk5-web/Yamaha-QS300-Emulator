@@ -5,10 +5,7 @@ on:
     branches: [main, "research/**"]
   pull_request:
     branches: [main]
-  workflow_dispatch:
-    paths:
-      - "tools/qs300-h8-disasm/**"
-      - ".github/workflows/qs300-h8-disasm-tool.yml"
+  workflow_dispatch: {}
 
 permissions:
   contents: read
