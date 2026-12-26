@@ -2,6 +2,7 @@
 #include "qs300/swp00_h8_midi_packet_parser.hpp"
 
 #include <cstddef>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -105,6 +106,7 @@ int main() {
             static_cast<std::uint8_t>((i*7U+3U)&0xFFU);
 
     Swp00H8RuntimeRamSnapshot snapshot;
+    std::string error;
     REQUIRE(snapshot.capture(ram.data(),ram.size(),ram_base,error));
     REQUIRE(snapshot.ready() && snapshot.base_address()==ram_base);
     REQUIRE(snapshot.size()==0x20000U);
@@ -114,7 +116,6 @@ int main() {
     // this parser-produced PartState selection, not a hand-built slot.
     auto parser_rom=make_parser_rom();
     Swp00H8MidiPacketParser parser;
-    std::string error;
     REQUIRE(parser.load_normalized_subcpu(parser_rom,error));
     const std::array<std::uint8_t,4U> raw_packet{{0x98U,0x3CU,0x64U,0x02U}};
     Swp00H8MidiPacket packet{};
