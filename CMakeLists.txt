@@ -18,6 +18,7 @@ add_library(qs300_core STATIC
     src/swp00_h8_part_note_page_resolver.cpp
     src/swp00_h8_note_effect_pipeline.cpp
     src/swp00_h8_note_on_router.cpp
+    src/swp00_h8_midi_packet_parser.cpp
     src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
     src/swp00_h8_pitch.cpp
@@ -127,6 +128,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_h8_note_on_router_test tests/qs300_h8_note_on_router_test.cpp)
     target_link_libraries(qs300_h8_note_on_router_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_note_on_router_test COMMAND qs300_h8_note_on_router_test)
+
+    add_executable(qs300_h8_midi_packet_parser_test tests/qs300_h8_midi_packet_parser_test.cpp)
+    target_link_libraries(qs300_h8_midi_packet_parser_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_midi_packet_parser_test COMMAND qs300_h8_midi_packet_parser_test)
 
     add_executable(qs300_h8_per_key_effect_record_writer_test tests/qs300_h8_per_key_effect_record_writer_test.cpp)
     target_link_libraries(qs300_h8_per_key_effect_record_writer_test PRIVATE qs300_core)
