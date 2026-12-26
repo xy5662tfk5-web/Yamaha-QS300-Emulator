@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Audit the QS300 H8 per-note pitch-key coefficient tables and callers.
+"""Audit QS300 H8 pitch-key coefficient tables and both input callers.
 
 Read-only SubCPU ROM audit. It verifies the raw MAME chip fingerprint,
-word-swap normalization, both coefficient-table hashes, helper/caller code
-windows, and the two call edges into the key-scale helper.
+word-swap normalization, coefficient-table hashes, H8 code windows for the
+Part Detune and runtime voice-state input paths, and helper call edges.
 """
 from __future__ import annotations
 
@@ -30,6 +30,27 @@ HELPER_START, HELPER_END = 0x0B3A2, 0x0B3DC
 HELPER_SHA1 = "0ae0782075892adb30e96920567cdc3f96a56b84"
 CALLER_START, CALLER_END = 0x0BA0A, 0x0BA36
 CALLER_SHA1 = "68b473044ea08fe8b2178539b8cab575bacf7823"
+
+# The 0x0BA0A caller receives the current Part-state pointer through this
+# H8 stack-argument chain before reading Part offsets +9/+0A.
+PART_ARG_START, PART_ARG_END = 0x06366, 0x0637A
+PART_ARG_SHA1 = "9dc4e8f89f9aaa96d8f2891683d86e7f5795be6b"
+PART_FORWARD_START, PART_FORWARD_END = 0x0B81C, 0x0B83A
+PART_FORWARD_SHA1 = "38d0d19860bf6b51214a9602dc4f3e61e38822b0"
+PART_READ_START, PART_READ_END = 0x0B95E, 0x0BA36
+PART_READ_SHA1 = "70de9455b7380312593d4f96c3e5da0a9829b68a"
+
+# The alternate 0x0B360 caller reads from a runtime voice-state record.
+VOICE_INPUT_START, VOICE_INPUT_END = 0x0B324, 0x0B362
+VOICE_INPUT_SHA1 = "e0114e9c7677fd159a199f160f72e130b7b40ea9"
+VOICE_PARENT_START, VOICE_PARENT_END = 0x0B19A, 0x0B1B8
+VOICE_PARENT_SHA1 = "10b7a178d070cd55ad7a7493bf10a1f034c9d42f"
+VOICE_CALL_START, VOICE_CALL_END = 0x068CA, 0x068CE
+VOICE_CALL_SHA1 = "28b077a023ae80cb89139b3fa9e05c19509627dc"
+VOICE_SLOT_START, VOICE_SLOT_END = 0x04B06, 0x04B10
+VOICE_SLOT_SHA1 = "2661ea8a49bcab54f029f9a3c70e0672ff80d21c"
+VOICE_INIT_START, VOICE_INIT_END = 0x067C8, 0x068A0
+VOICE_INIT_SHA1 = "d54cb34b260536820de258ef06668daf719875ee"
 
 
 def read_rom(source: Path) -> bytes:
@@ -103,6 +124,36 @@ def audit(raw: bytes) -> dict:
     if not caller_ok:
         errors.append("H8 caller 0x0BA0A code-window hash mismatch")
 
+    def code_window(start: int, end: int, expected_sha: str,
+                    label: str) -> dict:
+        blob = rom[start:end]
+        digest = hashlib.sha1(blob).hexdigest()
+        matches = len(blob) == end - start and digest == expected_sha
+        if not matches:
+            errors.append(f"{label} H8 code-window hash mismatch")
+        return {
+            "range": f"0x{start:05X}..0x{end:05X}",
+            "sha1": digest,
+            "matches": matches,
+        }
+
+    part_arg = code_window(PART_ARG_START, PART_ARG_END, PART_ARG_SHA1,
+                           "Part-state argument source")
+    part_forward = code_window(PART_FORWARD_START, PART_FORWARD_END,
+                               PART_FORWARD_SHA1, "Part-state stack forwarding")
+    part_read = code_window(PART_READ_START, PART_READ_END, PART_READ_SHA1,
+                            "Part-state Detune read")
+    voice_input = code_window(VOICE_INPUT_START, VOICE_INPUT_END,
+                              VOICE_INPUT_SHA1, "Runtime voice input")
+    voice_parent = code_window(VOICE_PARENT_START, VOICE_PARENT_END,
+                               VOICE_PARENT_SHA1, "Runtime voice parent")
+    voice_call = code_window(VOICE_CALL_START, VOICE_CALL_END,
+                             VOICE_CALL_SHA1, "Runtime voice call site")
+    voice_slot = code_window(VOICE_SLOT_START, VOICE_SLOT_END,
+                             VOICE_SLOT_SHA1, "Runtime voice slot allocation")
+    voice_init = code_window(VOICE_INIT_START, VOICE_INIT_END,
+                             VOICE_INIT_SHA1, "Runtime voice slot initialization")
+
     rel_call = rom[0x0B360:0x0B362]
     rel_target = 0x0B360 + 2 + (rel_call[1] if len(rel_call) == 2 else 0)
     abs_call = rom[0x0BA2C:0x0BA30]
@@ -139,7 +190,31 @@ def audit(raw: bytes) -> dict:
                 "(field9 << 8) + (sign_extend(field10) << 4) - 0x0800, "
                 "with 16-bit wraparound"
             ),
-            "field_semantics": "source object fields +9/+10 are not identified as factory Element PEG fields",
+            "field_semantics": (
+                "the 0x0BA0A call reads Part-state offsets +9/+0A; the H8 argument "
+                "chain is independently fingerprinted below and Yamaha documents "
+                "Multipart nn09 as two-byte Detune with default 08 00"
+            ),
+            "part_state_argument": part_arg,
+            "stack_forwarding": part_forward,
+            "part_state_read": part_read,
+        },
+        "runtime_voice_caller": {
+            "input_window": voice_input,
+            "input_formula": (
+                "((field9 << 8) | ((field10 << 4) & 0xFF)) + 0xF800, "
+                "with 16-bit wraparound; the low-byte shift is not sign-extended"
+            ),
+            "record_pointer_chain": {
+                "parent": voice_parent,
+                "call_site": voice_call,
+                "slot_allocation": voice_slot,
+                "slot_initialization": voice_init,
+            },
+            "field_semantics": (
+                "runtime record +0x0A is written as the first byte of the current "
+                "Part pointer; the origin/meaning of byte +0x09 is unresolved"
+            ),
         },
         "call_edges": {
             "0x0B360": {
