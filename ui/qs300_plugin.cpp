@@ -326,9 +326,9 @@ public:
         return m_h8Runtime->load_part_state_snapshot(snapshot, error);
     }
 
-    // Single-producer / audio-consumer queue. The producer runs the H8
-    // pipeline and writes only completed attenuation bytes. The audio callback
-    // never allocates strings, copies PartState, or resolves ROM data.
+    // Single-producer / audio-consumer queue. The producer resolves H8 effect
+    // attenuation and Part Detune cents. The audio callback receives only
+    // these completed values; it never copies PartState or resolves ROM data.
     bool queueH8NoteEffectContext(
         const qs300::Swp00H8NoteEffectPipelineInput& input,
         std::uint8_t midiChannel,
