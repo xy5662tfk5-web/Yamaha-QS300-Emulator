@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qs300/swp00_voice_runtime.hpp"
+#include "qs300/swp00_h8_effect_send.hpp"
 #include "qs300/swp00_meg_processor.hpp"
 #include "qs300/swp00_meg_firmware_loader.hpp"
 #include "qs300/factory_voice_playback_resolver.hpp"
@@ -138,6 +139,23 @@ public:
                       std::uint8_t attack, std::uint8_t release) noexcept;
     std::size_t note_on(std::uint8_t midi_channel, std::uint8_t key,
                         std::uint8_t velocity, double sample_rate) noexcept;
+    // Starts a note with the H8-calculated AWM2 dry/Reverb/Chorus/Variation
+    // attenuation bytes. Call only when the note-effect pipeline marked its
+    // attenuation result valid; otherwise use the ordinary note_on path.
+    std::size_t note_on_with_effect_sends(
+        std::uint8_t midi_channel, std::uint8_t key,
+        std::uint8_t velocity, double sample_rate,
+        const Swp00H8EffectSendOutput& effect_sends,
+        std::int16_t h8_pitch_correction_cents = 0) noexcept;
+    // Starts a note with the captured H8 Part Detune pitch correction even
+    // when the note-effect send branch is unavailable.
+    std::size_t note_on_with_h8_pitch(
+        std::uint8_t midi_channel, std::uint8_t key,
+        std::uint8_t velocity, double sample_rate,
+        std::int16_t h8_pitch_correction_cents) noexcept;
+    static std::array<std::uint8_t,16> with_note_effect_sends(
+        const std::array<std::uint8_t,16>& base_registers,
+        const Swp00H8EffectSendOutput& effect_sends) noexcept;
     void note_off(std::uint8_t midi_channel, std::uint8_t key) noexcept;
     void set_pitch_bend(std::uint8_t midi_channel, std::uint16_t value) noexcept;
     void set_pitch_bend_sensitivity(std::uint8_t midi_channel, std::uint8_t semitones) noexcept;
@@ -166,8 +184,14 @@ public:
                                                double cents) noexcept;
 
 private:
+    std::size_t note_on_internal(std::uint8_t midi_channel, std::uint8_t key,
+                                 std::uint8_t velocity, double sample_rate,
+                                 const Swp00H8EffectSendOutput* effect_sends,
+                                 std::int16_t h8_pitch_correction_cents) noexcept;
     std::size_t factory_note_on(std::uint8_t midi_channel, std::uint8_t key,
-                                std::uint8_t velocity, double sample_rate) noexcept;
+                                std::uint8_t velocity, double sample_rate,
+                                const Swp00H8EffectSendOutput* effect_sends,
+                                std::int16_t h8_pitch_correction_cents) noexcept;
     static std::array<std::uint8_t, 16> factory_element_registers(
         const FactoryVoiceNotePlan& voice,
         const FactoryVoiceElement& element) noexcept;

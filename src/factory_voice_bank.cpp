@@ -187,6 +187,11 @@ bool FactoryVoiceBank::load_normalized_regions(
                 static_cast<std::int16_t>(raw[0x4FU]) - 0x40;
             std::copy_n(raw, kElementBytes, element.raw.begin());
 
+            if (element.pitch_scaling_rate > 5U ||
+                element.pitch_scaling_center > 127U)
+                return fail(error, "Invalid Pitch Scaling Rate/Center Note in factory Voice slot " +
+                                   std::to_string(index + 1U));
+
             if (element.note_low > element.note_high ||
                 element.note_high > 127U ||
                 element.velocity_low > element.velocity_high ||

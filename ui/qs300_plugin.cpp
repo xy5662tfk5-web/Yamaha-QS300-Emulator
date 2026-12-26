@@ -4,12 +4,17 @@
 #include "qs300/firmware_rom_set.hpp"
 #include "qs300/reference_voice_bank.hpp"
 #include "qs300/swp00_output_scale.hpp"
+#include "qs300/swp00_h8_note_on_router.hpp"
+#include "qs300/swp00_h8_pitch.hpp"
+#include "qs300/swp00_h8_runtime_ram_snapshot.hpp"
 
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <cmath>
 #include <filesystem>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -50,6 +55,25 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeParameterLayout()
 
 class QS300Processor final : public juce::AudioProcessor
 {
+    struct H8NoteEventContext
+    {
+        qs300::Swp00H8NoteEffectPipelineInput input{};
+        qs300::Swp00H8PerKeyEffectRecordMemorySnapshot perKeyMemory{};
+        std::uint8_t midiChannel{};
+        std::uint8_t midiKey{};
+        std::uint8_t midiVelocity{};
+        std::uint32_t firmwareGeneration{};
+        qs300::Swp00H8EffectSendOutput attenuation{};
+        std::int16_t h8PitchCorrectionCents{};
+        qs300::Swp00H8NoteOnFallbackReason fallbackReason{
+            qs300::Swp00H8NoteOnFallbackReason::RuntimeUnavailable};
+        bool pipelineAttempted{};
+        bool noteRecordFound{};
+        bool attenuationValuesValid{};
+        bool h8PitchCorrectionValid{};
+    };
+    static constexpr std::size_t kH8NoteContextQueueCapacity = 16U;
+
 public:
     QS300Processor()
         : AudioProcessor(BusesProperties().withOutput(
@@ -281,6 +305,284 @@ public:
         m_keyboardMidiCollector.addMessageToQueue(juce::MidiMessage::noteOff(1, note));
     }
 
+    // Import an externally captured, complete H8 PartState image. It is not
+    // derived from a Factory Voice or guessed from the ordinary MIDI channel.
+    bool importH8PartStateSnapshot(
+        const qs300::Swp00H8PartStateSnapshot& snapshot,
+        std::string& error)
+    {
+        if (!m_roms.ready()) {
+            error = "QS300 firmware ROMs must be loaded before importing H8 PartState RAM";
+            return false;
+        }
+        if (m_h8Runtime == nullptr) {
+            auto candidate = std::make_unique<qs300::Swp00H8EffectRuntime>();
+            if (!candidate->load(m_roms, error))
+                return false;
+            m_h8Runtime = std::move(candidate);
+        }
+        // This runtime is producer-side only; updating its PartState snapshot
+        // cannot race with processBlock, which sees only precomputed send bytes.
+        return m_h8Runtime->load_part_state_snapshot(snapshot, error);
+    }
+
+    // Single-producer / audio-consumer queue. The producer resolves H8 effect
+    // attenuation and Part Detune cents. The audio callback receives only
+    // these completed values; it never copies PartState or resolves ROM data.
+    bool queueH8NoteEffectContext(
+        const qs300::Swp00H8NoteEffectPipelineInput& input,
+        std::uint8_t midiChannel,
+        std::uint8_t midiKey,
+        std::uint8_t midiVelocity,
+        const qs300::Swp00H8PerKeyEffectRecordMemorySnapshot* perKeyMemory = nullptr,
+        std::int16_t h8PitchCorrectionCents = 0,
+        bool h8PitchCorrectionValid = false)
+    {
+        const auto writeIndex = m_h8NoteContextWrite.load(std::memory_order_relaxed);
+        const auto nextWriteIndex = (writeIndex + 1U) % kH8NoteContextQueueCapacity;
+        if (nextWriteIndex == m_h8NoteContextRead.load(std::memory_order_acquire))
+            return false;
+
+        H8NoteEventContext pending{};
+        pending.input = input;
+        pending.midiChannel = midiChannel;
+        pending.midiKey = midiKey;
+        pending.midiVelocity = midiVelocity;
+        pending.h8PitchCorrectionCents = h8PitchCorrectionCents;
+        pending.h8PitchCorrectionValid = h8PitchCorrectionValid;
+        pending.firmwareGeneration =
+            m_h8ContextGeneration.load(std::memory_order_acquire);
+        if (perKeyMemory != nullptr) {
+            pending.perKeyMemory = *perKeyMemory;
+            pending.input.per_key_effect_record_memory = &pending.perKeyMemory;
+        } else {
+            pending.perKeyMemory = {};
+            pending.input.per_key_effect_record_memory = nullptr;
+        }
+
+        if (m_h8Runtime == nullptr || !m_h8Runtime->has_part_state_snapshot()) {
+            pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::RuntimeUnavailable;
+        } else {
+            qs300::Swp00H8NoteEffectPipelineResult pipeline{};
+            std::string pipelineError;
+            pending.pipelineAttempted = true;
+            if (!m_h8Runtime->process_note(pending.input,pipeline,pipelineError)) {
+                pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::PipelineRejected;
+            } else {
+                pending.noteRecordFound = pipeline.note_record_found;
+                pending.attenuationValuesValid = pipeline.attenuation_values_valid;
+                if (!pipeline.note_record_found) {
+                    pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::NoNoteRecord;
+                } else if (!pipeline.attenuation_values_valid) {
+                    pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::AttenuationUnavailable;
+                } else {
+                    pending.attenuation = pipeline.attenuation;
+                    pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::None;
+                }
+            }
+        }
+
+        // This pointer was used only by the producer-side pipeline call.
+        pending.input.per_key_effect_record_memory = nullptr;
+        m_h8NoteContexts[writeIndex] = pending;
+        m_h8NoteContextWrite.store(nextWriteIndex, std::memory_order_release);
+        return true;
+    }
+
+    // Decode a verified H8 mailbox frame against a raw, explicitly addressed
+    // RAM image and queue its matching Note On only after all required fields
+    // have been captured and the PartState snapshot has loaded successfully.
+    bool queueH8MailboxNotePacket(
+        const std::uint8_t* packetBytes,
+        std::size_t packetSize,
+        const qs300::Swp00H8RuntimeRamSnapshot& ramSnapshot,
+        std::uint32_t er3BaseAddress,
+        std::string& error)
+    {
+        error.clear();
+        if (!m_roms.ready()) {
+            error = "Load and verify QS300 firmware ROMs before decoding H8 mailbox packets.";
+            return false;
+        }
+        if (!m_h8PacketParser.ready() &&
+            !m_h8PacketParser.load(m_roms,error))
+            return false;
+
+        qs300::Swp00H8MidiPacket packet{};
+        if (!m_h8PacketParser.parse(packetBytes,packetSize,packet,error))
+            return false;
+        if (!packet.is_note_on()) {
+            error = "H8 mailbox frame is not a positive-velocity Note On.";
+            return false;
+        }
+
+        qs300::Swp00H8NoteEventContext eventContext{};
+        if (!ramSnapshot.build_note_event_context(
+                packet,er3BaseAddress,eventContext,error))
+            return false;
+        if (!importH8PartStateSnapshot(eventContext.part_state,error))
+            return false;
+
+        // The verified 0x0BA0A H8 path reads Multipart PartState +0x09/+0x0A,
+        // uses the normalized key at 0x611564 and converts the table result
+        // through the same cents accumulator later consumed by 0x09B14.
+        const auto partSlot = packet.part_state_slot.slot_index;
+        if (partSlot >= eventContext.part_state.records.size()) {
+            error = "H8 Note On selected an invalid PartState slot for Detune.";
+            return false;
+        }
+        const auto& partRecord = eventContext.part_state.records[partSlot];
+        qs300::Swp00H8PitchKeyScale pitchKeyScale;
+        if (!pitchKeyScale.load(m_roms,error))
+            return false;
+        const auto detuneInput =
+            qs300::Swp00H8PitchKeyScale::part_detune_input_word(
+                partRecord[0x09U],partRecord[0x0AU]);
+        std::int16_t h8PitchCorrectionCents = 0;
+        if (!pitchKeyScale.apply(
+                detuneInput,eventContext.pipeline_input.normalized_midi_key,
+                eventContext.pipeline_input.global_mode,
+                h8PitchCorrectionCents)) {
+            error = "QS300 H8 Part Detune pitch correction could not be resolved.";
+            return false;
+        }
+
+        const auto* perKeyMemory = eventContext.per_key_effect_memory_available
+            ? &eventContext.per_key_effect_memory : nullptr;
+        if (!queueH8NoteEffectContext(
+                eventContext.pipeline_input,packet.channel(),packet.data1,
+                packet.data2,perKeyMemory,h8PitchCorrectionCents,true)) {
+            error = "QS300 H8 Note On context queue is full; the matching MIDI event will use ordinary note playback.";
+            return false;
+        }
+        return true;
+    }
+
+    // Load a self-contained H8 capture package:
+    //   h8_capture.txt: ram_base=0x...... and er3_base=0x......
+    //   packet.bin: one raw internal MIDI+trailer frame
+    //   ram.bin: raw address-space bytes
+    // The prepared context is queued for one matching host MIDI Note On.
+    bool loadH8CapturePackage(const juce::File& folder,std::string& error)
+    {
+        error.clear();
+        if (!folder.isDirectory()) {
+            error = "H8 capture package path is not a folder.";
+            return false;
+        }
+
+        const auto manifestText = folder.getChildFile("h8_capture.txt").loadFileAsString();
+        if (manifestText.isEmpty()) {
+            error = "H8 capture package is missing h8_capture.txt.";
+            return false;
+        }
+
+        std::uint32_t ramBase = 0U;
+        std::uint32_t er3Base = 0U;
+        bool haveRamBase = false;
+        bool haveEr3Base = false;
+        std::istringstream manifest(manifestText.toStdString());
+        std::string line;
+        while (std::getline(manifest,line)) {
+            const auto equals = line.find('=');
+            if (equals == std::string::npos)
+                continue;
+            auto key = line.substr(0U,equals);
+            auto value = line.substr(equals+1U);
+            key.erase(std::remove_if(key.begin(),key.end(),
+                [](unsigned char ch) { return std::isspace(ch) != 0; }),key.end());
+            value.erase(std::remove_if(value.begin(),value.end(),
+                [](unsigned char ch) { return std::isspace(ch) != 0; }),value.end());
+            if (key.empty() || value.empty() || key[0]=='#')
+                continue;
+            try {
+                std::size_t consumed = 0U;
+                const auto parsed = std::stoul(value,&consumed,0);
+                if (consumed != value.size() || parsed > 0x00FFFFFFUL) {
+                    error = "Invalid 24-bit address in h8_capture.txt: " + key;
+                    return false;
+                }
+                if (key=="ram_base") {
+                    ramBase=static_cast<std::uint32_t>(parsed);
+                    haveRamBase=true;
+                } else if (key=="er3_base") {
+                    er3Base=static_cast<std::uint32_t>(parsed);
+                    haveEr3Base=true;
+                }
+            } catch (...) {
+                error = "Cannot parse address in h8_capture.txt: " + key;
+                return false;
+            }
+        }
+        if (!haveRamBase || !haveEr3Base) {
+            error = "h8_capture.txt must define ram_base and er3_base.";
+            return false;
+        }
+
+        juce::MemoryBlock packetBytes;
+        juce::MemoryBlock ramBytes;
+        if (!folder.getChildFile("packet.bin").loadFileAsData(packetBytes) ||
+            !folder.getChildFile("ram.bin").loadFileAsData(ramBytes)) {
+            error = "H8 capture package must contain readable packet.bin and ram.bin files.";
+            return false;
+        }
+        if (packetBytes.getSize()==0U || ramBytes.getSize()==0U) {
+            error = "H8 capture package packet.bin or ram.bin is empty.";
+            return false;
+        }
+
+        qs300::Swp00H8RuntimeRamSnapshot snapshot;
+        if (!snapshot.capture(
+                static_cast<const std::uint8_t*>(ramBytes.getData()),
+                ramBytes.getSize(),ramBase,error))
+            return false;
+        if (!queueH8MailboxNotePacket(
+                static_cast<const std::uint8_t*>(packetBytes.getData()),
+                packetBytes.getSize(),snapshot,er3Base,error))
+            return false;
+
+        m_h8CaptureMessage = "H8 capture queued. Play the exact MIDI channel, note and velocity from packet.bin once.";
+        return true;
+    }
+
+    juce::String h8CaptureMessage() const
+    {
+        return m_h8CaptureMessage;
+    }
+
+    bool hasPendingH8NoteContext() const noexcept
+    {
+        return m_h8NoteContextRead.load(std::memory_order_acquire) !=
+               m_h8NoteContextWrite.load(std::memory_order_acquire);
+    }
+
+    int lastH8NoteRouteReason() const noexcept
+    {
+        return m_lastH8NoteRouteReason.load(std::memory_order_relaxed);
+    }
+
+    juce::String lastH8NoteRouteDescription() const
+    {
+        switch (static_cast<qs300::Swp00H8NoteOnFallbackReason>(
+                    lastH8NoteRouteReason())) {
+        case qs300::Swp00H8NoteOnFallbackReason::None:
+            return "H8 attenuation applied to this note";
+        case qs300::Swp00H8NoteOnFallbackReason::NoEventContext:
+            return "No matching H8 capture; ordinary MIDI note path";
+        case qs300::Swp00H8NoteOnFallbackReason::RuntimeUnavailable:
+            return "H8 runtime / PartState snapshot unavailable";
+        case qs300::Swp00H8NoteOnFallbackReason::PipelineRejected:
+            return "H8 note-effect pipeline rejected capture";
+        case qs300::Swp00H8NoteOnFallbackReason::NoNoteRecord:
+            return "H8 note map returned no sample record";
+        case qs300::Swp00H8NoteOnFallbackReason::AttenuationUnavailable:
+            return "H8 attenuation not available on selected branch";
+        case qs300::Swp00H8NoteOnFallbackReason::RendererRejected:
+            return "Renderer rejected H8-start; ordinary note path used";
+        }
+        return "Unknown H8 note route state";
+    }
+
     bool midiNoteActive(int note) const noexcept
     {
         if (note < 0 || note > 127)
@@ -316,6 +618,10 @@ public:
         m_romState.store(ok ? 1 : -1, std::memory_order_release);
         m_romMessage = ok ? juce::String(m_roms.status().message)
                           : juce::String(error);
+        // Invalidate all H8 state derived from the previous firmware image.
+        m_h8ContextGeneration.fetch_add(1U,std::memory_order_acq_rel);
+        m_h8PacketParser.clear();
+        m_h8Runtime.reset();
         if (ok) {
             m_romPath = directory.getFullPathName();
             if (!loadFactoryVoiceMode())
@@ -460,11 +766,44 @@ public:
             markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
-            (void)renderer.note_on(
-                static_cast<std::uint8_t>(message.getChannel() - 1),
-                static_cast<std::uint8_t>(message.getNoteNumber()),
-                static_cast<std::uint8_t>(message.getVelocity()),
-                m_sampleRate.load(std::memory_order_relaxed));
+            const auto midiChannel = static_cast<std::uint8_t>(message.getChannel() - 1);
+            const auto midiKey = static_cast<std::uint8_t>(message.getNoteNumber());
+            const auto midiVelocity = static_cast<std::uint8_t>(message.getVelocity());
+            const auto contextReadIndex =
+                m_h8NoteContextRead.load(std::memory_order_relaxed);
+            const bool hasQueuedContext = contextReadIndex !=
+                m_h8NoteContextWrite.load(std::memory_order_acquire);
+            auto* context = hasQueuedContext
+                ? &m_h8NoteContexts[contextReadIndex] : nullptr;
+            const bool contextMatches = context != nullptr &&
+                context->firmwareGeneration ==
+                    m_h8ContextGeneration.load(std::memory_order_acquire) &&
+                context->midiChannel == midiChannel &&
+                context->midiKey == midiKey &&
+                context->midiVelocity == midiVelocity;
+            qs300::Swp00H8NoteOnRouteResult routeResult{};
+            (void)m_h8NoteOnRouter.note_on_precalculated(
+                renderer,
+                contextMatches && context->pipelineAttempted,
+                contextMatches && context->noteRecordFound,
+                contextMatches && context->attenuationValuesValid,
+                contextMatches && context->attenuationValuesValid
+                    ? &context->attenuation : nullptr,
+                contextMatches ? context->fallbackReason
+                               : qs300::Swp00H8NoteOnFallbackReason::NoEventContext,
+                midiChannel,midiKey,midiVelocity,
+                m_sampleRate.load(std::memory_order_relaxed),
+                routeResult,
+                contextMatches ? context->h8PitchCorrectionCents : 0,
+                contextMatches && context->h8PitchCorrectionValid);
+            if (context != nullptr) {
+                m_h8NoteContextRead.store(
+                    (contextReadIndex + 1U) % kH8NoteContextQueueCapacity,
+                    std::memory_order_release);
+            }
+            m_lastH8NoteRouteReason.store(
+                static_cast<int>(routeResult.fallback_reason),
+                std::memory_order_relaxed);
             m_midiEvents.fetch_add(1, std::memory_order_relaxed);
         }
         else if (message.isNoteOff())
@@ -523,6 +862,14 @@ public:
     {
         if (message.isNoteOn())
         {
+            // Keep producer/audio queue alignment even when no renderer is
+            // active: this Note On consumes the next prepared context slot.
+            const auto queued = m_h8NoteContextRead.load(std::memory_order_relaxed);
+            if (queued != m_h8NoteContextWrite.load(std::memory_order_acquire)) {
+                m_h8NoteContextRead.store(
+                    (queued + 1U) % kH8NoteContextQueueCapacity,
+                    std::memory_order_release);
+            }
             markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
@@ -564,6 +911,16 @@ public:
 
 private:
     qs300::FirmwareRomSet m_roms;
+    qs300::Swp00H8NoteOnRouter m_h8NoteOnRouter;
+    qs300::Swp00H8MidiPacketParser m_h8PacketParser;
+    std::unique_ptr<qs300::Swp00H8EffectRuntime> m_h8Runtime;
+    std::atomic<std::uint32_t> m_h8ContextGeneration{0U};
+    std::array<H8NoteEventContext,kH8NoteContextQueueCapacity> m_h8NoteContexts{};
+    std::atomic<std::size_t> m_h8NoteContextWrite{0U};
+    std::atomic<std::size_t> m_h8NoteContextRead{0U};
+    std::atomic<int> m_lastH8NoteRouteReason{
+        static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::NoEventContext)};
+    juce::String m_h8CaptureMessage{"NO H8 CAPTURE PACKAGE LOADED"};
     juce::MidiMessageCollector m_keyboardMidiCollector;
     std::array<std::array<std::atomic<unsigned int>, 128>, 16> m_activeKeys{};
     std::array<std::uint8_t, 16> m_rpn_msb{};
@@ -978,6 +1335,9 @@ private:
         menu.addSeparator();
         menu.addItem(5, "Reset program to 001");
         menu.addItem(6, "Switch to QS300 factory Voices 001-128");
+        menu.addSeparator();
+        menu.addItem(7, "Queue one captured H8 Note On package...");
+        menu.addItem(8, "Show H8 capture / last-route status");
 
         juce::Component::SafePointer<QS300Editor> safeThis(this);
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this),
@@ -996,6 +1356,10 @@ private:
                     safeThis->processor.setCurrentProgram(0);
                 else if (result == 6 && !safeThis->processor.loadFactoryVoiceMode())
                     safeThis->showBundleStatus();
+                else if (result == 7)
+                    safeThis->chooseH8CaptureFolder();
+                else if (result == 8)
+                    safeThis->showH8CaptureStatus();
                 safeThis->repaint();
             });
     }
@@ -1047,6 +1411,47 @@ private:
                     safeThis->showRomStatus();
                 safeThis->repaint();
             });
+    }
+
+    void chooseH8CaptureFolder()
+    {
+        chooser = std::make_unique<juce::FileChooser>(
+            "Select an H8 capture package folder (h8_capture.txt, packet.bin, ram.bin)",
+            juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
+            "*");
+        juce::Component::SafePointer<QS300Editor> safeThis(this);
+        chooser->launchAsync(
+            juce::FileBrowserComponent::openMode |
+                juce::FileBrowserComponent::canSelectDirectories,
+            [safeThis](const juce::FileChooser& fileChooser) {
+                if (safeThis == nullptr)
+                    return;
+                const auto folder = fileChooser.getResult();
+                if (folder.isDirectory()) {
+                    std::string error;
+                    if (!safeThis->processor.loadH8CapturePackage(folder,error))
+                        juce::AlertWindow::showMessageBoxAsync(
+                            juce::MessageBoxIconType::WarningIcon,
+                            "QS300 H8 capture rejected",juce::String(error));
+                }
+                safeThis->repaint();
+            });
+    }
+
+    void showH8CaptureStatus()
+    {
+        const auto routeReason = processor.lastH8NoteRouteReason();
+        const auto pending = processor.hasPendingH8NoteContext();
+        const auto message = processor.h8CaptureMessage() +
+            "\nPrepared H8 context pending: " + (pending ? "yes" : "no") +
+            "\nLast Note On route: " + processor.lastH8NoteRouteDescription() +
+            "\nInternal route code: " + juce::String(routeReason);
+        const bool success = routeReason==
+            static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::None);
+        juce::AlertWindow::showMessageBoxAsync(
+            pending || success ? juce::MessageBoxIconType::InfoIcon
+                               : juce::MessageBoxIconType::WarningIcon,
+            "QS300 H8 capture status",message);
     }
 
     void showRomStatus()

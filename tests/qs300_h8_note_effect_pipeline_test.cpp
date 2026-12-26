@@ -3,8 +3,12 @@
 #include "qs300/swp00_h8_part_effect_command_dispatcher.hpp"
 #include "qs300/swp00_h8_part_effect_state.hpp"
 #include "qs300/swp00_h8_per_key_effect_record_writer.hpp"
+#include "qs300/swp00_h8_note_on_router.hpp"
+#include "qs300/swp00_h8_midi_packet_parser.hpp"
+#include "qs300/swp00_h8_runtime_ram_snapshot.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdio>
 #include <cstdint>
@@ -34,6 +38,13 @@ void put_be16(std::vector<std::uint8_t>& rom, std::size_t offset,
               std::uint16_t value) {
     rom[offset] = static_cast<std::uint8_t>(value >> 8U);
     rom[offset + 1U] = static_cast<std::uint8_t>(value & 0xFFU);
+}
+void put_ram8(std::vector<std::uint8_t>& ram,std::uint32_t base,
+              std::uint32_t address,std::uint8_t value) {
+    require_at(address>=base,__LINE__);
+    const auto offset=static_cast<std::size_t>(address-base);
+    require_at(offset<ram.size(),__LINE__);
+    ram[offset]=value;
 }
 
 void seed_part_state_power_on(std::vector<std::uint8_t>& rom) {
@@ -236,6 +247,11 @@ int main() {
 
     seed_effect_dispatch(rom);
 
+    // H8 packet parser's fixed MIDI event byte-count table.
+    const std::array<std::uint8_t,8U> midi_lengths{{3U,3U,3U,3U,2U,2U,3U,0U}};
+    copy(rom,qs300::Swp00H8MidiPacketParser::kMidiLengthTableOffset,
+         midi_lengths.data(),midi_lengths.size());
+
     // Verified dry/wet/correction LUT regions used by the exact H8 calculator.
     for (std::size_t i=0; i<128U; ++i) {
         const auto attenuation=static_cast<std::uint8_t>(255U-(i*255U)/127U);
@@ -317,9 +333,15 @@ int main() {
                               send_calculator,input,result,error));
     require(!error.empty());
 
+    // Extract the selected object from an explicit H8 RAM byte image before
+    // exercising the same per-key record reader used by the note pipeline.
+    std::vector<std::uint8_t> per_key_ram(
+        qs300::Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride,0U);
     qs300::Swp00H8PerKeyEffectRecordMemorySnapshot per_key_memory{};
-    per_key_memory.base_address=0x0060E9BEU;
-    per_key_memory.ready=true;
+    qs300::Swp00H8PerKeyEffectRecordResolver per_key_capture;
+    require(per_key_capture.capture(
+        per_key_ram.data(),per_key_ram.size(),0x0060E9BEU,0x0060E9BEU,
+        per_key_memory,error));
     qs300::Swp00H8PerKeyEffectRecordWriter per_key_writer;
     qs300::Swp00H8PerKeyEffectRecordWriteResult write_result{};
     require(per_key_writer.write(part,per_key_memory,qs300::Swp00H8PerKeyEffectSend::Reverb,
@@ -347,6 +369,67 @@ int main() {
         (static_cast<std::uint16_t>(17U*71U*2U))>>8U));
     require(result.attenuation.chorus_curve_index==static_cast<std::uint8_t>(
         (static_cast<std::uint16_t>(29U*62U*2U))>>8U));
+
+    // End-to-end join: parse a real H8 frame, recover its PartState/per-key
+    // object from an explicit address-space dump, and feed that generated
+    // context back into the exact same note-effect pipeline.
+    constexpr std::uint32_t ram_base=0x00600000U;
+    constexpr std::uint32_t er3_base=0x00600100U;
+    std::vector<std::uint8_t> raw_h8_ram(0x20000U,0U);
+    for(std::size_t slot=0;slot<part_snapshot.records.size();++slot) {
+        const auto address=0x0060C5AEU+
+            static_cast<std::uint32_t>(slot)*0x120U;
+        copy(raw_h8_ram,static_cast<std::size_t>(address-ram_base),
+             part_snapshot.records[slot].data(),
+             part_snapshot.records[slot].size());
+    }
+    for(std::size_t record=0;record<per_key_memory.records.size();++record) {
+        const auto offset=static_cast<std::size_t>(0x0060E9BEU-ram_base)+
+            record*qs300::Swp00H8PerKeyEffectRecordMemorySnapshot::kRecordStride;
+        copy(raw_h8_ram,offset,per_key_memory.records[record].data(),
+             per_key_memory.records[record].size());
+    }
+    put_ram8(raw_h8_ram,ram_base,0x0060FDC0U,0U);
+    put_ram8(raw_h8_ram,ram_base,0x00611564U,60U);
+    put_ram8(raw_h8_ram,ram_base,0x00611565U,100U);
+    put_ram8(raw_h8_ram,ram_base,0x00611562U,60U);
+    put_ram8(raw_h8_ram,ram_base,0x00611C42U,0U);
+    put_ram8(raw_h8_ram,ram_base,0x00611C43U,3U);
+    put_ram8(raw_h8_ram,ram_base,0x00600372U,1U);
+    put_ram8(raw_h8_ram,ram_base,0x00600373U,1U);
+    put_ram8(raw_h8_ram,ram_base,er3_base+0x41U,7U);
+    put_ram8(raw_h8_ram,ram_base,er3_base+0x4AU,1U);
+
+    qs300::Swp00H8MidiPacketParser packet_parser;
+    require(packet_parser.load_normalized_subcpu(rom,error));
+    const std::array<std::uint8_t,4U> raw_packet{{0x98U,0x3CU,0x64U,0x02U}};
+    qs300::Swp00H8MidiPacket packet{};
+    require(packet_parser.parse(raw_packet.data(),raw_packet.size(),packet,error));
+    require(packet.is_note_on() && packet.part_state_slot.slot_index==24U);
+
+    qs300::Swp00H8RuntimeRamSnapshot h8_ram_snapshot;
+    require(h8_ram_snapshot.capture(raw_h8_ram.data(),raw_h8_ram.size(),ram_base,error));
+    qs300::Swp00H8NoteEventContext captured_context{};
+    require(h8_ram_snapshot.build_note_event_context(
+        packet,er3_base,captured_context,error));
+    require(captured_context.per_key_effect_memory_available);
+    captured_context.pipeline_input.per_key_effect_record_memory=
+        &captured_context.per_key_effect_memory;
+
+    qs300::Swp00H8NoteEffectPipelineResult captured_result{};
+    require(pipeline.resolve(slot_map,page_tables,captured_context.part_state,
+        note_map,send_calculator,captured_context.pipeline_input,
+        captured_result,error));
+    require(captured_result.note_record_found &&
+            captured_result.attenuation_values_valid);
+    require(captured_result.note_record.secondary_pointer_kind==
+        qs300::Swp00H8RecordPointerKind::PerKeyRecordTable);
+    require(captured_result.branches.calculator_input.note_reverb_send==17U);
+    require(captured_result.branches.calculator_input.note_chorus_send==29U);
+    require(captured_result.attenuation.reverb_curve_index==
+            result.attenuation.reverb_curve_index);
+    require(captured_result.attenuation.chorus_curve_index==
+            result.attenuation.chorus_curve_index);
 
     // A nonzero secondary +7 follows H8's dry-mute / Variation path.
     require(per_key_writer.write(part,per_key_memory,qs300::Swp00H8PerKeyEffectSend::Variation,
@@ -436,6 +519,21 @@ int main() {
     require(after.attenuation.reverb_curve_index==
         static_cast<std::uint8_t>((static_cast<std::uint16_t>(40U*80U*2U))>>8U));
     require(after.attenuation.reverb_curve_index!=before.attenuation.reverb_curve_index);
+
+    // The same verified event context automatically enters the H8 pipeline
+    // at Note On. This renderer has no loaded voice bank, so the test expects
+    // a diagnosed renderer rejection followed by the ordinary note fallback.
+    qs300::ReferenceVoiceRenderer note_renderer;
+    qs300::Swp00H8NoteOnRouter note_router;
+    qs300::Swp00H8NoteOnRouteResult route_result{};
+    std::string route_error;
+    (void)note_router.note_on(note_renderer,&runtime,&input,7U,60U,100U,
+                              44100.0,route_result,route_error);
+    require(route_result.pipeline_attempted);
+    require(route_result.note_record_found && route_result.attenuation_values_valid);
+    require(route_result.fallback_reason==
+        qs300::Swp00H8NoteOnFallbackReason::RendererRejected);
+    require(route_result.ordinary_note_fallback && !route_result.h8_effects_applied);
 
     qs300::Swp00H8PartStateSnapshot updated_snapshot{};
     require(runtime.copy_part_state_snapshot(updated_snapshot,error));

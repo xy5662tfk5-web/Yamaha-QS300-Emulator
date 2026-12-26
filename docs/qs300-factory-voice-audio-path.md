@@ -19,7 +19,9 @@ For each MIDI note, the host renderer:
 4. Builds the SWP00 loop address, pre-loop count, loop length, format and phase
    from that descriptor and starts one SWP00 voice channel per active Element.
 5. Uses descriptor root key/fine tune, factory Element detune/note shift,
-   sample-rate correction and the verified pitch-bend path to calculate pitch.
+   Pitch Scaling Rate and Center Note, sample-rate correction and the verified
+   pitch-bend path to calculate pitch. The documented tracking rates (100%,
+   50%, 20%, 10%, 5%, 0%) now control keyboard tracking around Center Note.
 6. Mixes the active factory Elements through the existing SWP00 stream,
    envelope/filter/LFO and dry channel mixer.
 
@@ -35,7 +37,8 @@ The following are now directly connected to the factory note path:
 - the ROM Wave Number/key-split directory and descriptor sample addresses;
 - the verified 4 MiB QS300 SWP00 Wave ROM;
 - descriptor root key/fine tune and factory Element detune/note shift;
-- note-on, note-off, sustain, pitch bend and the shared SWP00 dry channel path.
+- documented Yamaha Pitch Scaling Rate / Center Note conversion;
+- note-on, note-off, sustain, pitch bend and the shared SWP00 channel path.
 
 The first factory Element-to-SWP00 register translator is intentionally
 conservative and labelled provisional. It maps basic filter, LFO, AEG attack /
@@ -44,8 +47,10 @@ It does not yet reproduce all Yamaha parameter curves or the complete
 H8 per-note PEG/FEG/key-scaling calculations. Factory Element Address Offset
 is retained by the parser/resolver but is not yet applied to sample addresses.
 
-The MEG remains an audited dry bypass until the runtime coefficients and
-effect routing are recovered. Reverb, Chorus and Variation are therefore not
-claimed to match the QS300. This change connects authentic factory samples and
-voice/element selection to the live audio path; it is not a claim of complete
-cycle-accurate QS300 emulation.
+The MEG processor is connected after the AWM2 bus mix and factory program
+profiles are loaded from the verified SubCPU ROM. The remaining effect work is
+to establish complete runtime coefficient/state fidelity and compare the wet
+output with MAME and hardware. The current factory Element register translator
+is still provisional: PEG/FEG, velocity sensitivity, key scaling for level
+and filter, complete AEG stages, pan law and Address Offset are not all
+reconstructed. This is not a claim of complete cycle-accurate QS300 emulation.

@@ -17,6 +17,9 @@ add_library(qs300_core STATIC
     src/swp00_part_state_slot_map.cpp
     src/swp00_h8_part_note_page_resolver.cpp
     src/swp00_h8_note_effect_pipeline.cpp
+    src/swp00_h8_note_on_router.cpp
+    src/swp00_h8_midi_packet_parser.cpp
+    src/swp00_h8_runtime_ram_snapshot.cpp
     src/reference_voice_bank.cpp
     src/swp00_sample_stream.cpp
     src/swp00_h8_pitch.cpp
@@ -74,6 +77,9 @@ target_link_libraries(qs300_factory_voice_probe PRIVATE qs300_core)
 add_executable(qs300_note_record_probe tools/qs300_note_record_probe.cpp)
 target_link_libraries(qs300_note_record_probe PRIVATE qs300_core)
 
+add_executable(qs300_h8_note_event_probe tools/qs300_h8_note_event_probe.cpp)
+target_link_libraries(qs300_h8_note_event_probe PRIVATE qs300_core)
+
 if(QS300_BUILD_TESTS)
     enable_testing()
     add_executable(qs300_core_test tests/qs300_core_test.cpp)
@@ -87,6 +93,14 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_factory_voice_test tests/qs300_factory_voice_test.cpp)
     target_link_libraries(qs300_factory_voice_test PRIVATE qs300_core)
     add_test(NAME qs300_factory_voice_test COMMAND qs300_factory_voice_test)
+
+    add_executable(qs300_factory_pitch_scaling_test tests/qs300_factory_pitch_scaling_test.cpp)
+    target_link_libraries(qs300_factory_pitch_scaling_test PRIVATE qs300_core)
+    add_test(NAME qs300_factory_pitch_scaling_test COMMAND qs300_factory_pitch_scaling_test)
+
+    add_executable(qs300_h8_pitch_key_scale_test tests/qs300_h8_pitch_key_scale_test.cpp)
+    target_link_libraries(qs300_h8_pitch_key_scale_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_pitch_key_scale_test COMMAND qs300_h8_pitch_key_scale_test)
 
     add_executable(qs300_q3v_bank_image_test tests/qs300_q3v_bank_image_test.cpp)
     target_link_libraries(qs300_q3v_bank_image_test PRIVATE qs300_core)
@@ -118,6 +132,22 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_h8_per_key_effect_record_resolver_test tests/qs300_h8_per_key_effect_record_resolver_test.cpp)
     target_link_libraries(qs300_h8_per_key_effect_record_resolver_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_per_key_effect_record_resolver_test COMMAND qs300_h8_per_key_effect_record_resolver_test)
+
+    add_executable(qs300_h8_note_send_awm2_test tests/qs300_h8_note_send_awm2_test.cpp)
+    target_link_libraries(qs300_h8_note_send_awm2_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_note_send_awm2_test COMMAND qs300_h8_note_send_awm2_test)
+
+    add_executable(qs300_h8_note_on_router_test tests/qs300_h8_note_on_router_test.cpp)
+    target_link_libraries(qs300_h8_note_on_router_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_note_on_router_test COMMAND qs300_h8_note_on_router_test)
+
+    add_executable(qs300_h8_midi_packet_parser_test tests/qs300_h8_midi_packet_parser_test.cpp)
+    target_link_libraries(qs300_h8_midi_packet_parser_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_midi_packet_parser_test COMMAND qs300_h8_midi_packet_parser_test)
+
+    add_executable(qs300_h8_runtime_ram_snapshot_test tests/qs300_h8_runtime_ram_snapshot_test.cpp)
+    target_link_libraries(qs300_h8_runtime_ram_snapshot_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_runtime_ram_snapshot_test COMMAND qs300_h8_runtime_ram_snapshot_test)
 
     add_executable(qs300_h8_per_key_effect_record_writer_test tests/qs300_h8_per_key_effect_record_writer_test.cpp)
     target_link_libraries(qs300_h8_per_key_effect_record_writer_test PRIVATE qs300_core)
