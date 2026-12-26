@@ -5,6 +5,7 @@
 #include "qs300/reference_voice_bank.hpp"
 #include "qs300/swp00_output_scale.hpp"
 #include "qs300/swp00_h8_note_on_router.hpp"
+#include "qs300/swp00_h8_pitch.hpp"
 #include "qs300/swp00_h8_runtime_ram_snapshot.hpp"
 
 #include <array>
@@ -63,11 +64,13 @@ class QS300Processor final : public juce::AudioProcessor
         std::uint8_t midiVelocity{};
         std::uint32_t firmwareGeneration{};
         qs300::Swp00H8EffectSendOutput attenuation{};
+        std::int16_t h8PitchCorrectionCents{};
         qs300::Swp00H8NoteOnFallbackReason fallbackReason{
             qs300::Swp00H8NoteOnFallbackReason::RuntimeUnavailable};
         bool pipelineAttempted{};
         bool noteRecordFound{};
         bool attenuationValuesValid{};
+        bool h8PitchCorrectionValid{};
     };
     static constexpr std::size_t kH8NoteContextQueueCapacity = 16U;
 
@@ -331,7 +334,9 @@ public:
         std::uint8_t midiChannel,
         std::uint8_t midiKey,
         std::uint8_t midiVelocity,
-        const qs300::Swp00H8PerKeyEffectRecordMemorySnapshot* perKeyMemory = nullptr)
+        const qs300::Swp00H8PerKeyEffectRecordMemorySnapshot* perKeyMemory = nullptr,
+        std::int16_t h8PitchCorrectionCents = 0,
+        bool h8PitchCorrectionValid = false)
     {
         const auto writeIndex = m_h8NoteContextWrite.load(std::memory_order_relaxed);
         const auto nextWriteIndex = (writeIndex + 1U) % kH8NoteContextQueueCapacity;
@@ -343,6 +348,8 @@ public:
         pending.midiChannel = midiChannel;
         pending.midiKey = midiKey;
         pending.midiVelocity = midiVelocity;
+        pending.h8PitchCorrectionCents = h8PitchCorrectionCents;
+        pending.h8PitchCorrectionValid = h8PitchCorrectionValid;
         pending.firmwareGeneration =
             m_h8ContextGeneration.load(std::memory_order_acquire);
         if (perKeyMemory != nullptr) {
@@ -416,11 +423,35 @@ public:
         if (!importH8PartStateSnapshot(eventContext.part_state,error))
             return false;
 
+        // The verified 0x0BA0A H8 path reads Multipart PartState +0x09/+0x0A,
+        // uses the normalized key at 0x611564 and converts the table result
+        // through the same cents accumulator later consumed by 0x09B14.
+        const auto partSlot = packet.part_state_slot.slot_index;
+        if (partSlot >= eventContext.part_state.records.size()) {
+            error = "H8 Note On selected an invalid PartState slot for Detune.";
+            return false;
+        }
+        const auto& partRecord = eventContext.part_state.records[partSlot];
+        qs300::Swp00H8PitchKeyScale pitchKeyScale;
+        if (!pitchKeyScale.load(m_roms,error))
+            return false;
+        const auto detuneInput =
+            qs300::Swp00H8PitchKeyScale::part_detune_input_word(
+                partRecord[0x09U],partRecord[0x0AU]);
+        std::int16_t h8PitchCorrectionCents = 0;
+        if (!pitchKeyScale.apply(
+                detuneInput,eventContext.pipeline_input.normalized_midi_key,
+                eventContext.pipeline_input.global_mode,
+                h8PitchCorrectionCents)) {
+            error = "QS300 H8 Part Detune pitch correction could not be resolved.";
+            return false;
+        }
+
         const auto* perKeyMemory = eventContext.per_key_effect_memory_available
             ? &eventContext.per_key_effect_memory : nullptr;
         if (!queueH8NoteEffectContext(
                 eventContext.pipeline_input,packet.channel(),packet.data1,
-                packet.data2,perKeyMemory)) {
+                packet.data2,perKeyMemory,h8PitchCorrectionCents,true)) {
             error = "QS300 H8 Note On context queue is full; the matching MIDI event will use ordinary note playback.";
             return false;
         }
@@ -762,7 +793,9 @@ public:
                                : qs300::Swp00H8NoteOnFallbackReason::NoEventContext,
                 midiChannel,midiKey,midiVelocity,
                 m_sampleRate.load(std::memory_order_relaxed),
-                routeResult);
+                routeResult,
+                contextMatches ? context->h8PitchCorrectionCents : 0,
+                contextMatches && context->h8PitchCorrectionValid);
             if (context != nullptr) {
                 m_h8NoteContextRead.store(
                     (contextReadIndex + 1U) % kH8NoteContextQueueCapacity,
