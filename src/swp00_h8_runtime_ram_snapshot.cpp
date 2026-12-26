@@ -23,6 +23,15 @@ constexpr std::uint32_t kGlobalModeSelectorAddress=0x611C43U;
 constexpr std::uint32_t kVariationCorrectionOffset=0x41U;
 constexpr std::uint32_t kExpandedObjectActiveOffset=0x4AU;
 
+std::uint32_t read_be32_from_record(
+    const Swp00H8PartStateSnapshot::Record& record,
+    std::size_t offset) noexcept {
+    return (static_cast<std::uint32_t>(record[offset])<<24U) |
+           (static_cast<std::uint32_t>(record[offset+1U])<<16U) |
+           (static_cast<std::uint32_t>(record[offset+2U])<<8U) |
+           static_cast<std::uint32_t>(record[offset+3U]);
+}
+
 bool is_per_key_object_base(std::uint32_t address) noexcept {
     if(address<Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress)
         return false;
@@ -88,19 +97,6 @@ bool Swp00H8RuntimeRamSnapshot::read_u8(
     return true;
 }
 
-bool Swp00H8RuntimeRamSnapshot::read_be32(
-    std::uint32_t address,std::uint32_t& value) const noexcept {
-    value=0U;
-    if(!contains(address,4U))
-        return false;
-    const auto offset=static_cast<std::size_t>(address-m_base_address);
-    value=(static_cast<std::uint32_t>(m_bytes[offset])<<24U) |
-          (static_cast<std::uint32_t>(m_bytes[offset+1U])<<16U) |
-          (static_cast<std::uint32_t>(m_bytes[offset+2U])<<8U) |
-          static_cast<std::uint32_t>(m_bytes[offset+3U]);
-    return true;
-}
-
 bool Swp00H8RuntimeRamSnapshot::copy_part_state(
     Swp00H8PartStateSnapshot& result,std::string& error) const noexcept {
     result={};
@@ -113,7 +109,8 @@ bool Swp00H8RuntimeRamSnapshot::copy_part_state(
     constexpr auto base=Swp00H8PartStatePowerOnInitializer::kPartStateBaseAddress;
     constexpr auto stride=Swp00H8PartStatePowerOnInitializer::kPartStateStride;
     for(std::size_t slot=0;slot<result.records.size();++slot) {
-        const auto address=base+static_cast<std::uint32_t>(slot)*stride;
+        const auto address=static_cast<std::uint32_t>(
+            base+static_cast<std::uint32_t>(slot)*stride);
         if(!contains(address,Swp00H8PartStateSnapshot::kRecordBytes)) {
             result={};
             error="QS300 H8 RAM image does not contain all 32 complete 0x120-byte PartState records";
@@ -197,7 +194,7 @@ bool Swp00H8RuntimeRamSnapshot::build_note_event_context(
 
     const auto slot=static_cast<std::size_t>(packet.part_state_slot.slot_index);
     const auto& part_record=part_state.records[slot];
-    const auto per_key_table=read_be32(part_record,0xC2U);
+    const auto per_key_table=read_be32_from_record(part_record,0xC2U);
 
     Swp00H8NoteEffectPipelineInput input{};
     input.midi_status=packet.status;
