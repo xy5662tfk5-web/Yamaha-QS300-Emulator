@@ -309,14 +309,15 @@ public:
             error = "QS300 firmware ROMs must be loaded before importing H8 PartState RAM";
             return false;
         }
-        auto candidate = std::make_unique<qs300::Swp00H8EffectRuntime>();
-        if (!candidate->load(m_roms, error) ||
-            !candidate->load_part_state_snapshot(snapshot, error))
-            return false;
-        // H8 runtime is producer-side only; audio callbacks consume only
-        // precomputed effect-send bytes from the fixed queue.
-        m_h8Runtime = std::move(candidate);
-        return true;
+        if (m_h8Runtime == nullptr) {
+            auto candidate = std::make_unique<qs300::Swp00H8EffectRuntime>();
+            if (!candidate->load(m_roms, error))
+                return false;
+            m_h8Runtime = std::move(candidate);
+        }
+        // This runtime is producer-side only; updating its PartState snapshot
+        // cannot race with processBlock, which sees only precomputed send bytes.
+        return m_h8Runtime->load_part_state_snapshot(snapshot, error);
     }
 
     // Single-producer / audio-consumer queue. The producer runs the H8
