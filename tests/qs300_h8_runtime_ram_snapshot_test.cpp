@@ -37,7 +37,7 @@ int main() {
     constexpr std::uint32_t ram_base=0x600000U;
     std::vector<std::uint8_t> ram(0x20000U,0U);
 
-    // The verified MIDI packet B8/C8 with trailer 02 selects PartState slot 24.
+    // The verified H8 status 0x98 with trailer 0x02 selects PartState slot 24.
     constexpr std::uint32_t slot_address=0x60E0AEU;
     write_be32(ram,ram_base,slot_address+0xC2U,0x60E9BEU);
 
@@ -115,11 +115,12 @@ int main() {
 
     Swp00H8NoteEventContext non_note{};
     packet.status=0xB8U;
-    packet.is_note_on();
     REQUIRE(!snapshot.build_note_event_context(packet,er3,non_note,error));
 
-    // An unknown nonzero PartState+0xC2 pointer is not silently ignored or
+    // Reuse the valid Note On packet while testing a nonzero unsupported
+    // PartState+0xC2 pointer. It is not silently ignored or
     // replaced with a primary ROM record.
+    packet.status=0x98U;
     auto bad_pointer_ram=ram;
     write_be32(bad_pointer_ram,ram_base,slot_address+0xC2U,0x0060EEBFU);
     Swp00H8RuntimeRamSnapshot bad_pointer_snapshot;
