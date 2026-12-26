@@ -75,8 +75,10 @@ int main() {
     detune_negative.fill(0x0039U);
     detune_positive[0U]=0xE019U;
     detune_negative[0U]=0xFFFFU;
-    detune_positive[69U]=0x063AU;
-    detune_negative[69U]=0x0659U;
+    for (std::size_t key = 1U; key <= 69U; ++key) {
+        detune_positive[key]=0x063AU;
+        detune_negative[key]=0x0659U;
+    }
     detune_positive[127U]=0x0039U;
     detune_negative[127U]=0x0039U;
     if (Swp00H8PitchKeyScale::apply_with_tables(
