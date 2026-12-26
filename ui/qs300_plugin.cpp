@@ -462,6 +462,9 @@ public:
         m_romState.store(ok ? 1 : -1, std::memory_order_release);
         m_romMessage = ok ? juce::String(m_roms.status().message)
                           : juce::String(error);
+        // Invalidate all H8 state derived from the previous firmware image.
+        m_h8PacketParser.clear();
+        m_h8Runtime.reset();
         if (ok) {
             m_romPath = directory.getFullPathName();
             if (!loadFactoryVoiceMode())
