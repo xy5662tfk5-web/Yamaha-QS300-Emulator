@@ -508,13 +508,18 @@ public:
             return false;
 
         m_h8CaptureMessage = "H8 capture queued. Play the exact MIDI channel, note and velocity from packet.bin once.";
-        m_h8CaptureState.store(1,std::memory_order_release);
         return true;
     }
 
     juce::String h8CaptureMessage() const
     {
         return m_h8CaptureMessage;
+    }
+
+    bool hasPendingH8NoteContext() const noexcept
+    {
+        return m_h8NoteContextRead.load(std::memory_order_acquire) !=
+               m_h8NoteContextWrite.load(std::memory_order_acquire);
     }
 
     int lastH8NoteRouteReason() const noexcept
@@ -853,7 +858,6 @@ private:
     std::atomic<std::size_t> m_h8NoteContextRead{0U};
     std::atomic<int> m_lastH8NoteRouteReason{
         static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::NoEventContext)};
-    std::atomic<int> m_h8CaptureState{0};
     juce::String m_h8CaptureMessage{"NO H8 CAPTURE PACKAGE LOADED"};
     juce::MidiMessageCollector m_keyboardMidiCollector;
     std::array<std::array<std::atomic<unsigned int>, 128>, 16> m_activeKeys{};
@@ -1374,14 +1378,16 @@ private:
 
     void showH8CaptureStatus()
     {
+        const auto routeReason = processor.lastH8NoteRouteReason();
+        const auto pending = processor.hasPendingH8NoteContext();
         const auto message = processor.h8CaptureMessage() +
-            "\nLast Note On route reason code: " +
-            juce::String(processor.lastH8NoteRouteReason());
+            "\nPrepared H8 context pending: " + (pending ? "yes" : "no") +
+            "\nLast Note On route reason code: " + juce::String(routeReason);
+        const bool success = routeReason==
+            static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::None);
         juce::AlertWindow::showMessageBoxAsync(
-            processor.lastH8NoteRouteReason()==
-                static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::None)
-                ? juce::MessageBoxIconType::InfoIcon
-                : juce::MessageBoxIconType::WarningIcon,
+            pending || success ? juce::MessageBoxIconType::InfoIcon
+                               : juce::MessageBoxIconType::WarningIcon,
             "QS300 H8 capture status",message);
     }
 
