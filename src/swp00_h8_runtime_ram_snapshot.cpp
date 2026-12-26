@@ -143,9 +143,16 @@ bool Swp00H8RuntimeRamSnapshot::build_note_event_context(
         error="QS300 H8 event context builder requires a positive-velocity Note On packet";
         return false;
     }
-    if(static_cast<std::size_t>(packet.part_state_slot.slot_index)>=
-       Swp00H8PartStateSnapshot::kSlotCount) {
-        error="QS300 H8 packet does not contain a valid PartState slot selection";
+    if(packet.part_state_slot.midi_status!=packet.status ||
+       packet.part_state_slot.channel_nibble!=
+           static_cast<std::uint8_t>(packet.status&0x0FU) ||
+       static_cast<std::size_t>(packet.part_state_slot.normalized_index)>=
+           Swp00PartStateSlotMap::kTableEntries ||
+       static_cast<std::size_t>(packet.part_state_slot.slot_index)>=
+           Swp00H8PartStateSnapshot::kSlotCount ||
+       packet.part_state_slot.state_address!=
+           Swp00PartStateSlotMap::state_address(packet.part_state_slot.slot_index)) {
+        error="QS300 H8 packet contains an inconsistent PartState slot selection";
         return false;
     }
 
