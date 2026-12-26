@@ -46,6 +46,21 @@ public:
         double sample_rate,
         Swp00H8NoteOnRouteResult& result,
         std::string& error) const;
+
+    // Real-time safe consumer for a result computed before the audio callback.
+    // It performs no string work or H8 pipeline processing on the audio thread.
+    std::size_t note_on_precalculated(
+        ReferenceVoiceRenderer& renderer,
+        bool pipeline_attempted,
+        bool note_record_found,
+        bool attenuation_values_valid,
+        const Swp00H8EffectSendOutput* attenuation,
+        Swp00H8NoteOnFallbackReason fallback_reason,
+        std::uint8_t midi_channel,
+        std::uint8_t key,
+        std::uint8_t velocity,
+        double sample_rate,
+        Swp00H8NoteOnRouteResult& result) const noexcept;
 };
 
 } // namespace qs300
