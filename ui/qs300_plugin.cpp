@@ -9,9 +9,11 @@
 
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <cmath>
 #include <filesystem>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -422,6 +424,99 @@ public:
         return true;
     }
 
+    // Load a self-contained H8 capture package:
+    //   h8_capture.txt: ram_base=0x...... and er3_base=0x......
+    //   packet.bin: one raw internal MIDI+trailer frame
+    //   ram.bin: raw address-space bytes
+    // The prepared context is queued for one matching host MIDI Note On.
+    bool loadH8CapturePackage(const juce::File& folder,std::string& error)
+    {
+        error.clear();
+        if (!folder.isDirectory()) {
+            error = "H8 capture package path is not a folder.";
+            return false;
+        }
+
+        const auto manifestText = folder.getChildFile("h8_capture.txt").loadFileAsString();
+        if (manifestText.isEmpty()) {
+            error = "H8 capture package is missing h8_capture.txt.";
+            return false;
+        }
+
+        std::uint32_t ramBase = 0U;
+        std::uint32_t er3Base = 0U;
+        bool haveRamBase = false;
+        bool haveEr3Base = false;
+        std::istringstream manifest(manifestText.toStdString());
+        std::string line;
+        while (std::getline(manifest,line)) {
+            const auto equals = line.find('=');
+            if (equals == std::string::npos)
+                continue;
+            auto key = line.substr(0U,equals);
+            auto value = line.substr(equals+1U);
+            key.erase(std::remove_if(key.begin(),key.end(),
+                [](unsigned char ch) { return std::isspace(ch) != 0; }),key.end());
+            value.erase(std::remove_if(value.begin(),value.end(),
+                [](unsigned char ch) { return std::isspace(ch) != 0; }),value.end());
+            if (key.empty() || value.empty() || key[0]=='#')
+                continue;
+            try {
+                std::size_t consumed = 0U;
+                const auto parsed = std::stoul(value,&consumed,0);
+                if (consumed != value.size() || parsed > 0x00FFFFFFUL) {
+                    error = "Invalid 24-bit address in h8_capture.txt: " + key;
+                    return false;
+                }
+                if (key=="ram_base") {
+                    ramBase=static_cast<std::uint32_t>(parsed);
+                    haveRamBase=true;
+                } else if (key=="er3_base") {
+                    er3Base=static_cast<std::uint32_t>(parsed);
+                    haveEr3Base=true;
+                }
+            } catch (...) {
+                error = "Cannot parse address in h8_capture.txt: " + key;
+                return false;
+            }
+        }
+        if (!haveRamBase || !haveEr3Base) {
+            error = "h8_capture.txt must define ram_base and er3_base.";
+            return false;
+        }
+
+        juce::MemoryBlock packetBytes;
+        juce::MemoryBlock ramBytes;
+        if (!folder.getChildFile("packet.bin").loadFileAsData(packetBytes) ||
+            !folder.getChildFile("ram.bin").loadFileAsData(ramBytes)) {
+            error = "H8 capture package must contain readable packet.bin and ram.bin files.";
+            return false;
+        }
+        if (packetBytes.getSize()==0U || ramBytes.getSize()==0U) {
+            error = "H8 capture package packet.bin or ram.bin is empty.";
+            return false;
+        }
+
+        qs300::Swp00H8RuntimeRamSnapshot snapshot;
+        if (!snapshot.capture(
+                static_cast<const std::uint8_t*>(ramBytes.getData()),
+                ramBytes.getSize(),ramBase,error))
+            return false;
+        if (!queueH8MailboxNotePacket(
+                static_cast<const std::uint8_t*>(packetBytes.getData()),
+                packetBytes.getSize(),snapshot,er3Base,error))
+            return false;
+
+        m_h8CaptureMessage = "H8 capture queued. Play the exact MIDI channel, note and velocity from packet.bin once.";
+        m_h8CaptureState.store(1,std::memory_order_release);
+        return true;
+    }
+
+    juce::String h8CaptureMessage() const
+    {
+        return m_h8CaptureMessage;
+    }
+
     int lastH8NoteRouteReason() const noexcept
     {
         return m_lastH8NoteRouteReason.load(std::memory_order_relaxed);
@@ -758,6 +853,8 @@ private:
     std::atomic<std::size_t> m_h8NoteContextRead{0U};
     std::atomic<int> m_lastH8NoteRouteReason{
         static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::NoEventContext)};
+    std::atomic<int> m_h8CaptureState{0};
+    juce::String m_h8CaptureMessage{"NO H8 CAPTURE PACKAGE LOADED"};
     juce::MidiMessageCollector m_keyboardMidiCollector;
     std::array<std::array<std::atomic<unsigned int>, 128>, 16> m_activeKeys{};
     std::array<std::uint8_t, 16> m_rpn_msb{};
@@ -1172,6 +1269,9 @@ private:
         menu.addSeparator();
         menu.addItem(5, "Reset program to 001");
         menu.addItem(6, "Switch to QS300 factory Voices 001-128");
+        menu.addSeparator();
+        menu.addItem(7, "Queue one captured H8 Note On package...");
+        menu.addItem(8, "Show H8 capture / last-route status");
 
         juce::Component::SafePointer<QS300Editor> safeThis(this);
         menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this),
@@ -1190,6 +1290,10 @@ private:
                     safeThis->processor.setCurrentProgram(0);
                 else if (result == 6 && !safeThis->processor.loadFactoryVoiceMode())
                     safeThis->showBundleStatus();
+                else if (result == 7)
+                    safeThis->chooseH8CaptureFolder();
+                else if (result == 8)
+                    safeThis->showH8CaptureStatus();
                 safeThis->repaint();
             });
     }
@@ -1241,6 +1345,44 @@ private:
                     safeThis->showRomStatus();
                 safeThis->repaint();
             });
+    }
+
+    void chooseH8CaptureFolder()
+    {
+        chooser = std::make_unique<juce::FileChooser>(
+            "Select an H8 capture package folder (h8_capture.txt, packet.bin, ram.bin)",
+            juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),
+            "*");
+        juce::Component::SafePointer<QS300Editor> safeThis(this);
+        chooser->launchAsync(
+            juce::FileBrowserComponent::openMode |
+                juce::FileBrowserComponent::canSelectDirectories,
+            [safeThis](const juce::FileChooser& fileChooser) {
+                if (safeThis == nullptr)
+                    return;
+                const auto folder = fileChooser.getResult();
+                if (folder.isDirectory()) {
+                    std::string error;
+                    if (!safeThis->processor.loadH8CapturePackage(folder,error))
+                        juce::AlertWindow::showMessageBoxAsync(
+                            juce::MessageBoxIconType::WarningIcon,
+                            "QS300 H8 capture rejected",juce::String(error));
+                }
+                safeThis->repaint();
+            });
+    }
+
+    void showH8CaptureStatus()
+    {
+        const auto message = processor.h8CaptureMessage() +
+            "\nLast Note On route reason code: " +
+            juce::String(processor.lastH8NoteRouteReason());
+        juce::AlertWindow::showMessageBoxAsync(
+            processor.lastH8NoteRouteReason()==
+                static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::None)
+                ? juce::MessageBoxIconType::InfoIcon
+                : juce::MessageBoxIconType::WarningIcon,
+            "QS300 H8 capture status",message);
     }
 
     void showRomStatus()
