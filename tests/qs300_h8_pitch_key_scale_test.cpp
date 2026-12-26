@@ -58,22 +58,22 @@ int main() {
 
     // The 0x0BA0A path reads Multipart Part Detune (+9/+0A).
     // Its default 08 00 must center to zero; the LSB is sign-extended.
-    if (Swp00H8PitchKeyScale::part_detune_input(0U, 0U) != -2048 ||
-        Swp00H8PitchKeyScale::part_detune_input(0U, 1U) != -2032 ||
-        Swp00H8PitchKeyScale::part_detune_input(0U, 0xFFU) != -2064 ||
-        Swp00H8PitchKeyScale::part_detune_input(1U, 1U) != -1776 ||
-        Swp00H8PitchKeyScale::part_detune_input(8U, 0U) != 0 ||
-        Swp00H8PitchKeyScale::part_detune_input(0x88U, 0U) != -32768)
+    if (Swp00H8PitchKeyScale::part_detune_input_word(0U, 0U) != -2048 ||
+        Swp00H8PitchKeyScale::part_detune_input_word(0U, 1U) != -2032 ||
+        Swp00H8PitchKeyScale::part_detune_input_word(0U, 0xFFU) != -2064 ||
+        Swp00H8PitchKeyScale::part_detune_input_word(1U, 1U) != -1776 ||
+        Swp00H8PitchKeyScale::part_detune_input_word(8U, 0U) != 0 ||
+        Swp00H8PitchKeyScale::part_detune_input_word(0x88U, 0U) != -32768)
         return EXIT_FAILURE;
 
-    // The separate 0x0B324 runtime voice-state path shifts the low byte
-    // with SHLL.B, so its four-bit shift wraps modulo 8 bits.
-    if (Swp00H8PitchKeyScale::runtime_voice_pitch_input(0U, 0U) != -2048 ||
-        Swp00H8PitchKeyScale::runtime_voice_pitch_input(0U, 1U) != -2032 ||
-        Swp00H8PitchKeyScale::runtime_voice_pitch_input(0U, 0x0FU) != -1808 ||
-        Swp00H8PitchKeyScale::runtime_voice_pitch_input(0U, 0x10U) != -2048 ||
-        Swp00H8PitchKeyScale::runtime_voice_pitch_input(8U, 0U) != 0 ||
-        Swp00H8PitchKeyScale::runtime_voice_pitch_input(0x88U, 0U) != -32768)
+    // The alternate 0x0B324 Part Detune path shifts the low byte with
+    // SHLL.B, so its four-bit shift wraps modulo 8 bits.
+    if (Swp00H8PitchKeyScale::part_detune_input_byte(0U, 0U) != -2048 ||
+        Swp00H8PitchKeyScale::part_detune_input_byte(0U, 1U) != -2032 ||
+        Swp00H8PitchKeyScale::part_detune_input_byte(0U, 0x0FU) != -1808 ||
+        Swp00H8PitchKeyScale::part_detune_input_byte(0U, 0x10U) != -2048 ||
+        Swp00H8PitchKeyScale::part_detune_input_byte(8U, 0U) != 0 ||
+        Swp00H8PitchKeyScale::part_detune_input_byte(0x88U, 0U) != -32768)
         return EXIT_FAILURE;
 
     // Synthetic but structurally valid normalized ROM image: exercise the
