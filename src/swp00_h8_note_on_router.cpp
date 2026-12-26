@@ -62,7 +62,9 @@ std::size_t Swp00H8NoteOnRouter::note_on_precalculated(
     std::uint8_t key,
     std::uint8_t velocity,
     double sample_rate,
-    Swp00H8NoteOnRouteResult& result) const noexcept {
+    Swp00H8NoteOnRouteResult& result,
+    std::int16_t h8_pitch_correction_cents,
+    bool h8_pitch_correction_valid) const noexcept {
     result={};
     result.pipeline_attempted=pipeline_attempted;
     result.note_record_found=note_record_found;
@@ -70,11 +72,13 @@ std::size_t Swp00H8NoteOnRouter::note_on_precalculated(
 
     if(attenuation_values_valid && attenuation!=nullptr) {
         const auto started=renderer.note_on_with_effect_sends(
-            midi_channel,key,velocity,sample_rate,*attenuation);
+            midi_channel,key,velocity,sample_rate,*attenuation,
+            h8_pitch_correction_valid ? h8_pitch_correction_cents : 0);
         if(started!=0U) {
             result.started_voice_count=started;
             result.fallback_reason=Swp00H8NoteOnFallbackReason::None;
             result.h8_effects_applied=true;
+            result.h8_pitch_correction_applied=h8_pitch_correction_valid;
             return started;
         }
         result.fallback_reason=Swp00H8NoteOnFallbackReason::RendererRejected;
@@ -82,6 +86,17 @@ std::size_t Swp00H8NoteOnRouter::note_on_precalculated(
         result.fallback_reason=fallback_reason;
         if(result.fallback_reason==Swp00H8NoteOnFallbackReason::None)
             result.fallback_reason=Swp00H8NoteOnFallbackReason::AttenuationUnavailable;
+        if(h8_pitch_correction_valid) {
+            const auto started=renderer.note_on_with_h8_pitch(
+                midi_channel,key,velocity,sample_rate,h8_pitch_correction_cents);
+            if(started!=0U) {
+                result.started_voice_count=started;
+                result.h8_pitch_correction_applied=true;
+                result.ordinary_note_fallback=true;
+                return started;
+            }
+            result.fallback_reason=Swp00H8NoteOnFallbackReason::RendererRejected;
+        }
     }
 
     result.ordinary_note_fallback=true;
