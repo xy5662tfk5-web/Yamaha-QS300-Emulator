@@ -527,6 +527,28 @@ public:
         return m_lastH8NoteRouteReason.load(std::memory_order_relaxed);
     }
 
+    juce::String lastH8NoteRouteDescription() const
+    {
+        switch (static_cast<qs300::Swp00H8NoteOnFallbackReason>(
+                    lastH8NoteRouteReason())) {
+        case qs300::Swp00H8NoteOnFallbackReason::None:
+            return "H8 attenuation applied to this note";
+        case qs300::Swp00H8NoteOnFallbackReason::NoEventContext:
+            return "No matching H8 capture; ordinary MIDI note path";
+        case qs300::Swp00H8NoteOnFallbackReason::RuntimeUnavailable:
+            return "H8 runtime / PartState snapshot unavailable";
+        case qs300::Swp00H8NoteOnFallbackReason::PipelineRejected:
+            return "H8 note-effect pipeline rejected capture";
+        case qs300::Swp00H8NoteOnFallbackReason::NoNoteRecord:
+            return "H8 note map returned no sample record";
+        case qs300::Swp00H8NoteOnFallbackReason::AttenuationUnavailable:
+            return "H8 attenuation not available on selected branch";
+        case qs300::Swp00H8NoteOnFallbackReason::RendererRejected:
+            return "Renderer rejected H8-start; ordinary note path used";
+        }
+        return "Unknown H8 note route state";
+    }
+
     bool midiNoteActive(int note) const noexcept
     {
         if (note < 0 || note > 127)
@@ -1382,7 +1404,8 @@ private:
         const auto pending = processor.hasPendingH8NoteContext();
         const auto message = processor.h8CaptureMessage() +
             "\nPrepared H8 context pending: " + (pending ? "yes" : "no") +
-            "\nLast Note On route reason code: " + juce::String(routeReason);
+            "\nLast Note On route: " + processor.lastH8NoteRouteDescription() +
+            "\nInternal route code: " + juce::String(routeReason);
         const bool success = routeReason==
             static_cast<int>(qs300::Swp00H8NoteOnFallbackReason::None);
         juce::AlertWindow::showMessageBoxAsync(
