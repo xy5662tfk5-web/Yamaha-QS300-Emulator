@@ -58,6 +58,7 @@ the following values from the captured address space:
 | Global mode | `0x60FDC0` |
 | Alternate key | `0x611562` |
 | Normalized MIDI key | `0x611564` |
+| Multipart Part Detune | selected PartState +`0x09/+0x0A` (two bytes) |
 | Velocity | `0x611565` |
 | Global send mode | `0x611C42` |
 | Global mode selector | `0x611C43` |
@@ -68,20 +69,29 @@ the following values from the captured address space:
 The ER3 base is an explicit input from the caller's captured CPU context. It is
 not guessed from a MIDI channel. The note-key and velocity values at `0x611564`
 and `0x611565` are not substituted with the raw MIDI bytes; they are read
-from the captured H8 RAM independently.
+from the captured H8 RAM independently. The selected PartState bytes +0x09
+and +0x0A are the two-byte Multipart Detune value (Yamaha's documented
+default is 08 00).
 
 ## Audio-thread boundary
 
 `QS300Processor::queueH8MailboxNotePacket` performs packet parsing,
 RAM extraction, PartState import and `Swp00H8EffectRuntime::process_note`
-on the producer side. A bounded preallocated queue stores only the resulting
-four attenuation bytes, the matching MIDI key/channel/velocity, and a small
-fallback reason.
+on the producer side. It also mirrors the primary H8 Part Detune path at
+0x0BA0A: the selected PartState's +0x09/+0x0A bytes are packed with the exact
+H8 sign-extension arithmetic, then converted through the audited
+key-dependent coefficient tables using the captured normalized key and global
+mode. The resulting integer-cent correction is queued alongside the four
+attenuation bytes, matching MIDI key/channel/velocity and fallback reason.
 
 The JUCE audio callback consumes that completed result through
 `Swp00H8NoteOnRouter::note_on_precalculated`. It does not run the H8
-pipeline, allocate diagnostic strings, or copy PartState. If packet/RAM/runtime
-data is absent or invalid, the ordinary renderer `note_on` path is used.
+pipeline, allocate diagnostic strings, copy PartState or perform ROM table
+lookups. The renderer adds the precomputed Part Detune cents to the note's
+base pitch so later pitch-bend updates retain it. If the effect-send branch is
+unavailable but the captured Part Detune calculation is valid, the pitch
+correction still applies while effect sends fall back. If packet/RAM/PartState
+data is absent or invalid, ordinary MIDI playback remains the fallback.
 
 ## What this bridge does not supply
 
@@ -121,8 +131,8 @@ In the JUCE panel's right-click menu choose **Queue one captured H8 Note On
 package...** after the QS300 firmware ROM folder is loaded. Then play exactly
 the same host MIDI channel, note number and velocity carried by the packet.
 The queue is one-shot: it pairs the next matching Note On with the prepared H8
-attenuation. A different Note On consumes that queue slot but uses ordinary
-note playback. The menu item **Show H8 capture / last-route status** reports
+the precomputed Part Detune cents and any validated attenuation. A different
+Note On consumes that queue slot but uses ordinary note playback. The menu item **Show H8 capture / last-route status** reports
 the route reason code for the last Note On.
 
 The capture is never inferred from the host MIDI event. If the packet, RAM
