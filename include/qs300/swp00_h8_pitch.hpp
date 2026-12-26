@@ -30,10 +30,11 @@ std::uint16_t swp00_h8_pitch_word_from_cents(
     std::int16_t cents, std::uint8_t mode_flags,
     const Swp00H8PitchCurve& curve) noexcept;
 
-// Per-note key-dependent pitch scale used by the QS300 SubCPU routine at
+// Key-dependent pitch correction used by the QS300 SubCPU routine at
 // 0x0B3A2. The ROM has separate 128-word coefficients for positive and
-// negative inputs. This helper intentionally remains separate from
-// FactoryVoiceElement until the upstream record-field identity is proven.
+// negative inputs. Its callers include the Part Detune path (0x0BA0A) and
+// an active voice-state path (0x0B324); neither is the Factory Element PEG
+// Pitch Scaling Rate / Center Note parameter.
 using Swp00H8PitchKeyScaleTable = std::array<std::uint16_t, 128>;
 
 class Swp00H8PitchKeyScale final {
@@ -58,12 +59,19 @@ public:
     bool apply(std::int16_t pitch_input, std::uint8_t midi_key,
                std::uint8_t global_mode, std::int16_t& result) const noexcept;
 
-    // H8 caller 0x0BA0A..0x0BA20 forms:
-    //   (field9 << 8) + (sign_extend(field10) << 4) - 0x0800
-    // with 16-bit wraparound. These are raw fields of the selected note object;
-    // their higher-level Voice/Element semantics are not assigned here.
-    static std::int16_t note_record_input(std::uint8_t field9,
-                                          std::uint8_t field10) noexcept;
+    // Caller 0x0BA0A reads the current Multipart Part pointer passed via
+    // 0x611558. Part offsets +0x09/+0x0A are the two Detune bytes:
+    //   (detune_msb << 8) + (sign_extend(detune_lsb) << 4) - 0x0800
+    // with 16-bit wraparound. Yamaha documents the default as 08 00.
+    static std::int16_t part_detune_input(std::uint8_t detune_msb,
+                                          std::uint8_t detune_lsb) noexcept;
+
+    // Separate caller 0x0B324 reads +0x09/+0x0A from the active runtime
+    // voice-state record. H8 shifts the low byte four times as an 8-bit
+    // value (wraparound; no sign extension), then adds 0xF800.
+    // The semantic source of runtime-record byte +0x09 remains unresolved.
+    static std::int16_t runtime_voice_pitch_input(std::uint8_t field9,
+                                                  std::uint8_t field10) noexcept;
 
     // Pure form used by deterministic tests and offline trace comparison.
     // lookup_key must be a normalized 7-bit MIDI key (0..127).
