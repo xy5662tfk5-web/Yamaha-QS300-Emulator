@@ -1,0 +1,54 @@
+#include "qs300/swp00_h8_note_on_router.hpp"
+
+namespace qs300 {
+
+std::size_t Swp00H8NoteOnRouter::note_on(
+    ReferenceVoiceRenderer& renderer,
+    const Swp00H8EffectRuntime* h8_runtime,
+    const Swp00H8NoteEffectPipelineInput* h8_input,
+    std::uint8_t midi_channel,
+    std::uint8_t key,
+    std::uint8_t velocity,
+    double sample_rate,
+    Swp00H8NoteOnRouteResult& result,
+    std::string& error) const {
+    result={};
+    error.clear();
+
+    if(h8_runtime==nullptr || h8_input==nullptr) {
+        result.fallback_reason=Swp00H8NoteOnFallbackReason::NoEventContext;
+    } else if(!h8_runtime->has_part_state_snapshot()) {
+        result.fallback_reason=Swp00H8NoteOnFallbackReason::RuntimeUnavailable;
+    } else {
+        Swp00H8NoteEffectPipelineResult pipeline{};
+        result.pipeline_attempted=true;
+        if(!h8_runtime->process_note(*h8_input,pipeline,error)) {
+            result.fallback_reason=Swp00H8NoteOnFallbackReason::PipelineRejected;
+        } else {
+            result.note_record_found=pipeline.note_record_found;
+            result.attenuation_values_valid=pipeline.attenuation_values_valid;
+            if(!pipeline.note_record_found) {
+                result.fallback_reason=Swp00H8NoteOnFallbackReason::NoNoteRecord;
+            } else if(!pipeline.attenuation_values_valid) {
+                result.fallback_reason=Swp00H8NoteOnFallbackReason::AttenuationUnavailable;
+            } else {
+                const auto started=renderer.note_on_with_effect_sends(
+                    midi_channel,key,velocity,sample_rate,pipeline.attenuation);
+                if(started!=0U) {
+                    result.started_voice_count=started;
+                    result.h8_effects_applied=true;
+                    result.fallback_reason=Swp00H8NoteOnFallbackReason::None;
+                    return started;
+                }
+                result.fallback_reason=Swp00H8NoteOnFallbackReason::RendererRejected;
+            }
+        }
+    }
+
+    result.ordinary_note_fallback=true;
+    result.started_voice_count=renderer.note_on(
+        midi_channel,key,velocity,sample_rate);
+    return result.started_voice_count;
+}
+
+} // namespace qs300
