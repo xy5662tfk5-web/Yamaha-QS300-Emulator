@@ -66,6 +66,29 @@ int main() {
         Swp00H8PitchKeyScale::part_detune_input_word(0x88U, 0U) != -32768)
         return EXIT_FAILURE;
 
+    // At MIDI key 69 the ROM coefficients are 0x063A positive and
+    // 0x0659 negative: +/-12.8 Hz around A4 becomes +49/-51 cents.
+    // The same Hz delta is much larger at low keys and smaller at high keys.
+    Swp00H8PitchKeyScaleTable detune_positive{};
+    Swp00H8PitchKeyScaleTable detune_negative{};
+    detune_positive.fill(0x0039U);
+    detune_negative.fill(0x0039U);
+    detune_positive[0U]=0xE019U;
+    detune_negative[0U]=0xFFFFU;
+    detune_positive[69U]=0x063AU;
+    detune_negative[69U]=0x0659U;
+    detune_positive[127U]=0x0039U;
+    detune_negative[127U]=0x0039U;
+    if (Swp00H8PitchKeyScale::apply_with_tables(
+            2048,69U,detune_positive,detune_negative)!=49 ||
+        Swp00H8PitchKeyScale::apply_with_tables(
+            -2048,69U,detune_positive,detune_negative)!=-51 ||
+        Swp00H8PitchKeyScale::apply_with_tables(
+            2048,0U,detune_positive,detune_negative)!=1792 ||
+        Swp00H8PitchKeyScale::apply_with_tables(
+            2048,127U,detune_positive,detune_negative)!=1)
+        return EXIT_FAILURE;
+
     // The alternate 0x0B324 Part Detune path shifts the low byte with
     // SHLL.B, so its four-bit shift wraps modulo 8 bits.
     if (Swp00H8PitchKeyScale::part_detune_input_byte(0U, 0U) != -2048 ||
