@@ -46,7 +46,6 @@ public:
 
 private:
     bool contains(std::uint32_t address,std::size_t length) const noexcept;
-    bool read_be32(std::uint32_t address,std::uint32_t& value) const noexcept;
 
     bool m_ready{};
     std::uint32_t m_base_address{};
