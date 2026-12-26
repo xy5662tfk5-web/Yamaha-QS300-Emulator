@@ -698,6 +698,14 @@ public:
     {
         if (message.isNoteOn())
         {
+            // Keep producer/audio queue alignment even when no renderer is
+            // active: this Note On consumes the next prepared context slot.
+            const auto queued = m_h8NoteContextRead.load(std::memory_order_relaxed);
+            if (queued != m_h8NoteContextWrite.load(std::memory_order_acquire)) {
+                m_h8NoteContextRead.store(
+                    (queued + 1U) % kH8NoteContextQueueCapacity,
+                    std::memory_order_release);
+            }
             markKeyOn(message.getChannel() - 1, message.getNoteNumber());
             m_lastMidiNote.store(message.getNoteNumber(), std::memory_order_relaxed);
             m_lastVelocity.store(message.getVelocity(), std::memory_order_relaxed);
