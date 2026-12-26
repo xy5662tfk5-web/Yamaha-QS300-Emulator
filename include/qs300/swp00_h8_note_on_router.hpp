@@ -27,6 +27,7 @@ struct Swp00H8NoteOnRouteResult {
     bool note_record_found{};
     bool attenuation_values_valid{};
     bool h8_effects_applied{};
+    bool h8_pitch_correction_applied{};
     bool ordinary_note_fallback{};
 };
 
@@ -60,7 +61,9 @@ public:
         std::uint8_t key,
         std::uint8_t velocity,
         double sample_rate,
-        Swp00H8NoteOnRouteResult& result) const noexcept;
+        Swp00H8NoteOnRouteResult& result,
+        std::int16_t h8_pitch_correction_cents = 0,
+        bool h8_pitch_correction_valid = false) const noexcept;
 };
 
 } // namespace qs300
