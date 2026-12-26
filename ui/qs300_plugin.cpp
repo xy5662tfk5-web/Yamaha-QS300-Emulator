@@ -5,6 +5,7 @@
 #include "qs300/reference_voice_bank.hpp"
 #include "qs300/swp00_output_scale.hpp"
 #include "qs300/swp00_h8_note_on_router.hpp"
+#include "qs300/swp00_h8_runtime_ram_snapshot.hpp"
 
 #include <array>
 #include <atomic>
@@ -58,6 +59,12 @@ class QS300Processor final : public juce::AudioProcessor
         std::uint8_t midiChannel{};
         std::uint8_t midiKey{};
         std::uint8_t midiVelocity{};
+        qs300::Swp00H8EffectSendOutput attenuation{};
+        qs300::Swp00H8NoteOnFallbackReason fallbackReason{
+            qs300::Swp00H8NoteOnFallbackReason::RuntimeUnavailable};
+        bool pipelineAttempted{};
+        bool noteRecordFound{};
+        bool attenuationValuesValid{};
     };
     static constexpr std::size_t kH8NoteContextQueueCapacity = 16U;
 
@@ -306,40 +313,111 @@ public:
         if (!candidate->load(m_roms, error) ||
             !candidate->load_part_state_snapshot(snapshot, error))
             return false;
-        auto* raw = candidate.get();
-        m_h8RuntimeHistory.push_back(std::move(candidate));
-        m_activeH8Runtime.store(raw, std::memory_order_release);
+        // H8 runtime is producer-side only; audio callbacks consume only
+        // precomputed effect-send bytes from the fixed queue.
+        m_h8Runtime = std::move(candidate);
         return true;
     }
 
-    // Single-producer / audio-consumer queue. Contexts must be enqueued in the
-    // same order as their matching Note On events. The queue is bounded and
-    // performs no allocation; false means the producer must handle backpressure.
+    // Single-producer / audio-consumer queue. The producer runs the H8
+    // pipeline and writes only completed attenuation bytes. The audio callback
+    // never allocates strings, copies PartState, or resolves ROM data.
     bool queueH8NoteEffectContext(
         const qs300::Swp00H8NoteEffectPipelineInput& input,
         std::uint8_t midiChannel,
         std::uint8_t midiKey,
         std::uint8_t midiVelocity,
-        const qs300::Swp00H8PerKeyEffectRecordMemorySnapshot* perKeyMemory = nullptr) noexcept
+        const qs300::Swp00H8PerKeyEffectRecordMemorySnapshot* perKeyMemory = nullptr)
     {
         const auto writeIndex = m_h8NoteContextWrite.load(std::memory_order_relaxed);
         const auto nextWriteIndex = (writeIndex + 1U) % kH8NoteContextQueueCapacity;
         if (nextWriteIndex == m_h8NoteContextRead.load(std::memory_order_acquire))
             return false;
 
-        auto& context = m_h8NoteContexts[writeIndex];
-        context.input = input;
-        context.midiChannel = midiChannel;
-        context.midiKey = midiKey;
-        context.midiVelocity = midiVelocity;
+        H8NoteEventContext pending{};
+        pending.input = input;
+        pending.midiChannel = midiChannel;
+        pending.midiKey = midiKey;
+        pending.midiVelocity = midiVelocity;
         if (perKeyMemory != nullptr) {
-            context.perKeyMemory = *perKeyMemory;
-            context.input.per_key_effect_record_memory = &context.perKeyMemory;
+            pending.perKeyMemory = *perKeyMemory;
+            pending.input.per_key_effect_record_memory = &pending.perKeyMemory;
         } else {
-            context.perKeyMemory = {};
-            context.input.per_key_effect_record_memory = nullptr;
+            pending.perKeyMemory = {};
+            pending.input.per_key_effect_record_memory = nullptr;
         }
+
+        if (m_h8Runtime == nullptr || !m_h8Runtime->has_part_state_snapshot()) {
+            pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::RuntimeUnavailable;
+        } else {
+            qs300::Swp00H8NoteEffectPipelineResult pipeline{};
+            std::string pipelineError;
+            pending.pipelineAttempted = true;
+            if (!m_h8Runtime->process_note(pending.input,pipeline,pipelineError)) {
+                pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::PipelineRejected;
+            } else {
+                pending.noteRecordFound = pipeline.note_record_found;
+                pending.attenuationValuesValid = pipeline.attenuation_values_valid;
+                if (!pipeline.note_record_found) {
+                    pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::NoNoteRecord;
+                } else if (!pipeline.attenuation_values_valid) {
+                    pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::AttenuationUnavailable;
+                } else {
+                    pending.attenuation = pipeline.attenuation;
+                    pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::None;
+                }
+            }
+        }
+
+        // This pointer was used only by the producer-side pipeline call.
+        pending.input.per_key_effect_record_memory = nullptr;
+        m_h8NoteContexts[writeIndex] = pending;
         m_h8NoteContextWrite.store(nextWriteIndex, std::memory_order_release);
+        return true;
+    }
+
+    // Decode a verified H8 mailbox frame against a raw, explicitly addressed
+    // RAM image and queue its matching Note On only after all required fields
+    // have been captured and the PartState snapshot has loaded successfully.
+    bool queueH8MailboxNotePacket(
+        const std::uint8_t* packetBytes,
+        std::size_t packetSize,
+        const qs300::Swp00H8RuntimeRamSnapshot& ramSnapshot,
+        std::uint32_t er3BaseAddress,
+        std::string& error)
+    {
+        error.clear();
+        if (!m_roms.ready()) {
+            error = "Load and verify QS300 firmware ROMs before decoding H8 mailbox packets.";
+            return false;
+        }
+        if (!m_h8PacketParser.ready() &&
+            !m_h8PacketParser.load(m_roms,error))
+            return false;
+
+        qs300::Swp00H8MidiPacket packet{};
+        if (!m_h8PacketParser.parse(packetBytes,packetSize,packet,error))
+            return false;
+        if (!packet.is_note_on()) {
+            error = "H8 mailbox frame is not a positive-velocity Note On.";
+            return false;
+        }
+
+        qs300::Swp00H8NoteEventContext eventContext{};
+        if (!ramSnapshot.build_note_event_context(
+                packet,er3BaseAddress,eventContext,error))
+            return false;
+        if (!importH8PartStateSnapshot(eventContext.part_state,error))
+            return false;
+
+        const auto* perKeyMemory = eventContext.per_key_effect_memory_available
+            ? &eventContext.per_key_effect_memory : nullptr;
+        if (!queueH8NoteEffectContext(
+                eventContext.pipeline_input,packet.channel(),packet.data1,
+                packet.data2,perKeyMemory)) {
+            error = "QS300 H8 Note On context queue is full; the matching MIDI event will use ordinary note playback.";
+            return false;
+        }
         return true;
     }
 
@@ -541,14 +619,18 @@ public:
                 context->midiKey == midiKey &&
                 context->midiVelocity == midiVelocity;
             qs300::Swp00H8NoteOnRouteResult routeResult{};
-            std::string routeError;
-            (void)m_h8NoteOnRouter.note_on(
+            (void)m_h8NoteOnRouter.note_on_precalculated(
                 renderer,
-                contextMatches ? m_activeH8Runtime.load(std::memory_order_acquire) : nullptr,
-                contextMatches ? &context->input : nullptr,
+                contextMatches && context->pipelineAttempted,
+                contextMatches && context->noteRecordFound,
+                contextMatches && context->attenuationValuesValid,
+                contextMatches && context->attenuationValuesValid
+                    ? &context->attenuation : nullptr,
+                contextMatches ? context->fallbackReason
+                               : qs300::Swp00H8NoteOnFallbackReason::NoEventContext,
                 midiChannel,midiKey,midiVelocity,
                 m_sampleRate.load(std::memory_order_relaxed),
-                routeResult,routeError);
+                routeResult);
             if (context != nullptr) {
                 m_h8NoteContextRead.store(
                     (contextReadIndex + 1U) % kH8NoteContextQueueCapacity,
@@ -657,8 +739,8 @@ public:
 private:
     qs300::FirmwareRomSet m_roms;
     qs300::Swp00H8NoteOnRouter m_h8NoteOnRouter;
-    std::vector<std::unique_ptr<qs300::Swp00H8EffectRuntime>> m_h8RuntimeHistory;
-    std::atomic<qs300::Swp00H8EffectRuntime*> m_activeH8Runtime{nullptr};
+    qs300::Swp00H8MidiPacketParser m_h8PacketParser;
+    std::unique_ptr<qs300::Swp00H8EffectRuntime> m_h8Runtime;
     std::array<H8NoteEventContext,kH8NoteContextQueueCapacity> m_h8NoteContexts{};
     std::atomic<std::size_t> m_h8NoteContextWrite{0U};
     std::atomic<std::size_t> m_h8NoteContextRead{0U};
