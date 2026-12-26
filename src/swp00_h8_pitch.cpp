@@ -153,16 +153,32 @@ bool Swp00H8PitchKeyScale::apply(
     return true;
 }
 
-std::int16_t Swp00H8PitchKeyScale::note_record_input(
-    std::uint8_t field9, std::uint8_t field10) noexcept {
-    const auto signed_field10 = field10 < 0x80U
-        ? static_cast<std::int16_t>(field10)
-        : static_cast<std::int16_t>(static_cast<std::int16_t>(field10) - 0x100);
-    const auto shifted_field10 = static_cast<std::int16_t>(signed_field10 * 16);
-    const auto field9_word = static_cast<std::uint16_t>(
-        static_cast<std::uint16_t>(field9) << 8U);
+std::int16_t Swp00H8PitchKeyScale::part_detune_input(
+    std::uint8_t detune_msb, std::uint8_t detune_lsb) noexcept {
+    const auto signed_detune_lsb = detune_lsb < 0x80U
+        ? static_cast<std::int16_t>(detune_lsb)
+        : static_cast<std::int16_t>(static_cast<std::int16_t>(detune_lsb) - 0x100);
+    const auto shifted_detune_lsb =
+        static_cast<std::int16_t>(signed_detune_lsb * 16);
+    const auto detune_msb_word = static_cast<std::uint16_t>(
+        static_cast<std::uint16_t>(detune_msb) << 8U);
     const auto bits = static_cast<std::uint16_t>(
-        field9_word + static_cast<std::uint16_t>(shifted_field10) + 0xF800U);
+        detune_msb_word + static_cast<std::uint16_t>(shifted_detune_lsb) + 0xF800U);
+    std::int16_t result{};
+    std::memcpy(&result, &bits, sizeof(result));
+    return result;
+}
+
+std::int16_t Swp00H8PitchKeyScale::runtime_voice_pitch_input(
+    std::uint8_t field9, std::uint8_t field10) noexcept {
+    // 0x0B324 performs four SHLL.B operations on R0L, so the low byte
+    // wraps independently; unlike 0x0BA0A, it is not sign-extended.
+    const auto shifted_low_byte = static_cast<std::uint8_t>(
+        static_cast<std::uint16_t>(field10) << 4U);
+    const auto packed = static_cast<std::uint16_t>(
+        (static_cast<std::uint16_t>(field9) << 8U) |
+        static_cast<std::uint16_t>(shifted_low_byte));
+    const auto bits = static_cast<std::uint16_t>(packed + 0xF800U);
     std::int16_t result{};
     std::memcpy(&result, &bits, sizeof(result));
     return result;
