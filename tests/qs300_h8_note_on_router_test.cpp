@@ -55,6 +55,16 @@ int main() {
     REQUIRE(result.ordinary_note_fallback);
     REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::RendererRejected);
 
+    // A captured H8 Part Detune correction can be forwarded independently
+    // of the effect-send branch; this empty renderer rejects either voice path.
+    REQUIRE(router.note_on_precalculated(
+        renderer,true,true,false,nullptr,
+        Swp00H8NoteOnFallbackReason::AttenuationUnavailable,
+        0U,60U,100U,44100.0,result,49,true)==0U);
+    REQUIRE(result.ordinary_note_fallback);
+    REQUIRE(!result.h8_effects_applied && !result.h8_pitch_correction_applied);
+    REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::RendererRejected);
+
     // A producer-side pipeline failure is carried into the audio callback as
     // a small enum; ordinary MIDI still sounds via the regular note path.
     REQUIRE(router.note_on_precalculated(
