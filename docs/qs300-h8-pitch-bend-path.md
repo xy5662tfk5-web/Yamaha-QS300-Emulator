@@ -78,25 +78,9 @@ Multi Part Parameter table:
 https://data.yamaha.com/files/download/other_assets/6/320956/QS300E2.pdf
 
 
-## H8 per-note pitch-key coefficient helper (2026-12-26)
+## H8 key-dependent pitch coefficient path (2026-12-26; trace corrected 2026-12-27)
 
-A second, key-dependent pitch path is now identified independently of the
-factory Element Pitch Scaling Rate / Center Note parameter. The SubCPU helper
-at 0x0B3A2 reads one of two 128-word coefficient tables at 0x2E2FC and
-0x2E3FC, selects by pitch-input sign, uses MIDI key from 0x611564, and forces
-key 69 when global mode at 0x60FDC0 is 1. Its caller builds the signed input
-from selected-object fields +9/+10, then adds the returned correction to the
-note pitch accumulator.
-
-The C++ helper mirrors the exact unsigned 16x16 multiply, upper-word return,
-and full-width negation branch. It is intentionally not connected to the
-factory renderer until the object fields +9/+10 are semantically tied to
-FactoryVoiceElement PEG data. The ROM audit tool checks the two table hashes,
-helper/caller code-window hashes and call edges.
-
-## Additional per-note pitch-key coefficient path (2026-12-26)
-
-The normalized SubCPU ROM contains a separate key-dependent pitch helper at
+The normalized SubCPU ROM contains a key-dependent pitch helper at
 0x0B3A2..0x0B3DB (58 bytes, SHA-1
 0ae0782075892adb30e96920567cdc3f96a56b84). It selects one of two 128-word
 big-endian coefficient tables:
@@ -106,31 +90,73 @@ big-endian coefficient tables:
 - negative input: 0x2E3FC..0x2E4FB, SHA-256
   8b8a95778e03b0a7f38f6be372b40d91d1c7d03699ca9549572cc3152b1d3261.
 
-The lookup key is the normalized MIDI key from RAM 0x611564, except when
-global mode at 0x60FDC0 equals 1, in which case H8 forces key 0x45 (69).
-The helper uses MULXU.W and returns the upper 16 bits of the product. For a
-negative input, it negates the 16-bit input, multiplies by the negative table,
-then negates the full 32-bit product before returning its upper word. The C++
-implementation reproduces that two's-complement fixed-point behavior exactly.
+The helper selects the normalized key from the caller, except when global mode
+at 0x60FDC0 equals 1, in which case H8 forces key 0x45 (69). It uses
+MULXU.W and returns the upper 16 bits of the product. For negative input it
+negates the 16-bit input, multiplies with the negative table, and negates the
+full 32-bit product before returning its upper word.
 
-The caller at 0x0BA0A..0x0BA35 (44 bytes, SHA-1
-68b473044ea08fe8b2178539b8cab575bacf7823) constructs the signed input from
-selected-object bytes +9/+10:
-(field9 << 8) + (sign_extend(field10) << 4) - 0x0800, with 16-bit wrap.
-Its JSR abs24 at 0x0BA2C targets 0x0B3A2. Another caller at 0x0B360
-uses BSR rel8 to the same helper.
+There are two callers, and they do **not** construct their input identically.
 
-Added Swp00H8PitchKeyScale loads these tables only from a verified
+### Caller 0x0BA0A: current Multipart Part Detune
+
+The source of the bytes is now established from the H8 call chain:
+
+1. At 0x06366 the note-setup code loads the current Part-state pointer from
+   RAM 0x611558 and passes it as a stack argument to 0x0B81C.
+2. 0x0B81C forwards that pointer to 0x0B94A.
+3. 0x0B94A retrieves the forwarded pointer into ER4 (MOV.L @(24,ER7),ER4),
+   then reads ER4+9 and ER4+10 at 0x0BA0A and 0x0BA10.
+4. The caller computes
+   (detune_msb << 8) + (sign_extend(detune_lsb) << 4) - 0x0800,
+   with 16-bit wraparound, and adds the H8 table result to the pitch
+   accumulator before the cents-to-SWP00 conversion.
+
+Yamaha's official QS300 MIDI Parameter Change table identifies Multipart
+offset nn09 as a two-byte Detune parameter, range -12.8..+12.7 Hz, default
+08 00. Therefore Part-state bytes +0x09/+0x0A are the Detune MSB/LSB for this
+caller. The firmware's subtraction of 0x0800 centers the documented default
+08 00 at zero. This is Part Detune, **not** Factory Element PEG and not the
+Factory Element Pitch Scaling Rate / Center Note parameter.
+
+The selected sample-zone pointer at RAM 0x6115BA is a separate object used
+elsewhere in 0x0B94A; it is not the source of the two Detune bytes above.
+
+### Caller 0x0B324: active runtime voice-state record
+
+The second caller at 0x0B324 reads bytes +9/+10 from ER5 and reaches the same
+table helper through BSR at 0x0B360. Its input packing is different:
+R0H receives byte +9, R0L receives byte +10, then four SHLL.B operations
+shift the low byte with 8-bit wraparound before 0xF800 is added. It does not
+sign-extend byte +10 as the Part Detune caller does.
+
+The pointer flow is also different. Routine 0x0B26C copies its incoming ER1
+to ER5. Its parent at 0x0B19A supplies the active runtime voice-state pointer
+from ER6; the note setup caller at 0x068CA provides that ER6 pointer. The
+voice-state pool is addressed from base 0x60FDCA in 0x9A-byte slots. Setup
+routine 0x067C8 stores the current Part pointer at voice-state offset +0x0A.
+The origin/meaning of the preceding byte at +0x09 is not yet established.
+Thus this caller's input is implemented as a separate raw-byte conversion;
+it must not be labelled Detune or PEG until the +0x09 writer is traced.
+
+### C++ implementation and evidence boundary
+
+Swp00H8PitchKeyScale loads the two coefficient tables only from a verified
 FirmwareRomSet (or an explicitly normalized 512-KiB SubCPU image), checks
-monotonicity and audited endpoints, and exposes the exact H8 multiply plus
-input-byte conversion. Tests exercise positive/negative products, signed
-rounding, index 127, the global-mode key-69 override, field sign extension
-and 16-bit wraparound.
+their monotonicity and audited endpoints, and reproduces the H8 unsigned
+multiply/full-width negation behavior. Two separate input helpers mirror
+the two callers: part_detune_input() sign-extends the low Detune byte, while
+runtime_voice_pitch_input() models the 8-bit shift/wrap in the runtime-record
+caller. Regression tests cover the distinction, including the documented
+08 00 Part Detune default.
 
-**Evidence boundary:** this establishes the helper's algorithm, table contents,
-caller and raw input fields. The semantic identity of selected-object bytes
-+9/+10 as factory Element PEG or another parameter is not proven. Therefore
-this helper is not yet wired into FactoryVoiceElement or the audible factory
-renderer. Do not treat the separate six-code Factory Element Pitch Scaling
-Rate / Center Note implementation as a substitute for this H8 table path.
+This recovers the arithmetic and the two distinct input paths, but the
+key-dependent correction is not yet connected to the audible Factory Voice
+renderer. The runtime-record byte +0x09 remains semantically unresolved, and
+the separate Factory Element Pitch Scaling Rate / Center Note mapping is not
+a substitute for either H8 table path. Do not claim hardware-identical factory
+voice tuning from this helper alone.
 
+Official reference: Yamaha QS300 Sound Lists and MIDI Data, MIDI Parameter
+Change table (MULTIPART), Detune entry nn09:
+https://data.yamaha.com/files/download/other_assets/6/320956/QS300E2.pdf
