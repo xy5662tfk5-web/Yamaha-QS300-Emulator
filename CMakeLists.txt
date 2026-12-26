@@ -94,6 +94,10 @@ if(QS300_BUILD_TESTS)
     target_link_libraries(qs300_factory_voice_test PRIVATE qs300_core)
     add_test(NAME qs300_factory_voice_test COMMAND qs300_factory_voice_test)
 
+    add_executable(qs300_factory_pitch_scaling_test tests/qs300_factory_pitch_scaling_test.cpp)
+    target_link_libraries(qs300_factory_pitch_scaling_test PRIVATE qs300_core)
+    add_test(NAME qs300_factory_pitch_scaling_test COMMAND qs300_factory_pitch_scaling_test)
+
     add_executable(qs300_q3v_bank_image_test tests/qs300_q3v_bank_image_test.cpp)
     target_link_libraries(qs300_q3v_bank_image_test PRIVATE qs300_core)
     add_test(NAME qs300_q3v_bank_image_test COMMAND qs300_q3v_bank_image_test)

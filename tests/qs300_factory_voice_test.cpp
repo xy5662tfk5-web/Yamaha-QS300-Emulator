@@ -364,6 +364,29 @@ int main() {
             return EXIT_FAILURE;
     }
 
+    // Published Pitch Scaling Rate values are 0..5; Center Note is a MIDI key.
+    // Reject malformed factory bytes rather than silently inventing a scale.
+    {
+        auto invalid_rate = sub_cpu;
+        invalid_rate[kSubVoiceTable + 0x3DU + 0x11U] = 6U;
+        qs300::FactoryVoiceBank invalid_bank;
+        std::string invalid_error;
+        if (invalid_bank.load_normalized_regions(main_cpu, invalid_rate, invalid_error) ||
+            invalid_bank.ready() ||
+            invalid_error.find("Pitch Scaling") == std::string::npos)
+            return EXIT_FAILURE;
+    }
+    {
+        auto invalid_center = sub_cpu;
+        invalid_center[kSubVoiceTable + 0x3DU + 0x12U] = 0x80U;
+        qs300::FactoryVoiceBank invalid_bank;
+        std::string invalid_error;
+        if (invalid_bank.load_normalized_regions(main_cpu, invalid_center, invalid_error) ||
+            invalid_bank.ready() ||
+            invalid_error.find("Pitch Scaling") == std::string::npos)
+            return EXIT_FAILURE;
+    }
+
     // Corrupting the first record terminator must make the whole bank reject.
     auto malformed = sub_cpu;
     malformed[kSubVoiceTable + 0x3DU + 3U * 0x50U] = 1U;

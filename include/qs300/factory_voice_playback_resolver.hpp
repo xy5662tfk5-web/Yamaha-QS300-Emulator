@@ -14,8 +14,9 @@
 namespace qs300 {
 
 // Fully resolved factory Element for one key/velocity event. The Wave Number
-// and note select the original SubCPU AWM2 descriptor. Pitch and AWM2 channel
-// registers are intentionally supplied by later firmware-derived stages.
+// and note select the original SubCPU AWM2 descriptor. The documented Yamaha
+// pitch-scaling rate/center-note fields are applied to baseline sample pitch;
+// PEG/FEG and the remaining H8-derived conversions are separate stages.
 struct FactoryVoiceElementPlan {
     FactoryVoiceElement element{};
     Swp00WaveDescriptor descriptor{};
@@ -25,14 +26,25 @@ struct FactoryVoiceElementPlan {
     Swp00StreamConfig make_stream_config(std::uint16_t pitch_word) const noexcept;
 
     // H8 routine 0x0B94A reads descriptor bytes 1/2 as sample root key and
-    // signed fine tune, then adds the factory Element Detune field.
+    // signed fine tune, then adds the factory Element Detune field. Yamaha's
+    // Element Pitch Scaling Rate (0x11) selects 100/50/20/10/5/0 percent
+    // keyboard tracking around Center Note (0x12).
     std::uint8_t sample_root_key() const noexcept { return descriptor.raw[1]; }
     std::int8_t sample_fine_tune_cents() const noexcept {
         return static_cast<std::int8_t>(descriptor.raw[2]);
     }
     std::int32_t pitch_cents_from_sample_root(std::uint8_t midi_note) const noexcept {
-        return (static_cast<std::int32_t>(midi_note) -
-                static_cast<std::int32_t>(sample_root_key())) * 100 +
+        constexpr std::array<std::int32_t, 6> tracking_percent{
+            100, 50, 20, 10, 5, 0
+        };
+        // FactoryVoiceBank rejects codes outside 0..5 before a plan can be made.
+        const auto tracking = tracking_percent[element.pitch_scaling_rate];
+        const auto center = static_cast<std::int32_t>(element.pitch_scaling_center);
+        const auto root = static_cast<std::int32_t>(sample_root_key());
+        const auto key = static_cast<std::int32_t>(midi_note);
+        const auto center_pitch_from_root = (center - root) * 100;
+        const auto scaled_key_distance = (key - center) * tracking;
+        return center_pitch_from_root + scaled_key_distance +
                static_cast<std::int32_t>(sample_fine_tune_cents()) +
                static_cast<std::int32_t>(element.detune_cents);
     }
@@ -71,8 +83,9 @@ struct FactoryVoicePlaybackResolverSummary {
 };
 
 // Connects the verified factory Voice ROM parser to the verified Wave Number
-// -> key-split AWM2 descriptor directory. It resolves sample selection only;
-// it does not claim to have reconstructed H8 pitch/envelope/filter conversion.
+// -> key-split AWM2 descriptor directory. It resolves sample selection and
+// documented baseline pitch scaling; H8 PEG/FEG/envelope/filter conversion
+// and exact SWP00 register generation remain separate stages.
 class FactoryVoicePlaybackResolver final {
 public:
     bool load(const FirmwareRomSet& firmware, std::string& error);
