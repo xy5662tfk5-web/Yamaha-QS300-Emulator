@@ -8,6 +8,7 @@
 #include "qs300/swp00_h8_runtime_ram_snapshot.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdio>
 #include <cstdint>
