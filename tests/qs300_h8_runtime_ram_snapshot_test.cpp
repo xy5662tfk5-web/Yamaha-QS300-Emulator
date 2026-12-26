@@ -121,7 +121,7 @@ int main() {
     // An unknown nonzero PartState+0xC2 pointer is not silently ignored or
     // replaced with a primary ROM record.
     auto bad_pointer_ram=ram;
-    write_be32(bad_pointer_ram,ram_base,slot_address+0xC2U,0x0060EEBEU);
+    write_be32(bad_pointer_ram,ram_base,slot_address+0xC2U,0x0060EEBFU);
     Swp00H8RuntimeRamSnapshot bad_pointer_snapshot;
     REQUIRE(bad_pointer_snapshot.capture(
         bad_pointer_ram.data(),bad_pointer_ram.size(),ram_base,error));
