@@ -39,5 +39,31 @@ int main() {
     REQUIRE(!result.pipeline_attempted && !result.h8_effects_applied);
     REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::RuntimeUnavailable);
 
+    // The audio-thread entry point consumes precomputed values only. A valid
+    // H8 result reaches the renderer; this empty renderer then forces a clean
+    // RendererRejected fallback without touching strings or the H8 pipeline.
+    Swp00H8EffectSendOutput sends{};
+    sends.dry_attenuation=0x22U;
+    sends.reverb_attenuation=0x33U;
+    sends.chorus_attenuation=0x44U;
+    sends.variation_attenuation=0x55U;
+    REQUIRE(router.note_on_precalculated(
+        renderer,true,true,true,&sends,Swp00H8NoteOnFallbackReason::None,
+        0U,60U,100U,44100.0,result)==0U);
+    REQUIRE(result.pipeline_attempted && result.note_record_found);
+    REQUIRE(result.attenuation_values_valid && !result.h8_effects_applied);
+    REQUIRE(result.ordinary_note_fallback);
+    REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::RendererRejected);
+
+    // A producer-side pipeline failure is carried into the audio callback as
+    // a small enum; ordinary MIDI still sounds via the regular note path.
+    REQUIRE(router.note_on_precalculated(
+        renderer,true,false,false,nullptr,
+        Swp00H8NoteOnFallbackReason::PipelineRejected,
+        0U,60U,100U,44100.0,result)==0U);
+    REQUIRE(result.pipeline_attempted && !result.note_record_found);
+    REQUIRE(!result.attenuation_values_valid && result.ordinary_note_fallback);
+    REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::PipelineRejected);
+
     return EXIT_SUCCESS;
 }
