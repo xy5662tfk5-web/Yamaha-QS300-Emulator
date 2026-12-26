@@ -39,7 +39,7 @@ int main() {
             -1, 12U, positive, negative) != -1)
         return EXIT_FAILURE;
     if (Swp00H8PitchKeyScale::apply_with_tables(
-            static_cast<std::int16_t>(-32768), 12U, positive, negative) != -16384)
+            static_cast<std::int16_t>(-32768), 12U, positive, negative) != -24576)
         return EXIT_FAILURE;
     if (Swp00H8PitchKeyScale::apply_with_tables(
             32767, 127U, positive, negative) != 32766)
