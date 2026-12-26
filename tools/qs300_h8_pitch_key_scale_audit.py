@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Audit QS300 H8 pitch-key coefficient tables and both input callers.
+"""Audit QS300 H8 pitch-key coefficient tables and both Part Detune callers.
 
 Read-only SubCPU ROM audit. It verifies the raw MAME chip fingerprint,
-word-swap normalization, coefficient-table hashes, H8 code windows for the
-Part Detune and runtime voice-state input paths, and helper call edges.
+word-swap normalization, coefficient-table hashes, Part Detune input-path
+code windows, and helper call edges.
 """
 from __future__ import annotations
 
