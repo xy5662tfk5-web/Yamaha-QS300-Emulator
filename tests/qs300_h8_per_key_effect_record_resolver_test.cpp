@@ -74,5 +74,41 @@ int main() {
 
     input.alternate_key=92U;
     REQUIRE(!resolver.resolve(input,selected,memory,result,error));
+
+    // Capture one selected object from an explicit 24-bit RAM address-space
+    // image. The pointer selects block 2; every byte in all 80 records must
+    // be copied without changing the address or the record stride.
+    std::vector<std::uint8_t> ram(
+        Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectCount*
+        Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride,0U);
+    for(std::size_t i=0;i<ram.size();++i)
+        ram[i]=static_cast<std::uint8_t>((i*13U+7U)&0xFFU);
+    const auto selected_base=static_cast<std::uint32_t>(
+        Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress+
+        2U*Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride);
+    Swp00H8PerKeyEffectRecordMemorySnapshot captured{};
+    REQUIRE(resolver.capture(ram.data(),ram.size(),
+        Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress,
+        selected_base,captured,error));
+    REQUIRE(captured.ready && captured.base_address==selected_base);
+    REQUIRE(captured.records[0U][0U]==ram[2U*0x500U]);
+    REQUIRE(captured.records[0U][15U]==ram[2U*0x500U+15U]);
+    REQUIRE(captured.records[47U][5U]==ram[2U*0x500U+47U*0x10U+5U]);
+    REQUIRE(captured.records[79U][15U]==ram[3U*0x500U-1U]);
+
+    // Truncated or misaligned captures are rejected and leave no partial
+    // snapshot marked ready.
+    Swp00H8PerKeyEffectRecordMemorySnapshot rejected{};
+    REQUIRE(!resolver.capture(ram.data(),ram.size()-1U,
+        Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress,
+        selected_base,rejected,error));
+    REQUIRE(!rejected.ready && !error.empty());
+    REQUIRE(!resolver.capture(ram.data(),ram.size(),
+        Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress,
+        selected_base+1U,rejected,error));
+    REQUIRE(!rejected.ready);
+    REQUIRE(!resolver.capture(nullptr,ram.size(),
+        Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress,
+        selected_base,rejected,error));
     return EXIT_SUCCESS;
 }
