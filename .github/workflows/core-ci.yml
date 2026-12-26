@@ -21,10 +21,51 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check firmware audit utility
-        run: python3 -m py_compile tools/qs300_firmware_audit.py tools/qs300_meg_profile_audit.py tools/qs300_meg_record_extract.py tools/qs300_h8_dispatch_table_audit.py tools/qs300_h8_sample_test_audit.py tools/qs300_h8_mailbox_audit.py tools/qs300_h8_awm2_parameter_writer_audit.py tools/qs300_h8_pitch_audit.py tools/qs300_h8_sample_descriptor_shadow_audit.py tools/qs300_h8_parameter_shadow_audit.py tools/qs300_factory_voice_rom_audit.py tools/qs300_h8_note_record_lookup_audit.py tools/qs300_h8_map_page_selector_audit.py tools/qs300_h8_part_state_slot_audit.py tools/qs300_h8_midi_packet_routing_audit.py tools/qs300_factory_element_parameter_range_audit.py
+        run: python3 -m py_compile tools/qs300_firmware_audit.py tools/qs300_meg_profile_audit.py tools/qs300_meg_record_extract.py tools/qs300_h8_dispatch_table_audit.py tools/qs300_h8_sample_test_audit.py tools/qs300_h8_mailbox_audit.py tools/qs300_h8_awm2_parameter_writer_audit.py tools/qs300_h8_pitch_audit.py tools/qs300_h8_sample_descriptor_shadow_audit.py tools/qs300_h8_parameter_shadow_audit.py tools/qs300_factory_voice_rom_audit.py tools/qs300_h8_note_record_lookup_audit.py tools/qs300_h8_map_page_selector_audit.py tools/qs300_h8_part_state_slot_audit.py tools/qs300_h8_midi_packet_routing_audit.py tools/qs300_factory_element_parameter_range_audit.py tools/qs300_h8_pitch_key_scale_audit.py
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build --parallel 2
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+
+## Additional per-note pitch-key coefficient path (2026-12-26)
+
+The normalized SubCPU ROM contains a separate key-dependent pitch helper at
+0x0B3A2..0x0B3DB (58 bytes, SHA-1
+0ae0782075892adb30e96920567cdc3f96a56b84). It selects one of two 128-word
+big-endian coefficient tables:
+
+- positive input: 0x2E2FC..0x2E3FB, SHA-256
+  09b7c8d7f7d871cd95577118efb32ddc2663473d5407060bda5a8e09477156b5;
+- negative input: 0x2E3FC..0x2E4FB, SHA-256
+  8b8a95778e03b0a7f38f6be372b40d91d1c7d03699ca9549572cc3152b1d3261.
+
+The lookup key is the normalized MIDI key from RAM 0x611564, except when
+global mode at 0x60FDC0 equals 1, in which case H8 forces key 0x45 (69).
+The helper uses MULXU.W and returns the upper 16 bits of the product. For a
+negative input, it negates the 16-bit input, multiplies by the negative table,
+then negates the full 32-bit product before returning its upper word. The C++
+implementation reproduces that two's-complement fixed-point behavior exactly.
+
+The caller at 0x0BA0A..0x0BA35 (44 bytes, SHA-1
+68b473044ea08fe8b2178539b8cab575bacf7823) constructs the signed input from
+selected-object bytes +9/+10:
+(field9 << 8) + (sign_extend(field10) << 4) - 0x0800, with 16-bit wrap.
+Its JSR abs24 at 0x0BA2C targets 0x0B3A2. Another caller at 0x0B360
+uses BSR rel8 to the same helper.
+
+Added Swp00H8PitchKeyScale loads these tables only from a verified
+FirmwareRomSet (or an explicitly normalized 512-KiB SubCPU image), checks
+monotonicity and audited endpoints, and exposes the exact H8 multiply plus
+input-byte conversion. Tests exercise positive/negative products, signed
+rounding, index 127, the global-mode key-69 override, field sign extension
+and 16-bit wraparound.
+
+**Evidence boundary:** this establishes the helper's algorithm, table contents,
+caller and raw input fields. The semantic identity of selected-object bytes
++9/+10 as factory Element PEG or another parameter is not proven. Therefore
+this helper is not yet wired into FactoryVoiceElement or the audible factory
+renderer. Do not treat the separate six-code Factory Element Pitch Scaling
+Rate / Center Note implementation as a substitute for this H8 table path.

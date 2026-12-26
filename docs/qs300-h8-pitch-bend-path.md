@@ -76,3 +76,20 @@ voices are already playing through the complete reconstructed H8 setup.
 Official reference: Yamaha QS300 Sound Lists and MIDI Data, MIDI RPN table and
 Multi Part Parameter table:
 https://data.yamaha.com/files/download/other_assets/6/320956/QS300E2.pdf
+
+
+## H8 per-note pitch-key coefficient helper (2026-12-26)
+
+A second, key-dependent pitch path is now identified independently of the
+factory Element Pitch Scaling Rate / Center Note parameter. The SubCPU helper
+at 0x0B3A2 reads one of two 128-word coefficient tables at 0x2E2FC and
+0x2E3FC, selects by pitch-input sign, uses MIDI key from 0x611564, and forces
+key 69 when global mode at 0x60FDC0 is 1. Its caller builds the signed input
+from selected-object fields +9/+10, then adds the returned correction to the
+note pitch accumulator.
+
+The C++ helper mirrors the exact unsigned 16x16 multiply, upper-word return,
+and full-width negation branch. It is intentionally not connected to the
+factory renderer until the object fields +9/+10 are semantically tied to
+FactoryVoiceElement PEG data. The ROM audit tool checks the two table hashes,
+helper/caller code-window hashes and call edges.

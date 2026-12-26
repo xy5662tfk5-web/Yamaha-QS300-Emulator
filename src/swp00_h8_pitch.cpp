@@ -81,4 +81,116 @@ std::uint16_t swp00_h8_pitch_word_from_cents(
         static_cast<std::uint16_t>(exponent_nibble << 12U) | mantissa);
 }
 
+
+bool Swp00H8PitchKeyScale::load(const FirmwareRomSet& firmware,
+                                std::string& error) {
+    clear();
+    if (!firmware.ready()) {
+        error = "QS300 firmware ROM set is not loaded and verified";
+        return false;
+    }
+    return load_normalized_subcpu(firmware.sub_cpu_rom(), error);
+}
+
+bool Swp00H8PitchKeyScale::load_normalized_subcpu(
+    const std::vector<std::uint8_t>& normalized_sub_cpu,
+    std::string& error) {
+    clear();
+    error.clear();
+    constexpr std::size_t expected_rom_bytes = 0x80000U;
+    if (normalized_sub_cpu.size() != expected_rom_bytes) {
+        error = "QS300 normalized SubCPU ROM must be exactly 512 KiB";
+        return false;
+    }
+
+    Swp00H8PitchKeyScaleTable positive{};
+    Swp00H8PitchKeyScaleTable negative{};
+    for (std::size_t i = 0; i < positive.size(); ++i) {
+        const auto positive_offset = kPositiveTableOffset + i * 2U;
+        const auto negative_offset = kNegativeTableOffset + i * 2U;
+        positive[i] = static_cast<std::uint16_t>(
+            (static_cast<std::uint16_t>(normalized_sub_cpu[positive_offset]) << 8U) |
+            static_cast<std::uint16_t>(normalized_sub_cpu[positive_offset + 1U]));
+        negative[i] = static_cast<std::uint16_t>(
+            (static_cast<std::uint16_t>(normalized_sub_cpu[negative_offset]) << 8U) |
+            static_cast<std::uint16_t>(normalized_sub_cpu[negative_offset + 1U]));
+        if (i != 0U &&
+            (positive[i] > positive[i - 1U] || negative[i] > negative[i - 1U])) {
+            error = "QS300 H8 pitch-key coefficient tables are not monotone at index " +
+                    std::to_string(i);
+            return false;
+        }
+    }
+
+    // Endpoints are part of the independently audited SubCPU table image.
+    // FirmwareRomSet supplies the stronger raw-chip fingerprint validation.
+    if (positive.front() != 0xE019U || positive.back() != 0x0039U ||
+        negative.front() != 0xFFFFU || negative.back() != 0x0039U) {
+        error = "QS300 H8 pitch-key coefficient table endpoint validation failed";
+        return false;
+    }
+
+    m_positive = positive;
+    m_negative = negative;
+    m_ready = true;
+    return true;
+}
+
+void Swp00H8PitchKeyScale::clear() noexcept {
+    m_ready = false;
+    m_positive.fill(0U);
+    m_negative.fill(0U);
+}
+
+bool Swp00H8PitchKeyScale::apply(
+    std::int16_t pitch_input, std::uint8_t midi_key,
+    std::uint8_t global_mode, std::int16_t& result) const noexcept {
+    result = 0;
+    if (!m_ready || midi_key > 127U)
+        return false;
+    const auto lookup_key = global_mode == 1U ? kGlobalModeKey : midi_key;
+    result = apply_with_tables(pitch_input, lookup_key, m_positive, m_negative);
+    return true;
+}
+
+std::int16_t Swp00H8PitchKeyScale::note_record_input(
+    std::uint8_t field9, std::uint8_t field10) noexcept {
+    const auto signed_field10 = field10 < 0x80U
+        ? static_cast<std::int16_t>(field10)
+        : static_cast<std::int16_t>(static_cast<std::int16_t>(field10) - 0x100);
+    const auto shifted_field10 = static_cast<std::int16_t>(signed_field10 * 16);
+    const auto field9_word = static_cast<std::uint16_t>(
+        static_cast<std::uint16_t>(field9) << 8U);
+    const auto bits = static_cast<std::uint16_t>(
+        field9_word + static_cast<std::uint16_t>(shifted_field10) + 0xF800U);
+    std::int16_t result{};
+    std::memcpy(&result, &bits, sizeof(result));
+    return result;
+}
+
+std::int16_t Swp00H8PitchKeyScale::apply_with_tables(
+    std::int16_t pitch_input, std::uint8_t lookup_key,
+    const Swp00H8PitchKeyScaleTable& positive,
+    const Swp00H8PitchKeyScaleTable& negative) noexcept {
+    // MULXU.W produces an unsigned 32-bit product. The H8 negative branch
+    // first negates the 16-bit input, multiplies, then NEG.L's the product.
+    const auto input_bits = static_cast<std::uint16_t>(pitch_input);
+    const auto magnitude = pitch_input < 0
+        ? static_cast<std::uint16_t>(0U - static_cast<std::uint32_t>(input_bits))
+        : input_bits;
+    const auto coefficient = pitch_input < 0
+        ? negative[lookup_key]
+        : positive[lookup_key];
+    auto product = static_cast<std::uint32_t>(magnitude) *
+                   static_cast<std::uint32_t>(coefficient);
+    if (pitch_input < 0)
+        product = 0U - product;
+
+    // MOV.W E0,R0 returns the high 16 bits of ER0 after MULXU.W / NEG.L.
+    const auto high_word = static_cast<std::uint16_t>(product >> 16U);
+    std::int16_t result{};
+    std::memcpy(&result, &high_word, sizeof(result));
+    return result;
+}
+
 } // namespace qs300
