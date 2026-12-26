@@ -1,4 +1,5 @@
 #include "qs300/swp00_h8_runtime_ram_snapshot.hpp"
+#include "qs300/swp00_h8_midi_packet_parser.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -30,6 +31,50 @@ void write_be32(std::vector<std::uint8_t>& ram,std::uint32_t base,
     write_u8(ram,base,address+2U,static_cast<std::uint8_t>(value>>8U));
     write_u8(ram,base,address+3U,static_cast<std::uint8_t>(value));
 }
+
+void copy_rom(std::vector<std::uint8_t>& rom,std::size_t offset,
+              const std::uint8_t* bytes,std::size_t count) {
+    for(std::size_t i=0;i<count;++i) rom[offset+i]=bytes[i];
+}
+std::vector<std::uint8_t> make_parser_rom() {
+    using namespace qs300;
+    std::vector<std::uint8_t> rom(Swp00H8MidiPacketParser::kRomBytes,0U);
+    const std::uint8_t forward_code[]={
+        0x6A,0x2C,0x00,0x61,0x11,0x32,0x6A,0xAC,0x00,0x61,0x1F,0x03,
+        0x0C,0x86,0xE6,0x0F,0xAC,0x02,0x46,0x06,0x86,0x10,0x58,0x00,
+        0x00,0x10,0xAC,0x04,0x46,0x06,0x86,0x10,0x58,0x00,0x00,0x06,
+        0xAC,0x03,0x46,0x02,0xF6,0x1F,0x0C,0x6C,0x17,0x54,0x17,0x74,
+        0x78,0x40,0x6A,0x2C,0x00,0x03,0x8C,0x88,0x6A,0xAC,0x00,0x61,
+        0x15,0x61,0x17,0x54,0x79,0x0C,0x01,0x20,0x52,0xC4,0x7A,0x14,
+        0x00,0x60,0xC5,0xAE,0x01,0x00,0x6B,0xA4,0x00,0x61,0x15,0x58,
+        0x6E,0xC6,0x01,0x0D
+    };
+    const std::uint8_t reverse_code[]={
+        0x5E,0x02,0xA3,0xEC,0x7A,0x06,0x00,0x60,0xC5,0xAE,0x19,0xDD,
+        0x0D,0xD4,0x17,0xF4,0x78,0x40,0x6A,0x2C,0x00,0x03,0x8C,0xA8,
+        0x6E,0xEC,0x01,0x0D,0x18,0xCC
+    };
+    const std::uint8_t queue_status[]={0x17,0x74,0x78,0x40,0x6A,0x28,0x00,0x61,0x11,0x32};
+    const std::uint8_t queue_data1[]={0x78,0x40,0x6A,0x20,0x00,0x61,0x11,0x32};
+    const std::uint8_t queue_data2[]={0x78,0x40,0x6A,0x29,0x00,0x61,0x11,0x32};
+    const std::uint8_t queue_tag[]={0x78,0x40,0x6A,0x2C,0x00,0x61,0x11,0x32};
+    const std::uint8_t extract[]={0x0C,0x86,0xE6,0x0F};
+    copy_rom(rom,0x24A0U,forward_code,sizeof(forward_code));
+    copy_rom(rom,0x10260U,reverse_code,sizeof(reverse_code));
+    copy_rom(rom,0x241AU,queue_status,sizeof(queue_status));
+    copy_rom(rom,0x2448U,queue_data1,sizeof(queue_data1));
+    copy_rom(rom,0x2482U,queue_data2,sizeof(queue_data2));
+    copy_rom(rom,0x249EU,queue_tag,sizeof(queue_tag));
+    copy_rom(rom,0x24ACU,extract,sizeof(extract));
+    const std::array<std::uint8_t,8U> lengths{{3U,3U,3U,3U,2U,2U,3U,0U}};
+    copy_rom(rom,Swp00H8MidiPacketParser::kMidiLengthTableOffset,
+             lengths.data(),lengths.size());
+    for(std::size_t i=0;i<32U;++i) {
+        rom[0x38C88U+i]=static_cast<std::uint8_t>(i);
+        rom[0x38CA8U+i]=static_cast<std::uint8_t>(i);
+    }
+    return rom;
+}
 }
 
 int main() {
@@ -60,22 +105,22 @@ int main() {
             static_cast<std::uint8_t>((i*7U+3U)&0xFFU);
 
     Swp00H8RuntimeRamSnapshot snapshot;
-    std::string error;
     REQUIRE(snapshot.capture(ram.data(),ram.size(),ram_base,error));
     REQUIRE(snapshot.ready() && snapshot.base_address()==ram_base);
     REQUIRE(snapshot.size()==0x20000U);
 
+    // Decode the H8 internal MIDI event + trailer using the ROM-verified
+    // length table and routing transform. The RAM context below consumes
+    // this parser-produced PartState selection, not a hand-built slot.
+    auto parser_rom=make_parser_rom();
+    Swp00H8MidiPacketParser parser;
+    std::string error;
+    REQUIRE(parser.load_normalized_subcpu(parser_rom,error));
+    const std::array<std::uint8_t,4U> raw_packet{{0x98U,0x3CU,0x64U,0x02U}};
     Swp00H8MidiPacket packet{};
-    packet.status=0x98U;
-    packet.data1=60U;
-    packet.data2=100U;
-    packet.has_data2=true;
-    packet.routing_tag=0x02U;
-    packet.part_state_slot.midi_status=0x98U;
-    packet.part_state_slot.channel_nibble=8U;
-    packet.part_state_slot.normalized_index=24U;
-    packet.part_state_slot.slot_index=24U;
-    packet.part_state_slot.state_address=slot_address;
+    REQUIRE(parser.parse(raw_packet.data(),raw_packet.size(),packet,error));
+    REQUIRE(packet.is_note_on());
+    REQUIRE(packet.part_state_slot.slot_index==24U);
 
     Swp00H8NoteEventContext context{};
     REQUIRE(snapshot.build_note_event_context(packet,er3,context,error));
