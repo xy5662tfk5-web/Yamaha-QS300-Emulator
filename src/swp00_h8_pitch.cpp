@@ -153,7 +153,7 @@ bool Swp00H8PitchKeyScale::apply(
     return true;
 }
 
-std::int16_t Swp00H8PitchKeyScale::part_detune_input(
+std::int16_t Swp00H8PitchKeyScale::part_detune_input_word(
     std::uint8_t detune_msb, std::uint8_t detune_lsb) noexcept {
     const auto signed_detune_lsb = detune_lsb < 0x80U
         ? static_cast<std::int16_t>(detune_lsb)
@@ -169,10 +169,10 @@ std::int16_t Swp00H8PitchKeyScale::part_detune_input(
     return result;
 }
 
-std::int16_t Swp00H8PitchKeyScale::runtime_voice_pitch_input(
+std::int16_t Swp00H8PitchKeyScale::part_detune_input_byte(
     std::uint8_t field9, std::uint8_t field10) noexcept {
-    // 0x0B324 performs four SHLL.B operations on R0L, so the low byte
-    // wraps independently; unlike 0x0BA0A, it is not sign-extended.
+    // 0x0B324 reads the same Part Detune bytes, but performs four SHLL.B
+    // operations on R0L, so the low byte wraps instead of sign-extending.
     const auto shifted_low_byte = static_cast<std::uint8_t>(
         static_cast<std::uint16_t>(field10) << 4U);
     const auto packed = static_cast<std::uint16_t>(
