@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 namespace {
 void require_at(bool condition,int line) {
@@ -99,7 +100,9 @@ int main() {
     // Truncated or misaligned captures are rejected and leave no partial
     // snapshot marked ready.
     Swp00H8PerKeyEffectRecordMemorySnapshot rejected{};
-    REQUIRE(!resolver.capture(ram.data(),ram.size()-1U,
+    REQUIRE(!resolver.capture(ram.data(),
+        2U*Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride+
+            Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride-1U,
         Swp00H8PerKeyEffectRecordMemorySnapshot::kPoolBaseAddress,
         selected_base,rejected,error));
     REQUIRE(!rejected.ready && !error.empty());
