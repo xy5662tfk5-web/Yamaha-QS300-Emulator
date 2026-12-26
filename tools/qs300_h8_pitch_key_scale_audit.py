@@ -40,17 +40,15 @@ PART_FORWARD_SHA1 = "38d0d19860bf6b51214a9602dc4f3e61e38822b0"
 PART_READ_START, PART_READ_END = 0x0B95E, 0x0BA36
 PART_READ_SHA1 = "70de9455b7380312593d4f96c3e5da0a9829b68a"
 
-# The alternate 0x0B360 caller reads from a runtime voice-state record.
-VOICE_INPUT_START, VOICE_INPUT_END = 0x0B324, 0x0B362
-VOICE_INPUT_SHA1 = "e0114e9c7677fd159a199f160f72e130b7b40ea9"
-VOICE_PARENT_START, VOICE_PARENT_END = 0x0B19A, 0x0B1B8
-VOICE_PARENT_SHA1 = "10b7a178d070cd55ad7a7493bf10a1f034c9d42f"
-VOICE_CALL_START, VOICE_CALL_END = 0x068CA, 0x068CE
-VOICE_CALL_SHA1 = "28b077a023ae80cb89139b3fa9e05c19509627dc"
-VOICE_SLOT_START, VOICE_SLOT_END = 0x04B06, 0x04B14
-VOICE_SLOT_SHA1 = "f5ffb46ca4d36f3fca3c183f88dae11c83ebf7ae"
-VOICE_INIT_START, VOICE_INIT_END = 0x067C8, 0x068A0
-VOICE_INIT_SHA1 = "d54cb34b260536820de258ef06668daf719875ee"
+# The alternate 0x0B360 caller also receives the current Part-state pointer.
+PART_ALT_INPUT_START, PART_ALT_INPUT_END = 0x0B324, 0x0B362
+PART_ALT_INPUT_SHA1 = "e0114e9c7677fd159a199f160f72e130b7b40ea9"
+PART_ALT_PARENT_START, PART_ALT_PARENT_END = 0x0B19A, 0x0B1B8
+PART_ALT_PARENT_SHA1 = "10b7a178d070cd55ad7a7493bf10a1f034c9d42f"
+PART_ALT_CALL_START, PART_ALT_CALL_END = 0x068BA, 0x068CE
+PART_ALT_CALL_SHA1 = "d30b0889897a42db13d90ca1e5b7f321e72a4472"
+PART_ALT_ER5_START, PART_ALT_ER5_END = 0x0B26C, 0x0B280
+PART_ALT_ER5_SHA1 = "b72fa7a584a35c43b02ee3a77d0182a29ec6950a"
 
 
 def read_rom(source: Path) -> bytes:
@@ -143,16 +141,14 @@ def audit(raw: bytes) -> dict:
                                PART_FORWARD_SHA1, "Part-state stack forwarding")
     part_read = code_window(PART_READ_START, PART_READ_END, PART_READ_SHA1,
                             "Part-state Detune read")
-    voice_input = code_window(VOICE_INPUT_START, VOICE_INPUT_END,
-                              VOICE_INPUT_SHA1, "Runtime voice input")
-    voice_parent = code_window(VOICE_PARENT_START, VOICE_PARENT_END,
-                               VOICE_PARENT_SHA1, "Runtime voice parent")
-    voice_call = code_window(VOICE_CALL_START, VOICE_CALL_END,
-                             VOICE_CALL_SHA1, "Runtime voice call site")
-    voice_slot = code_window(VOICE_SLOT_START, VOICE_SLOT_END,
-                             VOICE_SLOT_SHA1, "Runtime voice slot allocation")
-    voice_init = code_window(VOICE_INIT_START, VOICE_INIT_END,
-                             VOICE_INIT_SHA1, "Runtime voice slot initialization")
+    part_alt_input = code_window(PART_ALT_INPUT_START, PART_ALT_INPUT_END,
+                                 PART_ALT_INPUT_SHA1, "Alternate Part Detune input")
+    part_alt_parent = code_window(PART_ALT_PARENT_START, PART_ALT_PARENT_END,
+                                  PART_ALT_PARENT_SHA1, "Alternate Part pointer forwarding")
+    part_alt_call = code_window(PART_ALT_CALL_START, PART_ALT_CALL_END,
+                                PART_ALT_CALL_SHA1, "Alternate Part pointer call site")
+    part_alt_er5 = code_window(PART_ALT_ER5_START, PART_ALT_ER5_END,
+                               PART_ALT_ER5_SHA1, "Part pointer copied to ER5")
 
     rel_call = rom[0x0B360:0x0B362]
     rel_target = 0x0B360 + 2 + (rel_call[1] if len(rel_call) == 2 else 0)
@@ -199,21 +195,21 @@ def audit(raw: bytes) -> dict:
             "stack_forwarding": part_forward,
             "part_state_read": part_read,
         },
-        "runtime_voice_caller": {
-            "input_window": voice_input,
+        "alternate_part_detune_caller": {
+            "input_window": part_alt_input,
             "input_formula": (
-                "((field9 << 8) | ((field10 << 4) & 0xFF)) + 0xF800, "
+                "((detune_msb << 8) | ((detune_lsb << 4) & 0xFF)) + 0xF800, "
                 "with 16-bit wraparound; the low-byte shift is not sign-extended"
             ),
-            "record_pointer_chain": {
-                "parent": voice_parent,
-                "call_site": voice_call,
-                "slot_allocation": voice_slot,
-                "slot_initialization": voice_init,
+            "part_pointer_chain": {
+                "call_site_0x068BA": part_alt_call,
+                "parent_0x0B19A": part_alt_parent,
+                "er5_assignment_0x0B26C": part_alt_er5,
             },
             "field_semantics": (
-                "runtime record +0x0A is written as the first byte of the current "
-                "Part pointer; the origin/meaning of byte +0x09 is unresolved"
+                "the 0x068BA caller loads the Part pointer from 0x611558, "
+                "0x0B19A forwards it in ER1, and 0x0B26C copies ER1 to ER5; "
+                "therefore +9/+0A are the same Part Detune bytes as in 0x0BA0A"
             ),
         },
         "call_edges": {
