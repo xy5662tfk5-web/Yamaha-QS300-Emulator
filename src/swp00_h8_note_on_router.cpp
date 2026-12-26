@@ -51,4 +51,43 @@ std::size_t Swp00H8NoteOnRouter::note_on(
     return result.started_voice_count;
 }
 
+std::size_t Swp00H8NoteOnRouter::note_on_precalculated(
+    ReferenceVoiceRenderer& renderer,
+    bool pipeline_attempted,
+    bool note_record_found,
+    bool attenuation_values_valid,
+    const Swp00H8EffectSendOutput* attenuation,
+    Swp00H8NoteOnFallbackReason fallback_reason,
+    std::uint8_t midi_channel,
+    std::uint8_t key,
+    std::uint8_t velocity,
+    double sample_rate,
+    Swp00H8NoteOnRouteResult& result) const noexcept {
+    result={};
+    result.pipeline_attempted=pipeline_attempted;
+    result.note_record_found=note_record_found;
+    result.attenuation_values_valid=attenuation_values_valid;
+
+    if(attenuation_values_valid && attenuation!=nullptr) {
+        const auto started=renderer.note_on_with_effect_sends(
+            midi_channel,key,velocity,sample_rate,*attenuation);
+        if(started!=0U) {
+            result.started_voice_count=started;
+            result.fallback_reason=Swp00H8NoteOnFallbackReason::None;
+            result.h8_effects_applied=true;
+            return started;
+        }
+        result.fallback_reason=Swp00H8NoteOnFallbackReason::RendererRejected;
+    } else {
+        result.fallback_reason=fallback_reason;
+        if(result.fallback_reason==Swp00H8NoteOnFallbackReason::None)
+            result.fallback_reason=Swp00H8NoteOnFallbackReason::AttenuationUnavailable;
+    }
+
+    result.ordinary_note_fallback=true;
+    result.started_voice_count=renderer.note_on(
+        midi_channel,key,velocity,sample_rate);
+    return result.started_voice_count;
+}
+
 } // namespace qs300
