@@ -215,7 +215,11 @@ bool Swp00H8RuntimeRamSnapshot::build_note_event_context(
     candidate.part_state=part_state;
     candidate.pipeline_input=input;
 
-    if(is_per_key_object_base(per_key_table)) {
+    if(per_key_table!=0U) {
+        if(!is_per_key_object_base(per_key_table)) {
+            error="QS300 H8 PartState+0xC2 pointer is not one of the four verified per-key object blocks";
+            return false;
+        }
         Swp00H8PerKeyEffectRecordResolver resolver;
         if(!resolver.capture(m_bytes.data(),m_bytes.size(),m_base_address,
                              per_key_table,candidate.per_key_effect_memory,error))
