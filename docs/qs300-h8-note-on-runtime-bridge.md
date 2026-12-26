@@ -93,6 +93,20 @@ The current public MIDI input alone does not contain the trailer, the 32-slot
 PartState image, the per-key object pool, or the ER3/register context. No
 mapping from normal MIDI channel to those hidden H8 values is invented here.
 
+## Offline capture probe
+
+After building the core tools, a captured event can be checked without opening
+the AU:
+
+```sh
+build/qs300_h8_note_event_probe /path/to/qs300-roms /path/to/internal-h8-packet.bin /path/to/h8-ram.bin 0x600000 0xER3BASE
+```
+
+Replace `0xER3BASE` with the actual 24-bit ER3 base captured from the H8 CPU
+context. The probe prints the selected PartState, primary/secondary record
+addresses, send bytes, dry branch and final attenuation register values. It
+does not generate audio or alter the RAM image.
+
 The new parser, RAM snapshot builder and queue are an explicit integration
 boundary for the eventual H8 execution/capture source, not a claim that ordinary
 host MIDI already activates the internal H8 path.
