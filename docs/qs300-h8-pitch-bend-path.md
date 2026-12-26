@@ -158,12 +158,40 @@ low Detune byte, while part_detune_input_byte() models the SHLL.B
 8-bit-shift/wrap path. Regression tests cover the distinction, including
 the documented 08 00 Part Detune default.
 
-This recovers the arithmetic, both Part Detune pointer paths and their
-different fixed-point conversions, but the key-dependent correction is not
-yet connected to the audible Factory Voice renderer. The separate Factory
-Element Pitch Scaling Rate / Center Note mapping is not a substitute for this
-H8 table path. Do not claim hardware-identical factory voice tuning from
-this helper alone.
+## Captured H8 Note On integration
+
+The primary 0x0BA0A Part Detune path is now connected to the explicit H8
+capture Note On bridge. Before the event enters the bounded audio queue, the
+producer:
+
+1. Uses the packet's verified PartState slot selection, not the host MIDI
+   channel number, to select the 0x120-byte PartState record.
+2. Reads Detune MSB/LSB from offsets +0x09/+0x0A.
+3. Reproduces the 0x0BA0A word-shift/sign-extension formula with
+   part_detune_input_word().
+4. Selects the coefficient using the captured 0x611564 normalized key and
+   0x60FDC0 global mode, including the ROM's mode-1 fixed key 69.
+5. Queues the resulting signed cent correction with the event. The audio
+   callback receives only this precomputed integer-cent value and does no ROM
+   lookup or H8 arithmetic.
+
+ReferenceVoiceRenderer adds the correction to each started zone/Element's
+base cents before the verified cents-to-SWP00 pitch conversion. It is retained
+in the voice slot's base pitch state, so subsequent pitch-wheel updates preserve
+the Part Detune correction. It can be applied with valid effect-send
+attenuation or independently when the send branch is unavailable.
+
+This bridge is deliberately limited to explicitly captured H8 mailbox events.
+Ordinary host MIDI still has no inferred Yamaha PartState slot, Detune bytes,
+routing trailer or internal key. The alternate 0x0B324 caller is separately
+implemented and tested as an 8-bit low-byte shift/wrap conversion, but is not
+yet wired into the renderer because its alternate key source has not been
+captured and joined to this host note context.
+
+The separate Factory Element Pitch Scaling Rate / Center Note mapping is not
+a substitute for this H8 Part Detune table path. This integration recovers one
+verified Part Detune contribution, not all PEG/FEG/key-scaling operations or
+hardware-identical factory voice tuning.
 
 Official reference: Yamaha QS300 Sound Lists and MIDI Data, MIDI Parameter
 Change table (MULTIPART), Detune entry nn09:
