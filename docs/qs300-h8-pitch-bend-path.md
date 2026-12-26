@@ -122,22 +122,30 @@ Factory Element Pitch Scaling Rate / Center Note parameter.
 The selected sample-zone pointer at RAM 0x6115BA is a separate object used
 elsewhere in 0x0B94A; it is not the source of the two Detune bytes above.
 
-### Caller 0x0B324: active runtime voice-state record
+### Caller 0x0B324: alternate Part Detune path
 
-The second caller at 0x0B324 reads bytes +9/+10 from ER5 and reaches the same
-table helper through BSR at 0x0B360. Its input packing is different:
-R0H receives byte +9, R0L receives byte +10, then four SHLL.B operations
-shift the low byte with 8-bit wraparound before 0xF800 is added. It does not
-sign-extend byte +10 as the Part Detune caller does.
+The second caller at 0x0B324 also reads the current Part-state Detune bytes.
+Its pointer chain is distinct but now verified:
 
-The pointer flow is also different. Routine 0x0B26C copies its incoming ER1
-to ER5. Its parent at 0x0B19A supplies the active runtime voice-state pointer
-from ER6; the note setup caller at 0x068CA provides that ER6 pointer. The
-voice-state pool is addressed from base 0x60FDCA in 0x9A-byte slots. Setup
-routine 0x067C8 stores the current Part pointer at voice-state offset +0x0A.
-The origin/meaning of the preceding byte at +0x09 is not yet established.
-Thus this caller's input is implemented as a separate raw-byte conversion;
-it must not be labelled Detune or PEG until the +0x09 writer is traced.
+1. At 0x068BA the note-setup code loads the current Part pointer from
+   0x611558, pushes it as a stack argument and calls 0x0B19A.
+2. 0x0B19A retrieves that argument into ER6, copies ER6 to ER1 and calls
+   0x0B26C.
+3. 0x0B26C copies incoming ER1 to ER5.
+4. Therefore the reads at 0x0B324 and 0x0B328 are ER5+9 and ER5+10 of the
+   same current Multipart Part-state record, not fields of a runtime voice
+   slot or a sample-zone descriptor.
+
+This caller constructs the input differently from 0x0BA0A. It loads Detune
+MSB into R0H and Detune LSB into R0L, shifts R0L four times with SHLL.B
+(8-bit wraparound; no sign extension), and adds 0xF800 with 16-bit wrap:
+((detune_msb << 8) | ((detune_lsb << 4) & 0xFF)) + 0xF800.
+
+Thus both call sites use the documented Multipart Detune bytes +0x09/+0x0A,
+but the ROM contains two distinct fixed-point input constructions. The
+0x0B324 path selects its note key from 0x6115B6 or ER4 according to global
+mode, while the 0x0BA0A path uses 0x611564; the shared helper still applies
+the global-mode-1 key-69 override.
 
 ### C++ implementation and evidence boundary
 
@@ -145,17 +153,17 @@ Swp00H8PitchKeyScale loads the two coefficient tables only from a verified
 FirmwareRomSet (or an explicitly normalized 512-KiB SubCPU image), checks
 their monotonicity and audited endpoints, and reproduces the H8 unsigned
 multiply/full-width negation behavior. Two separate input helpers mirror
-the two callers: part_detune_input() sign-extends the low Detune byte, while
-runtime_voice_pitch_input() models the 8-bit shift/wrap in the runtime-record
-caller. Regression tests cover the distinction, including the documented
-08 00 Part Detune default.
+the two Part Detune call sites: part_detune_input_word() sign-extends the
+low Detune byte, while part_detune_input_byte() models the SHLL.B
+8-bit-shift/wrap path. Regression tests cover the distinction, including
+the documented 08 00 Part Detune default.
 
-This recovers the arithmetic and the two distinct input paths, but the
-key-dependent correction is not yet connected to the audible Factory Voice
-renderer. The runtime-record byte +0x09 remains semantically unresolved, and
-the separate Factory Element Pitch Scaling Rate / Center Note mapping is not
-a substitute for either H8 table path. Do not claim hardware-identical factory
-voice tuning from this helper alone.
+This recovers the arithmetic, both Part Detune pointer paths and their
+different fixed-point conversions, but the key-dependent correction is not
+yet connected to the audible Factory Voice renderer. The separate Factory
+Element Pitch Scaling Rate / Center Note mapping is not a substitute for this
+H8 table path. Do not claim hardware-identical factory voice tuning from
+this helper alone.
 
 Official reference: Yamaha QS300 Sound Lists and MIDI Data, MIDI Parameter
 Change table (MULTIPART), Detune entry nn09:
