@@ -81,6 +81,10 @@ int main() {
     REQUIRE(snapshot.build_note_event_context(packet,er3,context,error));
     REQUIRE(context.part_state.ready);
     REQUIRE(context.part_state.records[24U][0xC2U]==0x00U);
+    REQUIRE(context.part_state.records[24U][0xC3U]==0x60U);
+    REQUIRE(context.part_state.records[24U][0xC4U]==0xE9U);
+    REQUIRE(context.part_state.records[24U][0xC5U]==0xBEU);
+    REQUIRE(context.pipeline_input.per_key_effect_record_memory==nullptr);
     REQUIRE(context.pipeline_input.midi_status==0x98U);
     REQUIRE(context.pipeline_input.routing_tag==0x02U);
     REQUIRE(context.pipeline_input.global_mode==3U);
@@ -113,6 +117,17 @@ int main() {
     packet.status=0xB8U;
     packet.is_note_on();
     REQUIRE(!snapshot.build_note_event_context(packet,er3,non_note,error));
+
+    // An unknown nonzero PartState+0xC2 pointer is not silently ignored or
+    // replaced with a primary ROM record.
+    auto bad_pointer_ram=ram;
+    write_be32(bad_pointer_ram,ram_base,slot_address+0xC2U,0x0060EEBEU);
+    Swp00H8RuntimeRamSnapshot bad_pointer_snapshot;
+    REQUIRE(bad_pointer_snapshot.capture(
+        bad_pointer_ram.data(),bad_pointer_ram.size(),ram_base,error));
+    REQUIRE(!bad_pointer_snapshot.build_note_event_context(
+        packet,er3,rejected,error));
+    REQUIRE(!error.empty());
 
     Swp00H8RuntimeRamSnapshot invalid;
     REQUIRE(!invalid.capture(nullptr,ram.size(),ram_base,error));
