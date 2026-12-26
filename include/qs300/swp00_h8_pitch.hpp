@@ -31,10 +31,9 @@ std::uint16_t swp00_h8_pitch_word_from_cents(
     const Swp00H8PitchCurve& curve) noexcept;
 
 // Key-dependent pitch correction used by the QS300 SubCPU routine at
-// 0x0B3A2. The ROM has separate 128-word coefficients for positive and
-// negative inputs. Its callers include the Part Detune path (0x0BA0A) and
-// an active voice-state path (0x0B324); neither is the Factory Element PEG
-// Pitch Scaling Rate / Center Note parameter.
+// 0x0B3A2. Both H8 callers read the current Multipart Part's Detune bytes
+// (+0x09/+0x0A), but construct the signed input differently. This is not
+// the Factory Element PEG Pitch Scaling Rate / Center Note parameter.
 using Swp00H8PitchKeyScaleTable = std::array<std::uint16_t, 128>;
 
 class Swp00H8PitchKeyScale final {
@@ -63,15 +62,15 @@ public:
     // 0x611558. Part offsets +0x09/+0x0A are the two Detune bytes:
     //   (detune_msb << 8) + (sign_extend(detune_lsb) << 4) - 0x0800
     // with 16-bit wraparound. Yamaha documents the default as 08 00.
-    static std::int16_t part_detune_input(std::uint8_t detune_msb,
-                                          std::uint8_t detune_lsb) noexcept;
+    static std::int16_t part_detune_input_word(std::uint8_t detune_msb,
+                                               std::uint8_t detune_lsb) noexcept;
 
-    // Separate caller 0x0B324 reads +0x09/+0x0A from the active runtime
-    // voice-state record. H8 shifts the low byte four times as an 8-bit
-    // value (wraparound; no sign extension), then adds 0xF800.
-    // The semantic source of runtime-record byte +0x09 remains unresolved.
-    static std::int16_t runtime_voice_pitch_input(std::uint8_t field9,
-                                                  std::uint8_t field10) noexcept;
+    // Alternate caller 0x0B324 also receives the current Part pointer:
+    // 0x068BA -> 0x0B19A -> 0x0B26C, where ER1 becomes ER5.
+    // H8 shifts the Detune LSB four times as an 8-bit value (wraparound,
+    // no sign extension), then adds 0xF800.
+    static std::int16_t part_detune_input_byte(std::uint8_t detune_msb,
+                                               std::uint8_t detune_lsb) noexcept;
 
     // Pure form used by deterministic tests and offline trace comparison.
     // lookup_key must be a normalized 7-bit MIDI key (0..127).
