@@ -3,6 +3,7 @@
 #include "qs300/swp00_h8_part_effect_command_dispatcher.hpp"
 #include "qs300/swp00_h8_part_effect_state.hpp"
 #include "qs300/swp00_h8_per_key_effect_record_writer.hpp"
+#include "qs300/swp00_h8_note_on_router.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -317,9 +318,15 @@ int main() {
                               send_calculator,input,result,error));
     require(!error.empty());
 
+    // Extract the selected object from an explicit H8 RAM byte image before
+    // exercising the same per-key record reader used by the note pipeline.
+    std::vector<std::uint8_t> per_key_ram(
+        qs300::Swp00H8PerKeyEffectRecordMemorySnapshot::kObjectStride,0U);
     qs300::Swp00H8PerKeyEffectRecordMemorySnapshot per_key_memory{};
-    per_key_memory.base_address=0x0060E9BEU;
-    per_key_memory.ready=true;
+    qs300::Swp00H8PerKeyEffectRecordResolver per_key_capture;
+    require(per_key_capture.capture(
+        per_key_ram.data(),per_key_ram.size(),0x0060E9BEU,0x0060E9BEU,
+        per_key_memory,error));
     qs300::Swp00H8PerKeyEffectRecordWriter per_key_writer;
     qs300::Swp00H8PerKeyEffectRecordWriteResult write_result{};
     require(per_key_writer.write(part,per_key_memory,qs300::Swp00H8PerKeyEffectSend::Reverb,
@@ -436,6 +443,21 @@ int main() {
     require(after.attenuation.reverb_curve_index==
         static_cast<std::uint8_t>((static_cast<std::uint16_t>(40U*80U*2U))>>8U));
     require(after.attenuation.reverb_curve_index!=before.attenuation.reverb_curve_index);
+
+    // The same verified event context automatically enters the H8 pipeline
+    // at Note On. This renderer has no loaded voice bank, so the test expects
+    // a diagnosed renderer rejection followed by the ordinary note fallback.
+    qs300::ReferenceVoiceRenderer note_renderer;
+    qs300::Swp00H8NoteOnRouter note_router;
+    qs300::Swp00H8NoteOnRouteResult route_result{};
+    std::string route_error;
+    (void)note_router.note_on(note_renderer,&runtime,&input,7U,60U,100U,
+                              44100.0,route_result,route_error);
+    require(route_result.pipeline_attempted);
+    require(route_result.note_record_found && route_result.attenuation_values_valid);
+    require(route_result.fallback_reason==
+        qs300::Swp00H8NoteOnFallbackReason::RendererRejected);
+    require(route_result.ordinary_note_fallback && !route_result.h8_effects_applied);
 
     qs300::Swp00H8PartStateSnapshot updated_snapshot{};
     require(runtime.copy_part_state_snapshot(updated_snapshot,error));
