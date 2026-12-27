@@ -624,8 +624,12 @@ public:
         m_h8Runtime.reset();
         if (ok) {
             m_romPath = directory.getFullPathName();
-            if (!loadFactoryVoiceMode())
+            if (!loadFactoryVoiceMode()) {
+                const auto detail = m_bundleMessage.trim();
                 m_romMessage += "; factory Voice bank could not be activated";
+                if (detail.isNotEmpty())
+                    m_romMessage += ": " + detail;
+            }
         }
         return ok;
     }
