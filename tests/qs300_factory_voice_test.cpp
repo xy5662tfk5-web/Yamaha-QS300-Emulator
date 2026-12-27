@@ -10,7 +10,9 @@
 #include <vector>
 
 namespace {
-constexpr std::size_t kMainNameTable = 0x02CF82U;
+constexpr std::size_t kMainCpuSecondChipOffset = 0x100000U;
+constexpr std::size_t kMainNameTableInChip = 0x02CF82U;
+constexpr std::size_t kMainNameTable = kMainCpuSecondChipOffset + kMainNameTableInChip;
 constexpr std::size_t kSubVoiceTable = 0x064094U;
 
 void set_name(std::uint8_t* target, const std::string& name) {
@@ -33,6 +35,9 @@ void put_be24(std::vector<std::uint8_t>& bytes, std::size_t offset,
 }
 
 int main() {
+    // Match FirmwareRomSet: the assembled Main CPU region is ic04 at
+    // 0x000000 followed by ic24 at 0x100000. The name table offset 0x2CF82
+    // is relative to ic24, not to the beginning of the assembled region.
     std::vector<std::uint8_t> main_cpu(0x200000U, 0U);
     std::vector<std::uint8_t> sub_cpu(0x080000U, 0U);
 
