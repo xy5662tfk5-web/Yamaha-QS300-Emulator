@@ -10,7 +10,10 @@ namespace qs300 {
 namespace {
 constexpr std::size_t kMainCpuBytes = 0x200000U;
 constexpr std::size_t kSubCpuBytes = 0x080000U;
-constexpr std::size_t kMainNameTable = 0x02CF82U;
+constexpr std::size_t kMainCpuSecondChipOffset = 0x100000U;
+constexpr std::size_t kMainNameTableInChip = 0x02CF82U;
+// main_cpu is the assembled 2 MiB region: ic04 first, ic24 second.
+constexpr std::size_t kMainNameTable = kMainCpuSecondChipOffset + kMainNameTableInChip;
 constexpr std::size_t kSubVoiceTable = 0x064094U;
 constexpr std::size_t kCommonBytes = 0x3DU;
 constexpr std::size_t kElementBytes = 0x50U;
@@ -96,9 +99,15 @@ bool FactoryVoiceBank::load_normalized_regions(
         const auto* main_name = main_cpu.data() + kMainNameTable + index * 12U;
         voice.main_cpu_name = rom_name(main_name, 10U);
         voice.name_matches_main_cpu = voice.name == voice.main_cpu_name;
-        if (main_cpu[kMainNameTable + index * 12U + 11U] != voice.category)
-            return fail(error, "Main/SubCPU factory Voice category mismatch at slot " +
-                               std::to_string(index + 1U));
+        const auto main_category = main_cpu[kMainNameTable + index * 12U + 11U];
+        if (main_category != voice.category) {
+            std::ostringstream message;
+            message << "Main/SubCPU factory Voice category mismatch at slot "
+                    << (index + 1U) << " (Main CPU 0x" << std::hex
+                    << static_cast<unsigned>(main_category) << ", SubCPU 0x"
+                    << static_cast<unsigned>(voice.category) << ")";
+            return fail(error, message.str());
+        }
 
         const auto element_count = static_cast<std::size_t>(
             (voice.element_switch_mask & 0x01U) +
