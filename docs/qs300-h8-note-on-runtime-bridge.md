@@ -59,7 +59,7 @@ the following values from the captured address space:
 | Alternate key | `0x611562` |
 | Normalized MIDI key | `0x611564` |
 | Multipart Part Detune | selected PartState +`0x09/+0x0A` (two bytes) |
-| Velocity | `0x611565` |
+| Velocity | `0x611565` (the capture stage determines whether H8 has already normalized it) |
 | Global send mode | `0x611C42` |
 | Global mode selector | `0x611C43` |
 | H8 state flags | `0x600372`, `0x600373` |
@@ -99,10 +99,18 @@ correction remains producer-side; the audio callback does not read PartState or
 run H8 arithmetic. Ordinary MIDI without a verified matching capture keeps
 the raw host velocity.
 
-This is **PartState-level input velocity scaling**. It does not yet implement
-Factory Voice Common velocity depth/offset, Element velocity curves, or the
-per-element AEG/FEG response that converts velocity to audible level. Those
-remain separate sound-engine work.
+This is **PartState-level input velocity scaling**. The RAM capture may
+have been taken before or after H8 routine `0x06468`; therefore the prepared
+candidate is forwarded to the renderer only when the capture manifest
+explicitly declares `velocity_stage=pre_normalization`. With
+`post_normalization`, `unknown`, or no key, the renderer keeps the captured
+velocity and does not apply the transform a second time. The adjusted byte is
+still exposed by the offline resolver for audit, but it is not silently used
+as the live Note On velocity without that stage provenance.
+
+This does not yet implement Factory Voice Common velocity depth/offset,
+Element velocity curves, or the per-element AEG/FEG response that converts
+velocity to audible level. Those remain separate sound-engine work.
 
 ## Audio-thread boundary
 
@@ -150,10 +158,15 @@ The manifest must contain the two explicit 24-bit address origins:
 ```ini
 ram_base=0x600000
 er3_base=0x600100
+velocity_stage=pre_normalization
 ```
 
 Use the actual base values from the capture; the numbers above are examples,
-not universal defaults. `packet.bin` must be one complete channel-voice H8
+not universal defaults. The optional `velocity_stage` key accepts
+`pre_normalization`, `post_normalization`, or `unknown`. Omit it (or use
+`unknown`) unless the capture point is known: set `pre_normalization` only
+when RAM byte `0x611565` was captured before H8 executes `0x06468`.
+The default is conservative and never re-applies PartState scaling. `packet.bin` must be one complete channel-voice H8
 internal frame including the extra routing trailer. `ram.bin` must be the raw
 address-space byte image covering all required PartState, event-register and
 per-key object locations.
