@@ -39,6 +39,26 @@ CODE_WINDOWS = [
      "b4a9322f2f852d54e5680eec3acc1c8bc913ed2a"),
     ("PartState velocity normalization", 0x06468, 0x064B8,
      "764fc0386c86426c2a3d575299ecf6704d360928"),
+    ("factory voice slot allocation and 0x9A runtime stride", 0x087AC, 0x0881A,
+     "c0ed3584f2a5573b875ee59ba09b9ac12e7d49cd"),
+    ("factory voice runtime initialization and B81C call", 0x06296, 0x063C2,
+     "e8b027adadde8a2ece0f65b751fa28eca5e2463c"),
+    ("factory voice Element setup orchestrator", 0x0B81C, 0x0B8BA,
+     "d79c19ef56e46fa7ac8835646d6c7ec00545b6af"),
+    ("AEG key scaling and release builder call", 0x0BC08, 0x0BCAC,
+     "f9179da29476305429ee6a00f13401d310e9828e"),
+    ("AEG key-on-delay pending update marker", 0x0BCAE, 0x0BCDE,
+     "ad6a0c984ff10660cecffff00d9133e456cb4734"),
+    ("factory AEG attack/decay/release setup", 0x11BAC, 0x11C16,
+     "ca37e770338be017abd9287f36a53335ae01ffc9"),
+    ("AEG release rate to runtime byte 0x8A", 0x11F70, 0x11FE2,
+     "45da739a805cc6e48aa937982b23feb84e5cb0f5"),
+    ("voice pool update dispatcher and updater call", 0x0A83C, 0x0A91C,
+     "7ff0eb2758506408f19dc166ec8a8c4467fdefb5"),
+    ("SWP00 AEG release register writer", 0x09D2A, 0x09DBC,
+     "ae11a6c4e98624e50bed4211cb53f81e729ccd43"),
+    ("Part context initial AEG selector", 0x129D4, 0x12A40,
+     "19cc94e9c4d5e4f52bcf0d7cf108061738cfd9e8"),
 ]
 
 # Direct H8 BSR rel16 calls from the factory Element setup block.
@@ -46,6 +66,19 @@ CALLS = [
     (0x053E8, bytes.fromhex("5c 00 01 c6"), 0x055B2, "PEG rate key scaling"),
     (0x053F0, bytes.fromhex("5c 00 02 04"), 0x055F8, "PEG velocity rate sensitivity"),
     (0x053F8, bytes.fromhex("5c 00 02 98"), 0x05694, "PEG velocity level sensitivity"),
+]
+
+# Runtime call-graph edges. Encodings are checked as well as computed targets.
+# kind is one of absolute-24, relative-16, or relative-8.
+DIRECT_CALLS = [
+    (0x087E0, "5e 00 62 96", 0x06296, "absolute-24", "slot allocation to runtime initializer"),
+    (0x06376, "5e 00 b8 1c", 0x0B81C, "absolute-24", "runtime initializer to factory Element setup"),
+    (0x0B87C, "5c 00 03 88", 0x0BC08, "relative-16", "Element setup to AEG key scaling"),
+    (0x0B886, "5c 00 04 24", 0x0BCAE, "relative-16", "Element setup to key-on-delay update gate"),
+    (0x0BC9E, "5e 01 1b ac", 0x11BAC, "absolute-24", "AEG key scaling to rate/level setup"),
+    (0x11C0C, "5c 00 03 60", 0x11F70, "relative-16", "factory Release Rate helper"),
+    (0x0A8C4, "5e 00 9d 2a", 0x09D2A, "absolute-24", "voice-pool refresh to AWM2 register updater"),
+    (0x09D30, "55 1a", 0x09D4C, "relative-8", "AWM2 updater to release-gate handler"),
 ]
 
 # Exact byte anchors. Explanations describe only what the instructions prove.
@@ -80,6 +113,43 @@ ANCHORS = [
     (0x06482, "6e 69 00 0c", "PartState velocity depth at +0x0C"),
     (0x06490, "6e 69 00 0d", "PartState velocity offset at +0x0D"),
     (0x064B2, "6a a8 00 61 15 65", "writes normalized velocity to RAM 0x611565"),
+    (0x087C0, "79 06 00 9a", "allocates each runtime voice slot with stride 0x9A"),
+    (0x087C8, "7a 16 00 60 fd ca", "uses runtime voice-slot pool at 0x60FDCA"),
+    (0x0B828, "0f 86", "factory Element builder receives the runtime slot"),
+    (0x0B82A, "0f 94", "factory Element builder receives the factory Element"),
+    (0x0B82C, "01 00 6f 75 00 10", "factory Element builder receives PartState/context pointer"),
+    (0x0BC14, "6a 29 00 61 15 64", "AEG key scaling reads normalized MIDI key"),
+    (0x0BC1C, "6e 58 00 45", "AEG key scaling reads Element +0x45"),
+    (0x0BC24, "6e 58 00 44", "AEG key scaling reads Element +0x44"),
+    (0x0BC38, "6e e0 00 4b", "stores AEG key-scaling result at runtime +0x4B"),
+    (0x0BC9E, "5e 01 1b ac", "calls factory AEG rate setup at 0x11BAC"),
+    (0x11BD8, "6e 49 00 47", "AEG setup reads Element attack rate +0x47"),
+    (0x11BE2, "6e 48 00 48", "AEG setup reads Element decay-1 rate +0x48"),
+    (0x11BF2, "6e 48 00 49", "AEG setup reads Element decay-2 rate +0x49"),
+    (0x11C02, "6e 4c 00 4a", "AEG setup reads Element release rate +0x4A"),
+    (0x11C0C, "5c 00 03 60", "calls the derived AEG release-rate helper"),
+    (0x11F78, "6e 19 00 1c", "release helper reads PartState/context +0x1C"),
+    (0x11FA0, "6e 09 00 3f", "release helper reads runtime context index +0x3F"),
+    (0x11FAA, "78 10 6a 29 00 03 a3 02", "release helper reads conversion table 0x3A302"),
+    (0x11FBA, "6e 09 00 4b", "release helper adds AEG key scaling from runtime +0x4B"),
+    (0x11FD4, "6e 8d 00 8a", "stores derived AEG release byte at runtime +0x8A"),
+    (0x0BCAE, "6e 19 00 46", "reads factory Element AEG key-on delay +0x46"),
+    (0x0BCBA, "78 10 6b 21 00 03 a0 3c", "looks up delay table 0x3A03C"),
+    (0x0BCC2, "6f 81 00 86", "stores pending-update gate at runtime +0x86, not release data"),
+    (0x0BCC6, "f9 ff", "marks the runtime update request"),
+    (0x0A8C4, "5e 00 9d 2a", "voice-pool update loop calls the AWM2 updater"),
+    (0x09D60, "6f 09 00 86", "AWM2 updater checks runtime pending gate +0x86"),
+    (0x09D66, "6f 81 00 86", "AWM2 updater clears pending gate +0x86"),
+    (0x09D96, "6e 0d 00 8a", "AWM2 updater reads actual release byte from runtime +0x8A"),
+    (0x09D9C, "6a ad 00 61 1f b3", "mirrors release speed byte to H8 shadow RAM 0x611FB3"),
+    (0x09DA2, "6e 9d 05 00", "writes decay-speed/release register at channel offset 0x500"),
+    (0x09DA6, "fd ff", "sets decay target to 0xFF"),
+    (0x09DAE, "6e 9d 05 01", "writes decay-target register at channel offset 0x501"),
+    (0x129F4, "6e 1d 00 03", "initial AEG selector reads PartState/context +0x03"),
+    (0x129FC, "78 50 6a 28 00 03 a6 6a", "initial AEG selector reads context table 0x3A66A"),
+    (0x12A08, "78 50 6a 28 00 03 a6 ea", "initial AEG selector reads runtime-index table 0x3A6EA"),
+    (0x12A10, "6e e8 00 3f", "stores AEG release conversion index at runtime +0x3F"),
+    (0x12A2C, "6e e8 00 3f", "sets fallback AEG release conversion index at runtime +0x3F"),
 ]
 
 
@@ -150,6 +220,30 @@ def audit(source: Path) -> dict:
             "operation": label, "bytes": actual.hex(" "), "matches": ok,
         })
 
+    runtime_call_edges = []
+    for pc, encoded, expected_target, kind, label in DIRECT_CALLS:
+        expected = bytes.fromhex(encoded)
+        actual = rom[pc:pc + len(expected)]
+        if kind == "absolute-24" and len(actual) == 4:
+            target = int.from_bytes(actual[1:4], "big")
+        elif kind == "relative-16" and len(actual) == 4:
+            displacement = int.from_bytes(actual[2:4], "big", signed=True)
+            target = pc + 4 + displacement
+        elif kind == "relative-8" and len(actual) == 2:
+            displacement = int.from_bytes(actual[1:2], "big", signed=True)
+            target = pc + 2 + displacement
+        else:
+            target = -1
+        ok = actual == expected and target == expected_target
+        if not ok:
+            errors.append(f"Runtime call edge mismatch at 0x{pc:05X}: {label}")
+        runtime_call_edges.append({
+            "pc": f"0x{pc:05X}", "target": f"0x{target:05X}",
+            "expected_target": f"0x{expected_target:05X}",
+            "kind": kind, "operation": label,
+            "bytes": actual.hex(" "), "matches": ok,
+        })
+
     anchors = []
     for pc, encoded, description in ANCHORS:
         expected = bytes.fromhex(encoded)
@@ -171,19 +265,23 @@ def audit(source: Path) -> dict:
             "normalized_matches": normalized_ok,
         },
         "factory_element_builder_calls": calls,
+        "runtime_call_graph_edges": runtime_call_edges,
         "code_windows": windows,
         "instruction_anchors": anchors,
         "verified_scope": [
             "The factory Element setup block calls the PEG key-scaling routine and two PEG velocity-sensitivity routines.",
             "The listed PEG/FEG routines read the corresponding factory Element bytes and normalized H8 velocity/key RAM.",
-            "The listed routines write intermediate runtime-Element/output-object fields; these fields are not yet equated with final SWP00 register bytes.",
+            "The AEG builder reads Element +0x47..+0x4A; the +0x4A release byte is transformed using PartState/context +0x1C, runtime context +0x3F, conversion table 0x3A302, and key scaling at runtime +0x4B, then stored at runtime +0x8A.",
+            "A separate Element +0x46 key-on-delay path sets runtime +0x86 as an update gate. The writer tests/clears +0x86 but reads the release payload from +0x8A.",
+            "The refresh path writes (runtime +0x8A | 0x80) to per-channel SWP00 AWM2 offset 0x500 and 0xFF to offset 0x501. MAME's SWP00 register map identifies these as envelope decay speed and target; with bit 7 set and target 0xFF this is the hardware release operation.",
+            "The runtime +0x3F index is initialized from a PartState/context +0x03 lookup through tables 0x3A66A and 0x3A6EA, or set to fallback value 1.",
             "The 0x05FC0 normalizer chooses either PartState +0x0C/+0x0D or, when PartState +0xE3 is 1, the expanded object at 0x60FDAE +0x0D/+0x0E.",
         ],
         "evidence_boundary": (
-            "The audit verifies ROM bytes, call targets and intermediate write locations. "
-            "It does not establish the full dynamic-object lifetime, every velocity curve's "
-            "table semantics, or the final conversion from these intermediate fields to "
-            "the 16-byte SWP00 AWM2 register image."
+            "This audit verifies ROM bytes, call targets, runtime object offsets and the AWM2 "
+            "release write sequence. It does not yet reproduce the complete dynamic context "
+            "builder in the C++ renderer, the sample-accurate timing of the delayed update, "
+            "or every factory AEG attack/decay stage."
         ),
         "errors": errors,
     }
