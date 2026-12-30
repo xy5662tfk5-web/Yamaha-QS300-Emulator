@@ -211,3 +211,49 @@ It does not establish the lifetime/layout of every intermediate object, the
 full meanings of the curve tables, or the complete mapping into the 16-byte
 SWP00 AWM2 channel register image. That last link is required before these
 fields can be safely wired into the factory audio path.
+
+
+## Per-voice AEG Release context and SWP00 channel routing
+
+The Release calculation uses an Element-specific context pointer, not just the
+MIDI PartState record. The factory voice setup path loads up to four pointers
+from H8 RAM locations `0x6115A2`, `0x6115A6`, `0x6115AA`, and
+`0x6115AE`. Each non-null pointer is passed to the voice-slot initializer at
+`0x087AC`. The initializer stores that pointer in the allocated runtime
+voice slot at `+0x06`; the factory Element setup orchestrator later passes
+the same pointer to the AEG builder. The Release helper reads context
+`+0x1C), and the selector reads context `+0x01` and `+0x03`.
+
+The selector path has three guards before it indexes the context tables:
+runtime slot `+0x4A` must be zero, global H8 RAM flag `0x6115E6` must be
+nonzero, and context byte `+0x01` must be below `0x40`. When the guards pass,
+the firmware reads:
+- `0x3A66A`: selector class, stored at runtime `+0x6D`;
+- `0x3A6EA`: release conversion index, stored at runtime `+0x3F`;
+- `0x3A76A`: global correction, written to H8 RAM `0x6115E7`.
+
+When a guard fails, the observed fallback is runtime `+0x6D = 0x0E),
+runtime `+0x3F = 1), and H8 RAM `0x6115E7 = 0`. The four table spans
+are independently fingerprinted by the ROM audit.
+
+The Release conversion at `0x11F70` starts from factory Element
+`+0x4A), context `+0x1C), the per-slot conversion index at runtime
+`+0x3F), the table at `0x3A302`, and the previously derived AEG key-scale
+value at runtime `+0x4B`. The result is clamped to `1..0x3F), doubled,
+and stored at runtime `+0x8A) (also mirrored at `+0x54)). This is still
+a per-voice runtime result; it must not be replaced by one global Release
+parameter or calculated without the selected context pointer.
+
+The active-voice refresh loop at `0x0A83C` reads each active slot ID, computes
+the runtime address as `0x60FDCA + slot_id * 0x9A`, and passes that same ID
+to the register updater at `0x09D2A`. The updater addresses SWP00 channel
+memory as `0x200000 + 2 * slot_id`, then writes the Release speed to offset
+`0x500` and `0xFF` to offset `0x501`. The runtime slot ID and SWP00 channel
+index therefore match in this verified Release path.
+
+**Implementation boundary:** the ROM audit now verifies the per-Element
+context-pointer inputs, selector guards and tables, runtime slot/channel
+identity, and register writes. It still does not emulate the complete timing
+and event ordering of the H8 voice refresh loop, nor does it prove the
+mapping from a host MIDI Note Off to a captured H8 context when no H8 RAM
+capture accompanies the note.
