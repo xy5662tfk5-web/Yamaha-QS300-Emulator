@@ -87,6 +87,22 @@ int main() {
                  "negative context branch must preserve arithmetic right shift"))
         return 1;
 
+    // A base Element Release rate above 0x37 bypasses the non-positive
+    // context adjustment unchanged; only the final +key-scale clamp applies.
+    auto highRelease=negative;
+    highRelease.aeg_rate_scaling=0;
+    highRelease.aeg_release_rate=0x40U;
+    context={};
+    context.available=true;
+    context.rate_context=0x3EU;
+    if (!require(resolver.resolve(highRelease,60U,context,result,error),
+                 "resolve high incoming Release rate"))
+        return 1;
+    if (!require(result.rate_before_key_scaling==0x40U &&
+                 result.swp00_release_speed==0x7EU,
+                 "incoming rate above 0x37 must bypass direct-branch rate adjustment"))
+        return 1;
+
     // Global selector disabled: fallback index 1, not the populated context index 4.
     auto fallback=positive;
     fallback.aeg_rate_scaling=0;
