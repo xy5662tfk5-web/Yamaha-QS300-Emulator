@@ -143,15 +143,19 @@ bridge, so the C++ renderer must not substitute a guessed constant here.
 ### Update gate is separate from the release payload
 
 The AEG key-on-delay helper `0x0BCAE` reads factory Element `+0x46`, looks
-up table `0x3A03C`, and stores the resulting word at runtime `+0x86). That
-word is used as a non-zero pending-update gate. The routine also marks runtime
-`+0x43` and increments global pending count `0x611D7F). It does **not**
-write the release-speed payload into `+0x86`.
+up table `0x3A03C`, and stores the resulting **16-bit word** at runtime
+`+0x86`. It also sets runtime byte `+0x43` to `0xFF` and increments the
+global count `0x611D7F`. The word is not the Release payload and is not a
+boolean byte flag.
 
-The voice-pool refresh loop at `0x0A83C) calls the updater `0x09D2A` for the
-same runtime slot. Its handler at `0x09D4C` tests `+0x86`, clears it and
-decrements `0x611D7F). Only after this gate does it read the actual payload
-from runtime `+0x8A`.
+The voice-pool refresh loop at `0x0A83C` calls updater `0x09D2A` for each
+active runtime slot. In its helper `0x09D4C`, a nonzero word at `+0x86` is
+cleared, the global count `0x611D7F` is decremented, and the function bypasses
+the AWM2 Release-register write on that pass. When the word is zero, the helper
+reads the independent Release payload from runtime `+0x8A` and writes it to
+the slot's channel. The updater does not decrement the word numerically; the
+full timing/lifecycle that clears or consumes this state still needs to be
+reproduced before claiming sample-accurate Key On Delay.
 
 The writer then performs all four observable actions:
 
@@ -257,3 +261,23 @@ identity, and register writes. It still does not emulate the complete timing
 and event ordering of the H8 voice refresh loop, nor does it prove the
 mapping from a host MIDI Note Off to a captured H8 context when no H8 RAM
 capture accompanies the note.
+
+
+### Exact AEG key-rate scaling byte
+
+The runtime value at `+0x4B` is not an estimate. H8 routine `0x0BC08`
+computes it for the normalized note key and selected factory Element:
+
+1. Read normalized key from RAM `0x611564`.
+2. Subtract Element byte `+0x45` (AEG rate-scaling center) as a 16-bit
+   unsigned-word operation.
+3. Read Element byte `+0x44`, subtract `0x40`, and shift the 16-bit word
+   left four times.
+4. Execute `MULXU.W`; store byte `R0H` (bits 8..15 of the product's low
+   16-bit word) into runtime `+0x4B`.
+
+The Release helper sign-extends that stored byte before adding it to the
+intermediate Release rate. This is why a signed interpretation is required
+at the final addition even though the preceding multiply is unsigned and
+16-bit-wrapped. A host implementation must preserve the 16-bit arithmetic,
+not replace it with floating-point key tracking.
