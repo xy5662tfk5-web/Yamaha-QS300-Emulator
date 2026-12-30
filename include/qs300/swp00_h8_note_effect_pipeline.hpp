@@ -18,7 +18,8 @@ struct Swp00H8NoteEffectPipelineInput {
     std::uint8_t routing_tag{};
     std::uint8_t global_mode{};              // RAM 0x60FDC0
     std::uint8_t normalized_midi_key{};      // RAM 0x611564
-    std::uint8_t velocity{};                 // RAM 0x611565 before PartState adjustment
+    std::uint8_t velocity{};                 // RAM 0x611565 at the captured H8 stage
+    bool velocity_is_pre_normalization{};     // capture is before H8 routine 0x06468
     std::uint8_t alternate_key{};             // RAM 0x611562
     std::uint8_t global_send_mode{};          // RAM 0x611C42
     std::uint8_t global_mode_selector{};      // RAM 0x611C43
