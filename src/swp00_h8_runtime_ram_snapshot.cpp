@@ -13,6 +13,10 @@ namespace qs300 {
 namespace {
 
 constexpr std::uint32_t kGlobalModeAddress=0x60FDC0U;
+constexpr std::array<std::uint32_t,4U> kAegElementContextPointerAddresses{{
+    0x6115A2U,0x6115A6U,0x6115AAU,0x6115AEU
+}};
+constexpr std::uint32_t kAegSelectorEnableAddress=0x6115E6U;
 constexpr std::uint32_t kState600372Address=0x600372U;
 constexpr std::uint32_t kState600373Address=0x600373U;
 constexpr std::uint32_t kNormalizedMidiKeyAddress=0x611564U;
@@ -214,6 +218,69 @@ bool Swp00H8RuntimeRamSnapshot::build_note_event_context(
     candidate.packet=packet;
     candidate.part_state=part_state;
     candidate.pipeline_input=input;
+
+    // Optional factory AEG context capture. Missing pointer or target bytes do
+    // not invalidate the already-complete Note Effect context; they simply
+    // leave that Element's Release context unavailable.
+    std::uint8_t selector_enable=0U;
+    const bool selector_enable_available=
+        read_u8(kAegSelectorEnableAddress,selector_enable);
+    bool any_aeg_context=false;
+    if(selector_enable_available) {
+        for(std::size_t i=0;i<kAegElementContextPointerAddresses.size();++i) {
+            const auto pointer_address=kAegElementContextPointerAddresses[i];
+            std::array<std::uint8_t,4U> pointer_bytes{};
+            bool pointer_available=true;
+            for(std::size_t byte=0;byte<pointer_bytes.size();++byte) {
+                if(!read_u8(pointer_address+static_cast<std::uint32_t>(byte),
+                            pointer_bytes[byte])) {
+                    pointer_available=false;
+                    break;
+                }
+            }
+            if(!pointer_available)
+                continue;
+
+            const auto context_address=
+                (static_cast<std::uint32_t>(pointer_bytes[0U])<<24U) |
+                (static_cast<std::uint32_t>(pointer_bytes[1U])<<16U) |
+                (static_cast<std::uint32_t>(pointer_bytes[2U])<<8U) |
+                static_cast<std::uint32_t>(pointer_bytes[3U]);
+            if(context_address==0U || context_address>0x00FFFFFFU)
+                continue;
+
+            const auto selector_guard_address=
+                static_cast<std::uint64_t>(context_address)+0x01U;
+            const auto selector_index_address=
+                static_cast<std::uint64_t>(context_address)+0x03U;
+            const auto rate_context_address=
+                static_cast<std::uint64_t>(context_address)+0x1CU;
+            if(selector_guard_address>0x00FFFFFFULL ||
+               selector_index_address>0x00FFFFFFULL ||
+               rate_context_address>0x00FFFFFFULL)
+                continue;
+
+            Swp00H8AegReleaseContext captured{};
+            captured.element_context_index=static_cast<std::uint8_t>(i);
+            captured.context_address=context_address;
+            captured.global_selector_enable=selector_enable;
+            // The runtime slot initializer at H8 0x062EA explicitly writes
+            // zero to slot +0x4A before the AEG selector runs.
+            captured.runtime_selector_override=0U;
+            if(!read_u8(static_cast<std::uint32_t>(selector_guard_address),
+                        captured.selector_guard) ||
+               !read_u8(static_cast<std::uint32_t>(selector_index_address),
+                        captured.selector_table_index) ||
+               !read_u8(static_cast<std::uint32_t>(rate_context_address),
+                        captured.rate_context))
+                continue;
+
+            captured.available=true;
+            candidate.aeg_release_contexts[i]=captured;
+            any_aeg_context=true;
+        }
+    }
+    candidate.aeg_release_context_capture_available=any_aeg_context;
 
     if(per_key_table!=0U) {
         if(!is_per_key_object_base(per_key_table)) {
