@@ -41,7 +41,7 @@ int main() {
     qs300::FactoryVoiceElement positive{};
     positive.aeg_rate_scaling=8;
     positive.aeg_rate_scaling_center=60U;
-    positive.aeg_release_rate=50U;
+    positive.aeg_release_rate=60U;
     qs300::Swp00H8AegReleaseContext context{};
     context.available=true;
     context.selector_guard=0x20U;
