@@ -73,6 +73,37 @@ from the captured H8 RAM independently. The selected PartState bytes +0x09
 and +0x0A are the two-byte Multipart Detune value (Yamaha's documented
 default is 08 00).
 
+## PartState velocity normalization
+
+The firmware routine at SubCPU ROM `0x06468..0x064B2` normalizes the byte at
+RAM `0x611565` before later note processing. It loads the selected PartState
+pointer from `0x611558`, reads velocity depth at `+0x0C` and offset at
+`+0x0D`, then executes an unsigned byte multiply, two 16-bit left shifts,
+and takes the high byte. The offset is biased by `0x40), shifted left once,
+and added. The result is clamped to `1..127` and written back to
+`0x611565`.
+
+The exact integer operation is:
+
+```
+scaled   = (velocity * depth) >> 6
+adjusted = clamp(scaled + 2 * (offset - 0x40), 1, 127)
+```
+
+`Swp00H8NoteRecordResolver::adjust_velocity()` mirrors this fixed-point
+operation. The producer-side H8 pipeline now carries that adjusted byte in the
+precalculated Note On context. The JUCE callback passes it to
+`Swp00H8NoteOnRouter::note_on_precalculated()`, which uses it for the renderer
+only when the matching captured event resolved a real note-map record. The
+correction remains producer-side; the audio callback does not read PartState or
+run H8 arithmetic. Ordinary MIDI without a verified matching capture keeps
+the raw host velocity.
+
+This is **PartState-level input velocity scaling**. It does not yet implement
+Factory Voice Common velocity depth/offset, Element velocity curves, or the
+per-element AEG/FEG response that converts velocity to audible level. Those
+remain separate sound-engine work.
+
 ## Audio-thread boundary
 
 `QS300Processor::queueH8MailboxNotePacket` performs packet parsing,
