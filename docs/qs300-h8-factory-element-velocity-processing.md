@@ -281,3 +281,18 @@ intermediate Release rate. This is why a signed interpretation is required
 at the final addition even though the preceding multiply is unsigned and
 16-bit-wrapped. A host implementation must preserve the 16-bit arithmetic,
 not replace it with floating-point key tracking.
+
+
+### C++ implementation status
+
+`Swp00H8AegReleaseResolver` now reproduces the verified arithmetic for
+runtime `+0x4B`, `+0x3F`, and `+0x8A`, including 16-bit wrapping,
+signed key-scale addition, the positive-context ROM lookup and the separate
+non-positive-context branch. It rejects missing H8 context and any calculated
+ROM table offset outside the audited table span.
+
+This resolver is a tested calculation component, not yet the renderer's
+Note Off implementation. The next integration step must capture the four
+Element-context pointers and their bytes, preserve the H8 Element-to-slot
+association, and reproduce the `+0x86` Key On Delay/update lifecycle before
+applying the per-Element values in the live voice renderer.
