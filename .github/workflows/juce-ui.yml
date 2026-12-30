@@ -52,6 +52,8 @@ jobs:
           find "$release_dir" -type d -name "*.component" -print -quit | grep -q .
           find "$release_dir" -type d -name "*.vst3" -print -quit | grep -q .
           find "$release_dir" -type d -name "*.app" -print -quit | grep -q .
+          test -x build-ui/qs300_render_probe
+          test -x build-ui/qs300_factory_voice_probe
 
       - name: Upload Intel macOS plug-in and offline render probe
         uses: actions/upload-artifact@v4
@@ -60,5 +62,6 @@ jobs:
           path: |
             build-ui/QS300Plugin_artefacts/Release/**
             build-ui/qs300_render_probe
+            build-ui/qs300_factory_voice_probe
           if-no-files-found: error
           compression-level: 6
