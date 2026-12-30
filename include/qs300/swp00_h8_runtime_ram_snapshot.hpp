@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qs300/swp00_h8_aeg_release.hpp"
 #include "qs300/swp00_h8_midi_packet_parser.hpp"
 #include "qs300/swp00_h8_note_effect_pipeline.hpp"
 #include "qs300/swp00_h8_per_key_effect_record_resolver.hpp"
@@ -18,6 +19,8 @@ struct Swp00H8NoteEventContext {
     Swp00H8NoteEffectPipelineInput pipeline_input{};
     Swp00H8PerKeyEffectRecordMemorySnapshot per_key_effect_memory{};
     bool per_key_effect_memory_available{};
+    std::array<Swp00H8AegReleaseContext,4U> aeg_release_contexts{};
+    bool aeg_release_context_capture_available{};
 };
 
 // Bounded copy of an explicitly addressed H8 RAM image. It never fabricates
