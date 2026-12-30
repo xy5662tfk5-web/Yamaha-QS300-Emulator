@@ -29,6 +29,26 @@ The factory bank and community/reference bank share the same 32-channel
 SWP00 render path. Factory voices therefore no longer appear as names-only
 metadata: MIDI note-on starts their actual factory-selected Wave ROM streams.
 
+## CrystaLake full-key SWP00 probe
+
+The ROM-backed `qs300_factory_voice_probe` has an optional `scan-all-keys`
+mode dedicated to factory Voice 001 (CrystaLake). Run it after extracting the
+verified QS300 ROM set:
+
+```sh
+build/qs300_factory_voice_probe /path/to/qs300-roms 1 60 100 8192 scan-all-keys
+```
+
+After the normal note-60 smoke test, this mode resolves all 128 MIDI keys,
+requires all three enabled Elements at each key, verifies that every active
+Element has Address Offset 0, and sends each note through the factory
+renderer and SWP00 sample stream. It renders up to 2,048 frames per key,
+rejects any SWP00 channel fault, and requires the ten audited Wave descriptors
+(1002–1007 and 1065–1068) to have been selected across the sweep.
+
+This checks complete key-split address reachability for CrystaLake; it does
+not by itself establish perceptual or cycle-accurate sound fidelity.
+
 ## Evidence boundary
 
 The following are now directly connected to the factory note path:
