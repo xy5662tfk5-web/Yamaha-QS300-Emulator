@@ -1,0 +1,38 @@
+name: QS300 Factory ROM Probe
+
+on:
+  push:
+    paths:
+      - "CMakeLists.txt"
+      - "include/**"
+      - "src/**"
+      - "tools/qs300_factory_voice_probe.cpp"
+      - ".github/workflows/factory-rom-probe.yml"
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "include/**"
+      - "src/**"
+      - "tools/qs300_factory_voice_probe.cpp"
+      - ".github/workflows/factory-rom-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-rom-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure QS300 factory ROM probe
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DQS300_BUILD_TESTS=ON
+      - name: Build factory ROM probe
+        run: cmake --build build --target qs300_factory_voice_probe --parallel 2
+      - name: Upload Linux factory ROM probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: QS300-Linux-factory-voice-probe
+          path: build/qs300_factory_voice_probe
+          if-no-files-found: error
+          compression-level: 6
