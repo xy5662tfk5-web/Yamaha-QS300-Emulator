@@ -156,7 +156,7 @@ ANCHORS = [
     (0x09D64, "47 16", "skips directly to release write only when the delay word is zero"),
     (0x09D66, "6f 81 00 86", "clears a nonzero key-on-delay word"),
     (0x09D6A, "6a 29 00 61 1d 7f", "loads global pending count before delaying the AWM2 update"),
-    (0x09D72, "1a 09", "decrements global pending count when the per-slot delay word is consumed"),
+    (0x09D70, "1a 09", "decrements global pending count when the per-slot delay word is consumed"),
     (0x0A8C4, "5e 00 9d 2a", "voice-pool update loop calls the AWM2 updater"),
     (0x09D96, "6e 0d 00 8a", "AWM2 updater reads actual release byte from runtime +0x8A"),
     (0x09D9C, "6a ad 00 61 1f b3", "mirrors release speed byte to H8 shadow RAM 0x611FB3"),
