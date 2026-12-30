@@ -863,8 +863,42 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
                                              std::uint8_t key,
                                              std::uint8_t velocity,
                                              double sample_rate) noexcept {
+    return note_on_internal(midi_channel,key,velocity,sample_rate,nullptr,0);
+}
+
+std::size_t ReferenceVoiceRenderer::note_on_with_effect_sends(
+    std::uint8_t midi_channel,std::uint8_t key,std::uint8_t velocity,
+    double sample_rate,const Swp00H8EffectSendOutput& effect_sends,
+    std::int16_t h8_pitch_correction_cents) noexcept {
+    return note_on_internal(midi_channel,key,velocity,sample_rate,&effect_sends,
+                            h8_pitch_correction_cents);
+}
+
+std::size_t ReferenceVoiceRenderer::note_on_with_h8_pitch(
+    std::uint8_t midi_channel,std::uint8_t key,std::uint8_t velocity,
+    double sample_rate,std::int16_t h8_pitch_correction_cents) noexcept {
+    return note_on_internal(midi_channel,key,velocity,sample_rate,nullptr,
+                            h8_pitch_correction_cents);
+}
+
+std::array<std::uint8_t,16> ReferenceVoiceRenderer::with_note_effect_sends(
+    const std::array<std::uint8_t,16>& base_registers,
+    const Swp00H8EffectSendOutput& effect_sends) noexcept {
+    auto registers=base_registers;
+    registers[10U]=effect_sends.reverb_attenuation;
+    registers[11U]=effect_sends.dry_attenuation;
+    registers[12U]=effect_sends.chorus_attenuation;
+    registers[13U]=effect_sends.variation_attenuation;
+    return registers;
+}
+
+std::size_t ReferenceVoiceRenderer::note_on_internal(
+    std::uint8_t midi_channel,std::uint8_t key,std::uint8_t velocity,
+    double sample_rate,const Swp00H8EffectSendOutput* effect_sends,
+    std::int16_t h8_pitch_correction_cents) noexcept {
     if (m_factory_resolver.ready())
-        return factory_note_on(midi_channel, key, velocity, sample_rate);
+        return factory_note_on(midi_channel, key, velocity, sample_rate,effect_sends,
+                               h8_pitch_correction_cents);
     if (!m_bank.ready() || velocity == 0U || midi_channel >= 16U)
         return 0;
 
@@ -896,7 +930,8 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
                                  static_cast<int>(zone->root_key)) * 100.0;
         const auto cents = note_cents +
                            static_cast<double>(zone->fine_tune_cents) +
-                           rate_cents;
+                           rate_cents +
+                           static_cast<double>(h8_pitch_correction_cents);
         const auto bend_cents = swp00_h8_pitch_bend_cents(
             swp00_h8_pitch_bend_sensitivity_code(m_pitch_bend_sensitivity[midi_channel]),
             m_pitch_wheel[midi_channel]);
@@ -904,8 +939,10 @@ std::size_t ReferenceVoiceRenderer::note_on(std::uint8_t midi_channel,
             zone->root_pitch_word, cents + static_cast<double>(bend_cents));
         stream.format = sample_info->format_control;
 
-        const auto registers = apply_control_overrides(
+        auto registers = apply_control_overrides(
             zone->awm2_registers, m_cutoff, m_resonance, m_attack);
+        if(effect_sends!=nullptr)
+            registers=with_note_effect_sends(registers,*effect_sends);
         slot.runtime.configure(stream, registers);
         slot.runtime.key_on();
         slot.age = ++m_age_counter;
@@ -974,7 +1011,8 @@ std::array<std::uint8_t, 16> ReferenceVoiceRenderer::factory_element_registers(
 
 std::size_t ReferenceVoiceRenderer::factory_note_on(
     std::uint8_t midi_channel, std::uint8_t key, std::uint8_t velocity,
-    double sample_rate) noexcept {
+    double sample_rate,const Swp00H8EffectSendOutput* effect_sends,
+    std::int16_t h8_pitch_correction_cents) noexcept {
     if (!m_factory_resolver.ready() || velocity == 0U || midi_channel >= 16U)
         return 0U;
 
@@ -997,7 +1035,7 @@ std::size_t ReferenceVoiceRenderer::factory_note_on(
         const auto cents = static_cast<double>(
             element_plan.pitch_cents_from_sample_root(key) +
             static_cast<std::int32_t>(element_plan.element.note_shift) * 100) +
-            rate_cents;
+            rate_cents + static_cast<double>(h8_pitch_correction_cents);
         stream.pitch = transpose_pitch_word_from_firmware(
             0x0800U, cents + bend_cents);
 
@@ -1007,6 +1045,8 @@ std::size_t ReferenceVoiceRenderer::factory_note_on(
             registers[12] = m_factory_send_attenuation[plan.chorus_send];
         }
         registers = apply_control_overrides(registers, m_cutoff, m_resonance, m_attack);
+        if(effect_sends!=nullptr)
+            registers=with_note_effect_sends(registers,*effect_sends);
 
         auto& slot = allocate_slot();
         slot.runtime.configure(stream, registers);

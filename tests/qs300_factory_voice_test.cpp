@@ -10,7 +10,9 @@
 #include <vector>
 
 namespace {
-constexpr std::size_t kMainNameTable = 0x02CF82U;
+constexpr std::size_t kMainCpuSecondChipOffset = 0x100000U;
+constexpr std::size_t kMainNameTableInChip = 0x02CF82U;
+constexpr std::size_t kMainNameTable = kMainCpuSecondChipOffset + kMainNameTableInChip;
 constexpr std::size_t kSubVoiceTable = 0x064094U;
 
 void set_name(std::uint8_t* target, const std::string& name) {
@@ -33,6 +35,9 @@ void put_be24(std::vector<std::uint8_t>& bytes, std::size_t offset,
 }
 
 int main() {
+    // Match FirmwareRomSet: the assembled Main CPU region is ic04 at
+    // 0x000000 followed by ic24 at 0x100000. The name table offset 0x2CF82
+    // is relative to ic24, not to the beginning of the assembled region.
     std::vector<std::uint8_t> main_cpu(0x200000U, 0U);
     std::vector<std::uint8_t> sub_cpu(0x080000U, 0U);
 
@@ -361,6 +366,29 @@ int main() {
         if (pitch_source.sample_root_key() != 60U ||
             pitch_source.sample_fine_tune_cents() != -10 ||
             pitch_source.pitch_cents_from_sample_root(72U) != 1197)
+            return EXIT_FAILURE;
+    }
+
+    // Published Pitch Scaling Rate values are 0..5; Center Note is a MIDI key.
+    // Reject malformed factory bytes rather than silently inventing a scale.
+    {
+        auto invalid_rate = sub_cpu;
+        invalid_rate[kSubVoiceTable + 0x3DU + 0x11U] = 6U;
+        qs300::FactoryVoiceBank invalid_bank;
+        std::string invalid_error;
+        if (invalid_bank.load_normalized_regions(main_cpu, invalid_rate, invalid_error) ||
+            invalid_bank.ready() ||
+            invalid_error.find("Pitch Scaling") == std::string::npos)
+            return EXIT_FAILURE;
+    }
+    {
+        auto invalid_center = sub_cpu;
+        invalid_center[kSubVoiceTable + 0x3DU + 0x12U] = 0x80U;
+        qs300::FactoryVoiceBank invalid_bank;
+        std::string invalid_error;
+        if (invalid_bank.load_normalized_regions(main_cpu, invalid_center, invalid_error) ||
+            invalid_bank.ready() ||
+            invalid_error.find("Pitch Scaling") == std::string::npos)
             return EXIT_FAILURE;
     }
 

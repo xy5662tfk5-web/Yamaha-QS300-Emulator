@@ -43,6 +43,16 @@ struct Swp00H8PerKeyEffectRecordSelection {
 // the captured 79x16-byte block whose base matches the H8 pointer.
 class Swp00H8PerKeyEffectRecordResolver final {
 public:
+    // Copy one verified 0x500-byte object block from a caller-owned H8 RAM
+    // address-space image. The RAM image's base address is explicit; no file
+    // offset or fallback object address is inferred here.
+    bool capture(const std::uint8_t* ram_bytes,
+                 std::size_t ram_size,
+                 std::uint32_t ram_base_address,
+                 std::uint32_t object_base_address,
+                 Swp00H8PerKeyEffectRecordMemorySnapshot& result,
+                 std::string& error) const noexcept;
+
     bool resolve(const Swp00H8NoteRecordInput& input,
                  const Swp00H8NoteRecordResult& note_record,
                  const Swp00H8PerKeyEffectRecordMemorySnapshot& memory,

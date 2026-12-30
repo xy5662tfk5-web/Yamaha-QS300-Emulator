@@ -1,7 +1,11 @@
 #pragma once
 
+#include "qs300/firmware_rom_set.hpp"
+
 #include <array>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace qs300 {
 
@@ -25,5 +29,67 @@ std::uint8_t swp00_h8_pitch_bend_sensitivity_code(
 std::uint16_t swp00_h8_pitch_word_from_cents(
     std::int16_t cents, std::uint8_t mode_flags,
     const Swp00H8PitchCurve& curve) noexcept;
+
+// Key-dependent pitch correction used by the QS300 SubCPU routine at
+// 0x0B3A2. Both H8 callers read the current Multipart Part's Detune bytes
+// (+0x09/+0x0A), but construct the signed input differently. This is not
+// the Factory Element PEG Pitch Scaling Rate / Center Note parameter.
+using Swp00H8PitchKeyScaleTable = std::array<std::uint16_t, 128>;
+
+class Swp00H8PitchKeyScale final {
+public:
+    static constexpr std::size_t kPositiveTableOffset = 0x2E2FCU;
+    static constexpr std::size_t kNegativeTableOffset = 0x2E3FCU;
+    static constexpr std::uint8_t kGlobalModeKey = 0x45U;
+
+    // FirmwareRomSet must already have passed the MAME chip/region checks.
+    bool load(const FirmwareRomSet& firmware, std::string& error);
+    // Test/diagnostic overload: input bytes must be the normalized 512-KiB
+    // H8 SubCPU region (MAME ROM_LOAD16_WORD_SWAP already applied).
+    bool load_normalized_subcpu(const std::vector<std::uint8_t>& normalized_sub_cpu,
+                                std::string& error);
+    void clear() noexcept;
+
+    bool ready() const noexcept { return m_ready; }
+
+    // Reproduces the H8 16x16 unsigned multiply and two's-complement path.
+    // global_mode == 1 forces lookup key 0x45; otherwise midi_key is used.
+    // Returns false when tables are not loaded or midi_key is outside 0..127.
+    bool apply(std::int16_t pitch_input, std::uint8_t midi_key,
+               std::uint8_t global_mode, std::int16_t& result) const noexcept;
+
+    // Caller 0x0BA0A reads the current Multipart Part pointer passed via
+    // 0x611558. Part offsets +0x09/+0x0A are the two Detune bytes:
+    //   (detune_msb << 8) + (sign_extend(detune_lsb) << 4) - 0x0800
+    // with 16-bit wraparound. Yamaha documents the default as 08 00.
+    static std::int16_t part_detune_input_word(std::uint8_t detune_msb,
+                                               std::uint8_t detune_lsb) noexcept;
+
+    // Alternate caller 0x0B324 also receives the current Part pointer:
+    // 0x068BA -> 0x0B19A -> 0x0B26C, where ER1 becomes ER5.
+    // H8 shifts the Detune LSB four times as an 8-bit value (wraparound,
+    // no sign extension), then adds 0xF800.
+    static std::int16_t part_detune_input_byte(std::uint8_t detune_msb,
+                                               std::uint8_t detune_lsb) noexcept;
+
+    // Pure form used by deterministic tests and offline trace comparison.
+    // lookup_key must be a normalized 7-bit MIDI key (0..127).
+    static std::int16_t apply_with_tables(
+        std::int16_t pitch_input, std::uint8_t lookup_key,
+        const Swp00H8PitchKeyScaleTable& positive,
+        const Swp00H8PitchKeyScaleTable& negative) noexcept;
+
+    const Swp00H8PitchKeyScaleTable& positive_table() const noexcept {
+        return m_positive;
+    }
+    const Swp00H8PitchKeyScaleTable& negative_table() const noexcept {
+        return m_negative;
+    }
+
+private:
+    bool m_ready{};
+    Swp00H8PitchKeyScaleTable m_positive{};
+    Swp00H8PitchKeyScaleTable m_negative{};
+};
 
 } // namespace qs300

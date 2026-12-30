@@ -61,3 +61,20 @@ Audit commands:
 One community/reference voice selection, one to four matching element zones, the original 4 MiB Wave ROM, SWP00 sample streams and the per-channel AWM2 blocks can render dry stereo through the offline tool and JUCE MIDI path. The MAME-derived MEG processor is now connected after that AWM2 mix, but remains bypassed until its full runtime register image is available. This confirms the experimental sample route only; it does not prove the voice profile, tuning or effects are factory-identical.
 
 See docs/qs300-firmware-analysis.md for raw ROM fingerprints, reset vectors and initial SubCPU SWP00 setup observations.
+
+
+## Factory Element pitch keyboard tracking (2026-12-26)
+
+The factory Element Pitch Scaling Rate / Center Note pair is now used by the
+factory note renderer. The six Yamaha rate codes map to 100%, 50%, 20%, 10%,
+5% and 0% keyboard tracking; the Center Note is the pivot around which the
+sample-root pitch follows that ratio. The implementation preserves the sample
+root/fine tune and Element detune at the pivot, while keeping Note Shift as its
+separate existing transposition stage.
+
+Factory ROM parsing now rejects Pitch Scaling Rate codes outside 0..5 and
+Center Note values outside the MIDI key range. New deterministic tests cover
+all six tracking rates above and below the pivot, the pivot pitch, full
+tracking and constant-pitch mode. This closes only the basic keyboard-tracking
+conversion; PEG depth/rates, velocity sensitivity and the rest of the H8 pitch
+envelope path remain open.

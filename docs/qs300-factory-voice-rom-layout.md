@@ -8,7 +8,7 @@ The supplied MAME QS300 ROM archive contains the factory Normal Voice parameter 
 
 - SubCPU ROM: `xq056e0.ic09`, 512 KiB, MAME loads it with `ROM_LOAD16_WORD_SWAP`.
 - After applying that pairwise byte swap, the compact factory Voice table begins at SubCPU offset `0x64094`.
-- The Main CPU name/category index is in `xq320e0.ic24`, word-swapped offset `0x2CF82`.
+- The Main CPU name/category index is in `xq320e0.ic24`, word-swapped chip-relative offset `0x2CF82`. `FirmwareRomSet` assembles `xq055e0.ic04` first and `xq320e0.ic24` second, so the corresponding absolute offset in its 2 MiB `main_cpu` region is `0x12CF82`.
 - 128 records parse sequentially.
 - Internal record length: `0x3D + 0x50 * popcount(element_switch_mask) + 1`. This is a 61-byte Common block, 80 bytes per enabled Element, and one zero terminator.
 - All 128 terminators are zero and all 128 SubCPU category bytes match the Main CPU table. 126 names match byte-for-byte; the two spelling differences are slot 22 (`AutumnWind` / `AutumnWnd`) and slot 107 (`Dimension` / `Dimenzion`). Yamaha's published list uses `AutumnWnd` and `Dimenzion`.
