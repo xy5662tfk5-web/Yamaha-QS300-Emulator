@@ -45,7 +45,7 @@ public:
                  std::uint8_t normalized_midi_key,
                  const Swp00H8AegReleaseContext& context,
                  Swp00H8AegReleaseResult& result,
-                 std::string& error) const noexcept;
+                 std::string& error) const;
 
 private:
     static constexpr std::size_t kSubCpuBytes = 0x80000U;
