@@ -26,12 +26,12 @@ void print_hex_word(std::uint32_t value, unsigned width) {
 }
 
 void usage() {
-    std::cerr << "Usage: qs300_factory_voice_probe <rom-directory> [voice-slot=1] [midi-note=60] [velocity=100]\n";
+    std::cerr << "Usage: qs300_factory_voice_probe <rom-directory> [voice-slot=1] [midi-note=60] [velocity=100] [render-frames=8192] [allow-unapplied-address-offset]\n";
 }
 }
 
 int main(int argc, char** argv) {
-    if (argc < 2 || argc > 6) {
+    if (argc < 2 || argc > 7) {
         usage();
         return 2;
     }
@@ -41,11 +41,19 @@ int main(int argc, char** argv) {
     unsigned note = 60U;
     unsigned velocity = 100U;
     unsigned render_frames = 8192U;
+    bool allow_unapplied_address_offset = false;
     try {
         if (argc >= 3) slot = static_cast<unsigned>(std::stoul(argv[2]));
         if (argc >= 4) note = static_cast<unsigned>(std::stoul(argv[3]));
         if (argc >= 5) velocity = static_cast<unsigned>(std::stoul(argv[4]));
         if (argc >= 6) render_frames = static_cast<unsigned>(std::stoul(argv[5]));
+        if (argc >= 7) {
+            if (std::string(argv[6]) != "allow-unapplied-address-offset") {
+                usage();
+                return 2;
+            }
+            allow_unapplied_address_offset = true;
+        }
     } catch (...) {
         usage();
         return 2;
@@ -154,6 +162,26 @@ int main(int argc, char** argv) {
         std::cout << "\n";
     }
 
+    std::size_t unapplied_address_offset_count = 0U;
+    for (std::size_t i = 0U; i < note_plan.element_count; ++i) {
+        if (note_plan.elements[i].element.address_offset != 0U)
+            ++unapplied_address_offset_count;
+    }
+    std::cout << "\nUnapplied Address Offset Elements in this note: "
+              << unapplied_address_offset_count << "\n";
+    if (unapplied_address_offset_count != 0U && !allow_unapplied_address_offset) {
+        std::cerr << "Refusing an exact-render smoke-test claim: this note has "
+                  << unapplied_address_offset_count
+                  << " active Element(s) with non-zero Address Offset, and the "
+                     "QS300 H8 address-offset conversion is not implemented.\n"
+                  << "Use the final allow-unapplied-address-offset argument only "
+                     "for exploratory playback; the resulting sound is not an "
+                     "Address Offset validation.\n";
+        return 3;
+    }
+    if (unapplied_address_offset_count != 0U)
+        std::cout << "WARNING: exploratory render only; Address Offset is ignored.\n";
+
     std::cout << "\nResolver-produced SWP00 stream fields (pitch is supplied by the H8 stage):\n";
     for (std::size_t i = 0; i < note_plan.element_count; ++i) {
         const auto& item = note_plan.elements[i];
@@ -232,7 +260,12 @@ int main(int argc, char** argv) {
     std::cout << "  Output peak (pre-DAC accumulator): " << peak << "\n";
     std::cout << "  Last active-channel mask: 0x" << std::hex << last_active_channels << std::dec << "\n";
     std::cout << "  Fault-channel mask: 0x" << std::hex << fault_channels << std::dec << "\n";
-    std::cout << "  Non-zero Element Address Offset is retained but not yet applied.\n";
+    std::cout << "  Unapplied Address Offset Elements: "
+              << unapplied_address_offset_count << "\n";
+    if (unapplied_address_offset_count != 0U)
+        std::cout << "  Result classification: exploratory only (not offset-faithful).\n";
+    else
+        std::cout << "  Result classification: address-offset-safe for this selected note.\n";
 
     if (active_frames == 0U || nonzero_frames == 0U || peak == 0U ||
         fault_channels != 0U) {
