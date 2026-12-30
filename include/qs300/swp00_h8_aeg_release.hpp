@@ -14,11 +14,13 @@ namespace qs300 {
 // 0x6115AA/0x6115AE; these fields are context +0x01, +0x03 and +0x1C.
 struct Swp00H8AegReleaseContext {
     bool available{};
-    std::uint8_t selector_guard{};       // context +0x01
+    std::uint8_t element_context_index{}; // pointer ordinal: 0..3
+    std::uint32_t context_address{};       // resolved H8 pointer
+    std::uint8_t selector_guard{};         // context +0x01
     std::uint8_t selector_table_index{};  // context +0x03
-    std::uint8_t rate_context{};          // context +0x1C
-    std::uint8_t global_selector_enable{};// H8 RAM 0x6115E6
-    std::uint8_t runtime_selector_override{}; // runtime slot +0x4A
+    std::uint8_t rate_context{};           // context +0x1C
+    std::uint8_t global_selector_enable{}; // H8 RAM 0x6115E6
+    std::uint8_t runtime_selector_override{}; // runtime slot +0x4A; init writes 0
 };
 
 struct Swp00H8AegReleaseResult {
