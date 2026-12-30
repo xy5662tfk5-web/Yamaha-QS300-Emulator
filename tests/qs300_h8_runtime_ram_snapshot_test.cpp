@@ -96,6 +96,26 @@ int main() {
     write_u8(ram,ram_base,0x611C43U,4U);
     write_u8(ram,ram_base,0x600372U,0U);
     write_u8(ram,ram_base,0x600373U,1U);
+
+    // Four optional per-Element AEG contexts selected by H8 voice setup.
+    write_be32(ram,ram_base,0x6115A2U,0x0060F000U);
+    write_be32(ram,ram_base,0x6115A6U,0x0060F040U);
+    write_be32(ram,ram_base,0x6115AAU,0x0060F080U);
+    write_be32(ram,ram_base,0x6115AEU,0x0060F0C0U);
+    write_u8(ram,ram_base,0x6115E6U,1U);
+    write_u8(ram,ram_base,0x60F001U,0x22U);
+    write_u8(ram,ram_base,0x60F003U,7U);
+    write_u8(ram,ram_base,0x60F01CU,0x45U);
+    write_u8(ram,ram_base,0x60F041U,0x40U);
+    write_u8(ram,ram_base,0x60F043U,8U);
+    write_u8(ram,ram_base,0x60F05CU,0x3EU);
+    write_u8(ram,ram_base,0x60F081U,0x10U);
+    write_u8(ram,ram_base,0x60F083U,9U);
+    write_u8(ram,ram_base,0x60F09CU,0x48U);
+    write_u8(ram,ram_base,0x60F0C1U,0x30U);
+    write_u8(ram,ram_base,0x60F0C3U,10U);
+    write_u8(ram,ram_base,0x60F0DCU,0x50U);
+
     constexpr std::uint32_t er3=0x600100U;
     write_u8(ram,ram_base,er3+0x41U,17U);
     write_u8(ram,ram_base,er3+0x4AU,1U);
@@ -150,6 +170,21 @@ int main() {
     REQUIRE(context.per_key_effect_memory.records[47U][5U]==
         ram[static_cast<std::size_t>(0x60E9BEU-ram_base)+47U*0x10U+5U]);
     REQUIRE(context.packet.part_state_slot.slot_index==24U);
+    REQUIRE(context.aeg_release_context_capture_available);
+    REQUIRE(context.aeg_release_contexts[0U].available);
+    REQUIRE(context.aeg_release_contexts[0U].element_context_index==0U);
+    REQUIRE(context.aeg_release_contexts[0U].context_address==0x60F000U);
+    REQUIRE(context.aeg_release_contexts[0U].selector_guard==0x22U);
+    REQUIRE(context.aeg_release_contexts[0U].selector_table_index==7U);
+    REQUIRE(context.aeg_release_contexts[0U].rate_context==0x45U);
+    REQUIRE(context.aeg_release_contexts[0U].global_selector_enable==1U);
+    REQUIRE(context.aeg_release_contexts[0U].runtime_selector_override==0U);
+    REQUIRE(context.aeg_release_contexts[1U].available);
+    REQUIRE(context.aeg_release_contexts[1U].context_address==0x60F040U);
+    REQUIRE(context.aeg_release_contexts[1U].selector_guard==0x40U);
+    REQUIRE(context.aeg_release_contexts[1U].rate_context==0x3EU);
+    REQUIRE(context.aeg_release_contexts[2U].available);
+    REQUIRE(context.aeg_release_contexts[3U].available);
 
     // An incomplete address-space image cannot silently provide partial H8
     // fields or a short per-key object.
@@ -175,6 +210,21 @@ int main() {
     REQUIRE(!bad_pointer_snapshot.build_note_event_context(
         packet,er3,rejected,error));
     REQUIRE(!error.empty());
+
+    // An uncaptured context target remains unavailable, while other
+    // fully captured Element contexts survive in the same Note On snapshot.
+    auto partial_context_ram=ram;
+    write_be32(partial_context_ram,ram_base,0x6115A6U,0x00630000U);
+    Swp00H8RuntimeRamSnapshot partial_context_snapshot;
+    REQUIRE(partial_context_snapshot.capture(
+        partial_context_ram.data(),partial_context_ram.size(),ram_base,error));
+    Swp00H8NoteEventContext partial_context{};
+    REQUIRE(partial_context_snapshot.build_note_event_context(
+        packet,er3,partial_context,error));
+    REQUIRE(partial_context.aeg_release_context_capture_available);
+    REQUIRE(partial_context.aeg_release_contexts[0U].available);
+    REQUIRE(!partial_context.aeg_release_contexts[1U].available);
+    REQUIRE(partial_context.aeg_release_contexts[2U].available);
 
     Swp00H8RuntimeRamSnapshot invalid;
     REQUIRE(!invalid.capture(nullptr,ram.size(),ram_base,error));
