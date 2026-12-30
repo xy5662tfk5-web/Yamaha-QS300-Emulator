@@ -17,6 +17,7 @@ add_library(qs300_core STATIC
     src/swp00_part_state_slot_map.cpp
     src/swp00_h8_part_note_page_resolver.cpp
     src/swp00_h8_note_effect_pipeline.cpp
+    src/swp00_h8_aeg_release.cpp
     src/swp00_h8_note_on_router.cpp
     src/swp00_h8_midi_packet_parser.cpp
     src/swp00_h8_runtime_ram_snapshot.cpp
@@ -124,6 +125,10 @@ if(QS300_BUILD_TESTS)
     add_executable(qs300_h8_part_note_page_resolver_test tests/qs300_h8_part_note_page_resolver_test.cpp)
     target_link_libraries(qs300_h8_part_note_page_resolver_test PRIVATE qs300_core)
     add_test(NAME qs300_h8_part_note_page_resolver_test COMMAND qs300_h8_part_note_page_resolver_test)
+
+    add_executable(qs300_h8_aeg_release_test tests/qs300_h8_aeg_release_test.cpp)
+    target_link_libraries(qs300_h8_aeg_release_test PRIVATE qs300_core)
+    add_test(NAME qs300_h8_aeg_release_test COMMAND qs300_h8_aeg_release_test)
 
     add_executable(qs300_h8_note_effect_pipeline_test tests/qs300_h8_note_effect_pipeline_test.cpp)
     target_link_libraries(qs300_h8_note_effect_pipeline_test PRIVATE qs300_core)
