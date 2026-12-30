@@ -41,6 +41,8 @@ CODE_WINDOWS = [
      "764fc0386c86426c2a3d575299ecf6704d360928"),
     ("factory voice slot allocation and 0x9A runtime stride", 0x087AC, 0x0881A,
      "c0ed3584f2a5573b875ee59ba09b9ac12e7d49cd"),
+    ("four per-element context pointers and voice-init calls", 0x08546, 0x0870E,
+     "6d06763c2d5bbc5691d50d17858b10daba35c473"),
     ("factory voice runtime initialization and B81C call", 0x06296, 0x063C2,
      "e8b027adadde8a2ece0f65b751fa28eca5e2463c"),
     ("factory voice Element setup orchestrator", 0x0B81C, 0x0B8BA,
@@ -71,6 +73,10 @@ CALLS = [
 # Runtime call-graph edges. Encodings are checked as well as computed targets.
 # kind is one of absolute-24, relative-16, or relative-8.
 DIRECT_CALLS = [
+    (0x085CA, "5c 00 01 de", 0x087AC, "relative-16", "Element context at 0x6115A2 to slot initializer"),
+    (0x08630, "5c 00 01 78", 0x087AC, "relative-16", "Element context at 0x6115A6 to slot initializer"),
+    (0x08696, "5c 00 01 12", 0x087AC, "relative-16", "Element context at 0x6115AA to slot initializer"),
+    (0x086FC, "5c 00 00 ac", 0x087AC, "relative-16", "Element context at 0x6115AE to slot initializer"),
     (0x087E0, "5e 00 62 96", 0x06296, "absolute-24", "slot allocation to runtime initializer"),
     (0x06376, "5e 00 b8 1c", 0x0B81C, "absolute-24", "runtime initializer to factory Element setup"),
     (0x0B87C, "5c 00 03 88", 0x0BC08, "relative-16", "Element setup to AEG key scaling"),
@@ -150,6 +156,46 @@ ANCHORS = [
     (0x12A08, "78 50 6a 28 00 03 a6 ea", "initial AEG selector reads runtime-index table 0x3A6EA"),
     (0x12A10, "6e e8 00 3f", "stores AEG release conversion index at runtime +0x3F"),
     (0x12A2C, "6e e8 00 3f", "sets fallback AEG release conversion index at runtime +0x3F"),
+    (0x085B0, "01 00 6b 21 00 61 15 a2", "loads first per-element context pointer from RAM 0x6115A2"),
+    (0x085C2, "01 00 6b 20 00 61 15 a2", "passes first per-element context pointer to slot initializer"),
+    (0x085D4, "01 00 6b 21 00 61 15 a6", "loads second per-element context pointer from RAM 0x6115A6"),
+    (0x08628, "01 00 6b 20 00 61 15 a6", "passes second per-element context pointer to slot initializer"),
+    (0x0863A, "01 00 6b 21 00 61 15 aa", "loads third per-element context pointer from RAM 0x6115AA"),
+    (0x0868E, "01 00 6b 20 00 61 15 aa", "passes third per-element context pointer to slot initializer"),
+    (0x086A0, "01 00 6b 21 00 61 15 ae", "loads fourth per-element context pointer from RAM 0x6115AE"),
+    (0x086F4, "01 00 6b 20 00 61 15 ae", "passes fourth per-element context pointer to slot initializer"),
+    (0x062FE, "01 00 6f e4 00 06", "stores the selected Element context pointer at runtime slot +0x06"),
+    (0x0A892, "79 06 00 9a", "loads 0x9A runtime slot stride in the active-slot dispatcher"),
+    (0x0A896, "01 c0 52 c6", "multiplies active slot ID by the 0x9A stride"),
+    (0x0A89A, "7a 16 00 60 fd ca", "forms runtime slot address from 0x60FDCA plus slot ID times 0x9A"),
+    (0x0A8C0, "0d c1", "passes the same runtime slot ID as the release updater channel index"),
+    (0x0A8C2, "0f e0", "passes the matching runtime slot pointer to the release updater"),
+    (0x09D7C, "0d d1", "restores the runtime slot ID for SWP00 channel addressing"),
+    (0x09D8A, "0d d1", "restores the same slot ID before channel-address calculation"),
+    (0x09D8C, "10 11", "doubles slot ID because SWP00 channel blocks use two-byte stride"),
+    (0x09D90, "7a 11 00 20 00 00", "forms SWP00 channel base 0x200000 plus two times slot ID"),
+    (0x129DE, "6e 68 00 4a", "AEG selector requires runtime slot +0x4A to be zero"),
+    (0x129E4, "6a 28 00 61 15 e6", "AEG selector also requires global RAM flag 0x6115E6"),
+    (0x129EC, "6e 18 00 01", "AEG selector checks context byte +0x01"),
+    (0x129F0, "a8 40", "AEG selector rejects context +0x01 values at or above 0x40"),
+    (0x129F4, "6e 1d 00 03", "AEG selector table index comes from the Element context +0x03"),
+    (0x12A14, "78 50 6a 28 00 03 a7 6a", "third selector table at 0x3A76A updates global RAM 0x6115E7"),
+    (0x09DA2, "6e 9d 05 00", "writes per-voice release value to channel register offset 0x500"),
+    (0x09DAE, "6e 9d 05 01", "writes release target 0xFF to channel register offset 0x501"),
+]
+
+
+# ROM lookup tables used by the per-voice AEG Release builder and selector.
+# Hashes cover the exact normalized byte spans, not an inferred interpretation.
+LOOKUP_TABLES = [
+    ("AEG release-rate conversion", 0x3A302, 0x3A342,
+     "613783e5cdac0b8f130b6cd0f68667064bf457d0"),
+    ("AEG selector class", 0x3A66A, 0x3A6EA,
+     "9a4cdcf64aea3e39cb3a9e5f026f4ba745c3a679"),
+    ("AEG selector index", 0x3A6EA, 0x3A76A,
+     "7df5bb296876d89f89ebcf2d96cfdce02256b891"),
+    ("AEG selector global correction", 0x3A76A, 0x3A7EA,
+     "7db502a692e0047d42c88d5a741d408ef0dde8bf"),
 ]
 
 
@@ -204,6 +250,18 @@ def audit(source: Path) -> dict:
         windows.append({
             "label": label, "range": f"0x{start:05X}..0x{end:05X}",
             "length_bytes": len(code), "sha1": actual, "matches": ok,
+        })
+
+    lookup_tables = []
+    for label, start, end, expected in LOOKUP_TABLES:
+        table = rom[start:end]
+        actual = hashlib.sha1(table).hexdigest()
+        ok = len(table) == end - start and actual == expected
+        if not ok:
+            errors.append(f"Lookup-table hash/length mismatch: {label}")
+        lookup_tables.append({
+            "label": label, "range": f"0x{start:05X}..0x{end:05X}",
+            "length_bytes": len(table), "sha1": actual, "matches": ok,
         })
 
     calls = []
@@ -267,6 +325,7 @@ def audit(source: Path) -> dict:
         "factory_element_builder_calls": calls,
         "runtime_call_graph_edges": runtime_call_edges,
         "code_windows": windows,
+        "lookup_tables": lookup_tables,
         "instruction_anchors": anchors,
         "verified_scope": [
             "The factory Element setup block calls the PEG key-scaling routine and two PEG velocity-sensitivity routines.",
@@ -274,7 +333,10 @@ def audit(source: Path) -> dict:
             "The AEG builder reads Element +0x47..+0x4A; the +0x4A release byte is transformed using PartState/context +0x1C, runtime context +0x3F, conversion table 0x3A302, and key scaling at runtime +0x4B, then stored at runtime +0x8A.",
             "A separate Element +0x46 key-on-delay path sets runtime +0x86 as an update gate. The writer tests/clears +0x86 but reads the release payload from +0x8A.",
             "The refresh path writes (runtime +0x8A | 0x80) to per-channel SWP00 AWM2 offset 0x500 and 0xFF to offset 0x501. MAME's SWP00 register map identifies these as envelope decay speed and target; with bit 7 set and target 0xFF this is the hardware release operation.",
-            "The runtime +0x3F index is initialized from a PartState/context +0x03 lookup through tables 0x3A66A and 0x3A6EA, or set to fallback value 1.",
+            "The four per-element context pointers at RAM 0x6115A2, 0x6115A6, 0x6115AA and 0x6115AE are checked independently; non-null pointers enter the 0x087AC slot initializer and are retained at runtime slot +0x06 for the AEG context reads.",
+            "The AEG selector uses context +0x03 only when runtime slot +0x4A is zero, global RAM 0x6115E6 is nonzero, and context +0x01 is below 0x40; otherwise it uses selector fallback class 0x0E and release index 1.",
+            "The selector lookup tables at 0x3A66A, 0x3A6EA and 0x3A76A, and the release-rate conversion table at 0x3A302, are fingerprinted independently.",
+            "The active-slot dispatcher multiplies a slot ID by 0x9A to address the matching runtime voice, then passes the same ID to the updater; the updater doubles it to address the corresponding SWP00 AWM2 channel at 0x200000 + 2*ID.",
             "The 0x05FC0 normalizer chooses either PartState +0x0C/+0x0D or, when PartState +0xE3 is 1, the expanded object at 0x60FDAE +0x0D/+0x0E.",
         ],
         "evidence_boundary": (
