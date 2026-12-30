@@ -82,10 +82,16 @@ applied until its H8 transformation is confirmed.
 
 The factory ROM audit decodes all 420 active Elements and preserves their
 14-bit Address Offset values. 52 Elements are nonzero, distributed across 37
-of the 128 factory Voices. Factory slot 1, CrystaLake, has three active
-Elements and all three offsets are zero. This makes CrystaLake the first
-useful real-ROM smoke-test target without needing the unresolved offset
-conversion.
+of the 128 factory Voices. Of those 52 values, 47 are multiples of 128; the
+five remaining values are 78, 127, 408, 1021 and 16383. Several same-Wave-Number
+velocity layers have different offsets (for example Wave 37 has 0 versus 16256,
+and Wave 92 has 5632 versus 5888). This is useful evidence that the field is
+per-Element and likely changes the start position within the selected waveform,
+but the 128-step pattern is only an observed distribution, not a proven unit.
+
+Factory slot 1, CrystaLake, has three active Elements and all three offsets
+are zero. This makes CrystaLake the first useful real-ROM smoke-test target
+without needing the unresolved offset conversion.
 
 Yamaha's parameter table defines Address Offset as a 14-bit Element field:
 the first 7-bit data byte carries bits 13..7 and the second carries bits 6..0,
