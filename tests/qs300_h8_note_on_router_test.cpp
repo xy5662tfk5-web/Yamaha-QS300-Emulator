@@ -57,6 +57,16 @@ int main() {
     REQUIRE(result.ordinary_note_fallback);
     REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::RendererRejected);
 
+    // A matching note-record lookup is not enough to reapply PartState
+    // velocity scaling: the capture must explicitly be marked as pre-0x06468.
+    REQUIRE(router.note_on_precalculated(
+        renderer,true,true,false,nullptr,
+        Swp00H8NoteOnFallbackReason::AttenuationUnavailable,
+        0U,60U,100U,44100.0,result,0,false,61U,false)==0U);
+    REQUIRE(result.note_record_found && !result.h8_velocity_adjustment_applied);
+    REQUIRE(result.h8_adjusted_velocity==100U);
+    REQUIRE(result.ordinary_note_fallback);
+
     // A captured H8 Part Detune correction can be forwarded independently
     // of the effect-send branch; this empty renderer rejects either voice path.
     REQUIRE(router.note_on_precalculated(
