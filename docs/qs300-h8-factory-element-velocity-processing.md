@@ -88,6 +88,111 @@ precomputed PartState result to replace host Note On velocity. The default,
 unchanged, preventing a second application when `ram.bin` was captured after
 H8 normalization.
 
+
+## Factory AEG Release Rate → SWP00 release write
+
+The normalized H8 call graph now closes the factory Element Release Rate path
+through the actual SWP00 channel write. The evidence below is instruction-level,
+not an inferred mapping from similar Yamaha chips.
+
+### Runtime object and builder calls
+
+The voice-slot allocator at `0x087AC..0x0881A` uses a runtime pool rooted at
+`0x60FDCA`, with a stride of `0x9A` bytes. It calls the voice runtime
+initializer at `0x06296`; the initializer calls the common factory Element
+builder `0x0B81C` at `0x06376`. The builder receives three distinct inputs:
+runtime voice slot (ER0), factory Element (ER1), and the third
+PartState/context pointer on the stack.
+
+The builder calls the AEG key-scaling helper `0x0BC08` and then the
+key-on-delay update helper `0x0BCAE`. The AEG helper reads the normalized MIDI
+key from RAM `0x611564`, Element `+0x45` (key-scale center) and `+0x44`
+(key-scale depth), and stores its derived signed adjustment at runtime
+`+0x4B`.
+
+### AEG release-rate calculation
+
+The AEG setup routine `0x11BAC` processes the four factory Element AEG rate
+bytes in order: attack `+0x47`, decay-1 `+0x48`, decay-2 `+0x49`, and
+release `+0x4A`. For release, it passes the raw Element `+0x4A) byte to
+`0x11F70`.
+
+The release helper consumes these values:
+
+| Source | Use established by the instructions |
+|---|---|
+| Factory Element `+0x4A` | Base AEG Release Rate argument |
+| PartState/context `+0x1C` | Signed modifier after centering at `0x40` |
+| Runtime slot `+0x3F` | Context-dependent index into conversion table `0x3A302` |
+| Runtime slot `+0x4B` | Key-scaling adjustment produced by `0x0BC08` |
+| ROM table `0x3A302` | Converts the context/index pair to a rate floor |
+
+The helper chooses the context-dependent table branch or the direct
+PartState-modifier branch, adds the runtime key-scaling adjustment, clamps the
+result to `1..0x3F`, then shifts it left once. The resulting even byte is
+stored at runtime slot `+0x8A`. The same result is also copied to `+0x54).
+Thus `+0x8A` is the *derived AEG release-speed value*; it is not the update
+flag at `+0x86).
+
+Runtime `+0x3F) is initialized by `0x129D4`: one branch indexes context
+tables `0x3A66A` and `0x3A6EA) using the PartState/context selector at
+`+0x03); the fallback branch writes `1`. The exact full lifecycle of this
+context and all alternate mode branches remains part of the runtime-state
+bridge, so the C++ renderer must not substitute a guessed constant here.
+
+### Update gate is separate from the release payload
+
+The AEG key-on-delay helper `0x0BCAE` reads factory Element `+0x46`, looks
+up table `0x3A03C`, and stores the resulting word at runtime `+0x86). That
+word is used as a non-zero pending-update gate. The routine also marks runtime
+`+0x43` and increments global pending count `0x611D7F). It does **not**
+write the release-speed payload into `+0x86`.
+
+The voice-pool refresh loop at `0x0A83C) calls the updater `0x09D2A` for the
+same runtime slot. Its handler at `0x09D4C` tests `+0x86`, clears it and
+decrements `0x611D7F). Only after this gate does it read the actual payload
+from runtime `+0x8A`.
+
+The writer then performs all four observable actions:
+
+1. Copies `runtime +0x8A | 0x80` to H8 shadow RAM `0x611FB3).
+2. Writes that byte to the per-channel AWM2 register at channel offset
+   `0x500`.
+3. Writes `0xFF` to the paired per-channel register at offset `0x501), and
+   mirrors it to H8 shadow RAM `0x611FB4`.
+4. Sets runtime status byte `+0x47`.
+
+### SWP00 register meaning
+
+MAME's SWP00 source labels the per-channel envelope block as:
+
+- `10100 ccccc 0`: decay speed;
+- `10100 ccccc 1`: decay target.
+
+The bit layout evaluates to byte offsets `0x500 + 2*channel` and
+`0x501 + 2*channel`, exactly matching the H8 writes. MAME's envelope notes
+state that SWP00 has no separate decay-2/release stage: release is initiated
+by writing a new decay speed with bit 7 set and setting the target to
+`0xFF`. This matches the H8 sequence `(+0x8A | 0x80), 0xFF`. The renderer
+should therefore model this as a live AWM2 release write, not as another
+attack/decay parameter loaded before key-on.
+
+### Remaining implementation boundary
+
+This closes the ROM-to-register mapping for the release transition, but it
+does not yet mean the renderer has factory-correct release timing. To apply it
+per voice, the renderer still needs the matching captured PartState/context
+`+0x1C`, the H8-generated context selector used for runtime `+0x3F), and
+the Element key-scaling result `+0x4B). The existing generic UI release
+setting must remain a fallback for notes without a matching, stage-verified
+H8 capture. The voice-specific release value should be applied on Note Off
+(and sustain-pedal release), not globally across every active voice.
+
+The ROM audit now checks the H8 code windows, call edges, object offsets and
+all bytes that connect Element `+0x4A` to the AWM2 writes. It does not yet
+reproduce the dynamic PartState/context construction or sample-exact update
+scheduling in C++.
+
 ## Audit and evidence boundary
 
 Run the ROM-only audit against the extracted ROM directory or the QS300 ZIP:
