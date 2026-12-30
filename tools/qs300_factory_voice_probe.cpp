@@ -11,6 +11,7 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <set>
 #include <string>
 
 namespace {
@@ -26,12 +27,12 @@ void print_hex_word(std::uint32_t value, unsigned width) {
 }
 
 void usage() {
-    std::cerr << "Usage: qs300_factory_voice_probe <rom-directory> [voice-slot=1] [midi-note=60] [velocity=100] [render-frames=8192] [allow-unapplied-address-offset]\n";
+    std::cerr << "Usage: qs300_factory_voice_probe <rom-directory> [voice-slot=1] [midi-note=60] [velocity=100] [render-frames=8192] [allow-unapplied-address-offset] [scan-all-keys]\n";
 }
 }
 
 int main(int argc, char** argv) {
-    if (argc < 2 || argc > 7) {
+    if (argc < 2 || argc > 8) {
         usage();
         return 2;
     }
@@ -42,25 +43,33 @@ int main(int argc, char** argv) {
     unsigned velocity = 100U;
     unsigned render_frames = 8192U;
     bool allow_unapplied_address_offset = false;
+    bool scan_all_keys = false;
     try {
         if (argc >= 3) slot = static_cast<unsigned>(std::stoul(argv[2]));
         if (argc >= 4) note = static_cast<unsigned>(std::stoul(argv[3]));
         if (argc >= 5) velocity = static_cast<unsigned>(std::stoul(argv[4]));
         if (argc >= 6) render_frames = static_cast<unsigned>(std::stoul(argv[5]));
-        if (argc >= 7) {
-            if (std::string(argv[6]) != "allow-unapplied-address-offset") {
+        for (int argument = 6; argument < argc; ++argument) {
+            const std::string option(argv[argument]);
+            if (option == "allow-unapplied-address-offset") {
+                allow_unapplied_address_offset = true;
+            } else if (option == "scan-all-keys") {
+                scan_all_keys = true;
+            } else {
                 usage();
                 return 2;
             }
-            allow_unapplied_address_offset = true;
         }
     } catch (...) {
         usage();
         return 2;
     }
     if (slot < 1U || slot > 128U || note > 127U || velocity < 1U ||
-        velocity > 127U || render_frames < 1U || render_frames > 441000U) {
+        velocity > 127U || render_frames < 1U || render_frames > 441000U ||
+        (scan_all_keys && slot != 1U)) {
         usage();
+        if (scan_all_keys && slot != 1U)
+            std::cerr << "scan-all-keys is reserved for factory Voice 001 (CrystaLake).\n";
         return 2;
     }
 
@@ -272,5 +281,110 @@ int main(int argc, char** argv) {
         std::cerr << "Factory note did not produce a clean non-zero SWP00 render\n";
         return 1;
     }
+    if (scan_all_keys) {
+        // CrystaLake is the first factory Voice whose three active Elements
+        // all have Address Offset == 0. Sweep every key so each ROM key-split
+        // descriptor is exercised through the same SWP00 renderer.
+        const std::set<std::uint32_t> expected_descriptors{
+            1002U, 1003U, 1004U, 1005U, 1006U, 1007U,
+            1065U, 1066U, 1067U, 1068U
+        };
+        std::set<std::uint32_t> selected_descriptors;
+        const auto sweep_frames = std::min(render_frames, 2048U);
+        std::size_t scanned_notes = 0U;
+        std::size_t started_elements = 0U;
+        std::uint32_t sweep_fault_channels = 0U;
+
+        for (unsigned sweep_note = 0U; sweep_note <= 127U; ++sweep_note) {
+            qs300::FactoryVoiceNotePlan sweep_plan;
+            if (!playback.resolve(1U, static_cast<std::uint8_t>(sweep_note),
+                                  static_cast<std::uint8_t>(velocity),
+                                  sweep_plan, error)) {
+                std::cerr << "CrystaLake key sweep resolution failed at MIDI "
+                          << sweep_note << ": " << error << "\n";
+                return 1;
+            }
+            if (sweep_plan.element_count != 3U) {
+                std::cerr << "CrystaLake MIDI " << sweep_note
+                          << " resolved " << sweep_plan.element_count
+                          << " Elements; expected all three factory Elements.\n";
+                return 1;
+            }
+            for (std::size_t element_index = 0U;
+                 element_index < sweep_plan.element_count; ++element_index) {
+                const auto& item = sweep_plan.elements[element_index];
+                if (item.element.address_offset != 0U) {
+                    std::cerr << "CrystaLake MIDI " << sweep_note
+                              << " contains a non-zero Element Address Offset; "
+                                 "the exact sweep is not valid.\n";
+                    return 1;
+                }
+                selected_descriptors.insert(item.descriptor.descriptor_index);
+            }
+
+            renderer.all_sound_off();
+            renderer.set_program(0U, 0U, 1U);
+            const auto sweep_started = renderer.note_on(
+                0U, static_cast<std::uint8_t>(sweep_note),
+                static_cast<std::uint8_t>(velocity), 44100.0);
+            if (sweep_started != sweep_plan.element_count) {
+                std::cerr << "CrystaLake MIDI " << sweep_note
+                          << " started " << sweep_started << " SWP00 channels; expected "
+                          << sweep_plan.element_count << ".\n";
+                return 1;
+            }
+
+            for (unsigned frame_index = 0U; frame_index < sweep_frames; ++frame_index) {
+                const auto frame = renderer.render_sample();
+                sweep_fault_channels |= frame.fault_channels;
+                if (frame.fault_channels != 0U) {
+                    std::cerr << "SWP00 stream fault at CrystaLake MIDI "
+                              << sweep_note << ", frame " << frame_index
+                              << ": channel mask 0x" << std::hex
+                              << frame.fault_channels << std::dec << "\n";
+                    return 1;
+                }
+                if (frame_index == 0U) {
+                    const auto expected_mask = (std::uint32_t{1} << sweep_started) - 1U;
+                    if ((frame.active_channels & expected_mask) != expected_mask) {
+                        std::cerr << "CrystaLake MIDI " << sweep_note
+                                  << " did not activate all expected SWP00 channels.\n";
+                        return 1;
+                    }
+                }
+            }
+            renderer.all_sound_off();
+            ++scanned_notes;
+            started_elements += sweep_started;
+        }
+
+        if (selected_descriptors != expected_descriptors) {
+            std::cerr << "CrystaLake key sweep selected " << selected_descriptors.size()
+                      << " unique descriptors; expected the ten audited key-split "
+                         "descriptors. Actual:";
+            for (const auto descriptor : selected_descriptors)
+                std::cerr << " " << descriptor;
+            std::cerr << "\n";
+            return 1;
+        }
+        if (sweep_fault_channels != 0U) {
+            std::cerr << "CrystaLake key sweep reported SWP00 faults: 0x"
+                      << std::hex << sweep_fault_channels << std::dec << "\n";
+            return 1;
+        }
+
+        std::cout << "\nCrystaLake full-key SWP00 sweep:\n";
+        std::cout << "  MIDI keys checked: " << scanned_notes << " / 128\n";
+        std::cout << "  Factory Elements started: " << started_elements
+                  << " / 384\n";
+        std::cout << "  Frames rendered per key: " << sweep_frames << "\n";
+        std::cout << "  Unique Wave descriptors selected: "
+                  << selected_descriptors.size() << " / 10\n";
+        std::cout << "  Address Offset on all active Elements: zero\n";
+        std::cout << "  SWP00 stream faults: none\n";
+        std::cout << "  Result classification: full-key address-safe Wave-to-SWP00 "
+                     "path verified for CrystaLake.\n";
+    }
+
     return 0;
 }
