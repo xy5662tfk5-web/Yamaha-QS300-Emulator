@@ -26,7 +26,7 @@ runtime Element `+0x58`.
 The instruction streams show that the signed sensitivity byte is centered
 around `0x40`, scaled by a fixed integer factor, and multiplied by either
 velocity or its inverse branch (`0x80 - velocity`). The PEG level path uses
-the firmware constant `0x24) and an additional 16-bit shift before extracting
+the firmware constant `0x24` and an additional 16-bit shift before extracting
 the result byte. The exact signed rounding/wrap behavior should be kept at
 the instruction level; these calculations are not replaced by a floating
 point approximation.
