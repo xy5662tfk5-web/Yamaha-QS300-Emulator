@@ -27,7 +27,8 @@ std::size_t Swp00H8NoteOnRouter::note_on(
         } else {
             result.note_record_found=pipeline.note_record_found;
             result.attenuation_values_valid=pipeline.attenuation_values_valid;
-            if(pipeline.note_record_found) {
+            if(pipeline.note_record_found &&
+               h8_input->velocity_is_pre_normalization) {
                 result.h8_adjusted_velocity=pipeline.note_record.adjusted_velocity;
                 result.h8_velocity_adjustment_applied=true;
             }
