@@ -373,7 +373,8 @@ public:
             } else {
                 pending.noteRecordFound = pipeline.note_record_found;
                 pending.attenuationValuesValid = pipeline.attenuation_values_valid;
-                if (pipeline.note_record_found) {
+                if (pipeline.note_record_found &&
+                    pending.input.velocity_is_pre_normalization) {
                     pending.h8AdjustedVelocity = pipeline.note_record.adjusted_velocity;
                     pending.h8AdjustedVelocityValid = true;
                 }
@@ -403,6 +404,7 @@ public:
         std::size_t packetSize,
         const qs300::Swp00H8RuntimeRamSnapshot& ramSnapshot,
         std::uint32_t er3BaseAddress,
+        bool velocityIsPreNormalization,
         std::string& error)
     {
         error.clear();
@@ -426,6 +428,8 @@ public:
         if (!ramSnapshot.build_note_event_context(
                 packet,er3BaseAddress,eventContext,error))
             return false;
+        eventContext.pipeline_input.velocity_is_pre_normalization =
+            velocityIsPreNormalization;
         if (!importH8PartStateSnapshot(eventContext.part_state,error))
             return false;
 
@@ -465,7 +469,7 @@ public:
     }
 
     // Load a self-contained H8 capture package:
-    //   h8_capture.txt: ram_base=0x...... and er3_base=0x......
+    //   h8_capture.txt: ram_base, er3_base, optional velocity_stage
     //   packet.bin: one raw internal MIDI+trailer frame
     //   ram.bin: raw address-space bytes
     // The prepared context is queued for one matching host MIDI Note On.
@@ -487,6 +491,7 @@ public:
         std::uint32_t er3Base = 0U;
         bool haveRamBase = false;
         bool haveEr3Base = false;
+        bool velocityIsPreNormalization = false;
         std::istringstream manifest(manifestText.toStdString());
         std::string line;
         while (std::getline(manifest,line)) {
@@ -500,6 +505,19 @@ public:
             value.erase(std::remove_if(value.begin(),value.end(),
                 [](unsigned char ch) { return std::isspace(ch) != 0; }),value.end());
             if (key.empty() || value.empty() || key[0]=='#')
+                continue;
+            if (key=="velocity_stage") {
+                if (value=="pre_normalization") {
+                    velocityIsPreNormalization = true;
+                } else if (value=="post_normalization" || value=="unknown") {
+                    velocityIsPreNormalization = false;
+                } else {
+                    error = "velocity_stage must be pre_normalization, post_normalization, or unknown.";
+                    return false;
+                }
+                continue;
+            }
+            if (key!="ram_base" && key!="er3_base")
                 continue;
             try {
                 std::size_t consumed = 0U;
@@ -544,10 +562,13 @@ public:
             return false;
         if (!queueH8MailboxNotePacket(
                 static_cast<const std::uint8_t*>(packetBytes.getData()),
-                packetBytes.getSize(),snapshot,er3Base,error))
+                packetBytes.getSize(),snapshot,er3Base,
+                velocityIsPreNormalization,error))
             return false;
 
-        m_h8CaptureMessage = "H8 capture queued. Play the exact MIDI channel, note and velocity from packet.bin once.";
+        m_h8CaptureMessage = velocityIsPreNormalization
+            ? "H8 capture queued (pre-normalization velocity). Play the matching MIDI Note On once."
+            : "H8 capture queued. Velocity is treated as already normalized/unknown; no second PartState scaling will be applied.";
         return true;
     }
 
