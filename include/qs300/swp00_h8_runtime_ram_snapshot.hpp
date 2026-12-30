@@ -6,6 +6,7 @@
 #include "qs300/swp00_h8_per_key_effect_record_resolver.hpp"
 #include "qs300/swp00_h8_part_note_page_resolver.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
