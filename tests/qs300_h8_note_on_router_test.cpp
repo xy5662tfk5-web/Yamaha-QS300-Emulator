@@ -49,9 +49,11 @@ int main() {
     sends.variation_attenuation=0x55U;
     REQUIRE(router.note_on_precalculated(
         renderer,true,true,true,&sends,Swp00H8NoteOnFallbackReason::None,
-        0U,60U,100U,44100.0,result)==0U);
+        0U,60U,100U,44100.0,result,0,false,73U,true)==0U);
     REQUIRE(result.pipeline_attempted && result.note_record_found);
     REQUIRE(result.attenuation_values_valid && !result.h8_effects_applied);
+    REQUIRE(result.h8_velocity_adjustment_applied);
+    REQUIRE(result.h8_adjusted_velocity==73U);
     REQUIRE(result.ordinary_note_fallback);
     REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::RendererRejected);
 
@@ -60,9 +62,11 @@ int main() {
     REQUIRE(router.note_on_precalculated(
         renderer,true,true,false,nullptr,
         Swp00H8NoteOnFallbackReason::AttenuationUnavailable,
-        0U,60U,100U,44100.0,result,49,true)==0U);
+        0U,60U,100U,44100.0,result,49,true,61U,true)==0U);
     REQUIRE(result.ordinary_note_fallback);
     REQUIRE(!result.h8_effects_applied && !result.h8_pitch_correction_applied);
+    REQUIRE(result.h8_velocity_adjustment_applied);
+    REQUIRE(result.h8_adjusted_velocity==61U);
     REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::RendererRejected);
 
     // A producer-side pipeline failure is carried into the audio callback as
@@ -73,6 +77,8 @@ int main() {
         0U,60U,100U,44100.0,result)==0U);
     REQUIRE(result.pipeline_attempted && !result.note_record_found);
     REQUIRE(!result.attenuation_values_valid && result.ordinary_note_fallback);
+    REQUIRE(!result.h8_velocity_adjustment_applied);
+    REQUIRE(result.h8_adjusted_velocity==100U);
     REQUIRE(result.fallback_reason==Swp00H8NoteOnFallbackReason::PipelineRejected);
 
     return EXIT_SUCCESS;
