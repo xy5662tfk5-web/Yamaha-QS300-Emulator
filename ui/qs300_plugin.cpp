@@ -62,6 +62,7 @@ class QS300Processor final : public juce::AudioProcessor
         std::uint8_t midiChannel{};
         std::uint8_t midiKey{};
         std::uint8_t midiVelocity{};
+        std::uint8_t h8AdjustedVelocity{};
         std::uint32_t firmwareGeneration{};
         qs300::Swp00H8EffectSendOutput attenuation{};
         std::int16_t h8PitchCorrectionCents{};
@@ -70,6 +71,7 @@ class QS300Processor final : public juce::AudioProcessor
         bool pipelineAttempted{};
         bool noteRecordFound{};
         bool attenuationValuesValid{};
+        bool h8AdjustedVelocityValid{};
         bool h8PitchCorrectionValid{};
     };
     static constexpr std::size_t kH8NoteContextQueueCapacity = 16U;
@@ -371,6 +373,10 @@ public:
             } else {
                 pending.noteRecordFound = pipeline.note_record_found;
                 pending.attenuationValuesValid = pipeline.attenuation_values_valid;
+                if (pipeline.note_record_found) {
+                    pending.h8AdjustedVelocity = pipeline.note_record.adjusted_velocity;
+                    pending.h8AdjustedVelocityValid = true;
+                }
                 if (!pipeline.note_record_found) {
                     pending.fallbackReason = qs300::Swp00H8NoteOnFallbackReason::NoNoteRecord;
                 } else if (!pipeline.attenuation_values_valid) {
@@ -799,7 +805,9 @@ public:
                 m_sampleRate.load(std::memory_order_relaxed),
                 routeResult,
                 contextMatches ? context->h8PitchCorrectionCents : 0,
-                contextMatches && context->h8PitchCorrectionValid);
+                contextMatches && context->h8PitchCorrectionValid,
+                contextMatches ? context->h8AdjustedVelocity : 0U,
+                contextMatches && context->h8AdjustedVelocityValid);
             if (context != nullptr) {
                 m_h8NoteContextRead.store(
                     (contextReadIndex + 1U) % kH8NoteContextQueueCapacity,
