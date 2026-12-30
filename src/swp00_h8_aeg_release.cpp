@@ -53,7 +53,7 @@ bool Swp00H8AegReleaseResolver::resolve(
     std::uint8_t normalized_midi_key,
     const Swp00H8AegReleaseContext& context,
     Swp00H8AegReleaseResult& result,
-    std::string& error) const noexcept {
+    std::string& error) const {
     result = {};
     error.clear();
 
@@ -113,9 +113,9 @@ bool Swp00H8AegReleaseResolver::resolve(
     auto base_rate = static_cast<int>(element.aeg_release_rate);
 
     if (context_delta <= 0) {
-        if (base_rate > 0x37) {
-            base_rate = 0x37;
-        } else {
+        // H8 branches around the rate adjustment entirely when the incoming
+        // release rate is already greater than 0x37; it does not clamp it here.
+        if (base_rate <= 0x37) {
             base_rate -= arithmetic_shift_right_one(context_delta);
             if (base_rate > 0x37)
                 base_rate = 0x37;
