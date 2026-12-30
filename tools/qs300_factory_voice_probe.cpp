@@ -176,16 +176,16 @@ int main(int argc, char** argv) {
     // selected Voice through the actual Wave ROM and SWP00 channel mixer.
     qs300::ReferenceVoiceRenderer renderer;
     if (!renderer.load_factory_firmware(firmware, error)) {
-        std::cerr << "Factory renderer / MEG activation failed: " << error << "\\n";
+        std::cerr << "Factory renderer / MEG activation failed: " << error << "\n";
         return 1;
     }
     if (!renderer.load_firmware_pitch_curve(firmware.sub_cpu_rom(), error)) {
-        std::cerr << "Factory pitch-curve load failed: " << error << "\\n";
+        std::cerr << "Factory pitch-curve load failed: " << error << "\n";
         return 1;
     }
     if (!renderer.factory_voice_mode() || !renderer.meg_configured() ||
         !renderer.firmware_pitch_curve_ready()) {
-        std::cerr << "Factory renderer did not reach its fully configured state\\n";
+        std::cerr << "Factory renderer did not reach its fully configured state\n";
         return 1;
     }
 
@@ -196,7 +196,7 @@ int main(int argc, char** argv) {
     if (started != note_plan.element_count) {
         std::cerr << "Factory Note On started " << started
                   << " Elements; resolver selected " << note_plan.element_count
-                  << "\\n";
+                  << "\n";
         return 1;
     }
 
@@ -221,23 +221,23 @@ int main(int argc, char** argv) {
         peak = std::max(peak, magnitude(frame.dry_right));
     }
 
-    std::cout << "\\nFactory renderer smoke test:\\n";
-    std::cout << "  Factory mode: " << (renderer.factory_voice_mode() ? "active" : "inactive") << "\\n";
-    std::cout << "  MEG profile processor: " << (renderer.meg_configured() ? "configured" : "bypassed") << "\\n";
-    std::cout << "  Firmware pitch curve: " << (renderer.firmware_pitch_curve_ready() ? "loaded" : "missing") << "\\n";
-    std::cout << "  Note On Elements started: " << started << "\\n";
-    std::cout << "  Rendered frames: " << render_frames << "\\n";
-    std::cout << "  Frames with active SWP00 channels: " << active_frames << "\\n";
-    std::cout << "  Frames with non-zero output: " << nonzero_frames << "\\n";
-    std::cout << "  Output peak (pre-DAC accumulator): " << peak << "\\n";
-    std::cout << "  Last active-channel mask: 0x" << std::hex << last_active_channels << std::dec << "\\n";
-    std::cout << "  Fault-channel mask: 0x" << std::hex << fault_channels << std::dec << "\\n";
-    std::cout << "  Non-zero Element Address Offset is retained but not yet applied.\\n";
+    std::cout << "\nFactory renderer smoke test:\n";
+    std::cout << "  Factory mode: " << (renderer.factory_voice_mode() ? "active" : "inactive") << "\n";
+    std::cout << "  MEG profile processor: " << (renderer.meg_configured() ? "configured" : "bypassed") << "\n";
+    std::cout << "  Firmware pitch curve: " << (renderer.firmware_pitch_curve_ready() ? "loaded" : "missing") << "\n";
+    std::cout << "  Note On Elements started: " << started << "\n";
+    std::cout << "  Rendered frames: " << render_frames << "\n";
+    std::cout << "  Frames with active SWP00 channels: " << active_frames << "\n";
+    std::cout << "  Frames with non-zero output: " << nonzero_frames << "\n";
+    std::cout << "  Output peak (pre-DAC accumulator): " << peak << "\n";
+    std::cout << "  Last active-channel mask: 0x" << std::hex << last_active_channels << std::dec << "\n";
+    std::cout << "  Fault-channel mask: 0x" << std::hex << fault_channels << std::dec << "\n";
+    std::cout << "  Non-zero Element Address Offset is retained but not yet applied.\n";
 
     if (active_frames == 0U || nonzero_frames == 0U || peak == 0U ||
         fault_channels != 0U) {
-        std::cerr << "Factory note did not produce a clean non-zero SWP00 render\\n";
+        std::cerr << "Factory note did not produce a clean non-zero SWP00 render\n";
         return 1;
     }
-
+    return 0;
 }
