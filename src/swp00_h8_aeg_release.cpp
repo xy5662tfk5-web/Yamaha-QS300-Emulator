@@ -99,6 +99,10 @@ bool Swp00H8AegReleaseResolver::resolve(
     if (context.runtime_selector_override == 0U &&
         context.global_selector_enable != 0U &&
         context.selector_guard < 0x40U) {
+        if (context.selector_table_index >= m_selector_index.size()) {
+            error = "QS300 AEG selector indexes beyond the verified 0x3A6EA table";
+            return false;
+        }
         release_index = m_selector_index[context.selector_table_index];
     }
 
